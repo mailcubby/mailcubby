@@ -92,10 +92,14 @@ brews:
     install: |
       bin.install "mailcubby"
     # launchd and systemd fail to start a service whose working directory is
-    # missing, so create it (and the log directory) at install time.
-    post_install: |
-      (var/"mailcubby").mkpath
-      (var/"log").mkpath
+    # missing, so create the data and log directories at install time using
+    # Homebrew 7+'s declarative `post_install_steps` (GoReleaser's `post_install:`
+    # still emits the deprecated Ruby `def post_install` method).
+    custom_block: |
+      post_install_steps do
+        mkdir_p "mailcubby", base: :var
+        mkdir_p "log", base: :var
+      end
     service: |
       run [opt_bin/"mailcubby", "serve"]
       environment_variables MAILCUBBY_MODE: "local", MAILCUBBY_DATA_DIR: var/"mailcubby"
