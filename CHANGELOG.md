@@ -4,15 +4,17 @@ All notable changes to Mailcubby are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Mailcubby adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.3.0] - 2026-11-29
+
+Adds a built-in, stateless, strictly read-only Model Context Protocol (MCP) Streamable HTTP endpoint (`POST /mcp`) with 8 inspection tools, mode-aware anti-DNS-rebinding / prompt-injection / Bearer-only RBAC security controls, and copy-paste MCP client setup snippets in Project settings > API for Antigravity, Claude Code, Cursor, and Codex. Ships with zero new Go/npm dependencies and zero SQLite schema migrations — existing `v0.2.0` data directories upgrade directly without migration steps.
 
 ### Added
 
 #### MCP Server for AI Agents
 - **Built-in read-only MCP Streamable HTTP endpoint** (`POST /mcp`, FR-125, ADR 0011, #34, #35): stateless JSON-RPC 2.0 server implemented with the Go standard library only (zero new dependencies, zero SQLite migrations), supporting MCP protocol revisions `2025-11-25`, `2025-06-18`, and `2025-03-26`, strict request/response size caps (`64 KiB` / `256 KiB`), batching rejection, and anti-prompt-injection notices.
-- **8 read-only MCP tools**: `list_projects`, `list_messages`, `get_message`, `wait_for_message` (live event-bus wait with 60 s cap and 4-per-principal / 16-global concurrency cap), `get_message_links` (strictly offline extraction), `get_message_html_check` (offline `caniemail.com` compatibility report), `get_message_headers`, and `get_message_html` (bounded raw HTML as plain text).
-- **Mode-aware toggle & security (`MAILCUBBY_MCP_ENABLED`)**: enabled by default in `local` mode with strict loopback/`MAILCUBBY_BASE_URL` `Host`, `Origin`, and `Sec-Fetch-Site` anti-DNS-rebinding defenses; disabled by default in `server` mode, requiring Bearer personal API tokens (`PermMCP`, rejecting browser cookies), full FR-050/FR-066 RBAC and tenant isolation, and `MAILCUBBY_API_RATE_LIMIT`; exposed as `features.mcp` in `GET /api/v1/meta`.
-- **MCP setup snippets UI & documentation**: new **MCP server (AI agents)** card under **Project settings > API** (and dedicated README section) displaying the `/mcp` endpoint URL, enabled/disabled status badge, `MAILCUBBY_MCP_ENABLED=true` info banner when disabled, and copy-paste configurations for Antigravity, Claude Code, Cursor, and Codex in local and server modes without hardcoded secrets.
+- **8 read-only MCP tools** (#34, #35): `list_projects`, `list_messages`, `get_message`, `wait_for_message` (live event-bus wait with 60 s cap and 4-per-principal / 16-global concurrency cap), `get_message_links` (strictly offline extraction), `get_message_html_check` (offline `caniemail.com` compatibility report), `get_message_headers`, and `get_message_html` (bounded raw HTML as plain text).
+- **Mode-aware toggle & security (`MAILCUBBY_MCP_ENABLED`)** (#34, #35): enabled by default in `local` mode with strict loopback/`MAILCUBBY_BASE_URL` `Host`, `Origin`, and `Sec-Fetch-Site` anti-DNS-rebinding defenses; disabled by default in `server` mode, requiring Bearer personal API tokens (`PermMCP`, rejecting browser cookies), full FR-050/FR-066 RBAC and tenant isolation, and `MAILCUBBY_API_RATE_LIMIT`; exposed as `features.mcp` in `GET /api/v1/meta`.
+- **MCP setup snippets UI & documentation** (#36): new **MCP server (AI agents)** card under **Project settings > API** (and dedicated README section) displaying the `/mcp` endpoint URL, enabled/disabled status badge, `MAILCUBBY_MCP_ENABLED=true` info banner when disabled, and copy-paste configurations for Antigravity, Claude Code, Cursor, and Codex in local and server modes without hardcoded secrets.
 
 ## [0.2.0] - 2026-11-28
 
@@ -76,6 +78,6 @@ This is an early 0.x release: until 1.0.0, configuration, the REST API and the d
 - **Visual pass "Studio"** (#6 to #10, follow-ups in #12): new design tokens with a deep ink-green chrome layer for the header and sidebar in both themes, semantic `success`/`warning`/`info`/`destructive` colours and a teal-cyan accent, all token pairs checked for WCAG AA in a generated contrast table (`docs/ui-contrast.md`); role badges with icons and status badges with a leading dot; restyled message list, reading pane, attachment strip, empty, error and not-found states; settings, members, invites (pending by default), SMTP credentials and admin screens on shared card and table components; a "Skip to message list" link; theme choice in the account menu; users with exactly one project who are neither admins nor allowed to create projects land in its inbox after sign-in; axe checks on every screen in light and dark.
 - **Credits** (#14): public pages (sign-in, invite, reset, setup) show "Made by Fábio Ferreira at NOOP", and Account > Preferences gains an "About Mailcubby" card with the version, the credit and the licence link.
 
-[Unreleased]: https://github.com/mailcubby/mailcubby/compare/v0.2.0...HEAD
+[0.3.0]: https://github.com/mailcubby/mailcubby/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/mailcubby/mailcubby/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/mailcubby/mailcubby/releases/tag/v0.1.0
