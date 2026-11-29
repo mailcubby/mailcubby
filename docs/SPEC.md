@@ -364,6 +364,27 @@ The CLI uses the stdlib `flag` package, so long options are written `--name valu
 - AC: every blocked IP range, IPv4-mapped IPv6 bypass, simulated DNS rebinding, and redirect to private/loopback IP is rejected as `blocked`.
 - AC: arbitrary caller-supplied URLs return `400`; viewers and `read` tokens get `403` on `POST .../links/check`; disabled server mode returns `403 feature_disabled`; zero checked URLs appear in captured logs.
 
+### 6.19 MCP endpoint
+
+**FR-125 MCP Streamable HTTP endpoint.** Mailcubby exposes a built-in, stateless, strictly read-only Model Context Protocol (MCP) Streamable HTTP endpoint at `POST /mcp` (ADR 0011), implemented with the Go standard library only (zero third-party MCP SDK dependencies):
+- **Feature toggle**: controlled by `MAILCUBBY_MCP_ENABLED` (default `true` in `local` mode, `false` in `server` mode; exposed as `features.mcp` in `GET /api/v1/meta`). When disabled, `POST /mcp` returns `403 feature_disabled` (after server-mode authentication so unauthenticated requests still return `401`).
+- **Transport & protocol**: supports MCP Streamable HTTP revisions `2025-11-25`, `2025-06-18`, and `2025-03-26` (`MCP-Protocol-Version` defaults to `2025-03-26` when omitted; unsupported revisions return `400`). Requires `Content-Type: application/json` (`415`) and JSON-compatible `Accept` (`406`), caps request bodies at 64 KiB (`413`), rejects JSON-RPC batch arrays with `-32600`, returns `202 Accepted` for notifications, responds with `Cache-Control: private, no-store`, and returns `405 Method Not Allowed` with `Allow: POST` for `GET`/`DELETE` on `/mcp` (stateless; no `Mcp-Session-Id`). Supports `initialize` (with anti-prompt-injection `instructions`), `notifications/initialized`, `notifications/cancelled`, `ping`, `tools/list`, and `tools/call` (returning both `content` text and `structuredContent`, capped at 256 KiB total JSON-RPC response size).
+- **Mode-aware authentication & transport security**:
+  - **Local mode**: enforces strict `Host` validation (loopback `localhost`, `127.0.0.1`, `::1`, or configured `MAILCUBBY_BASE_URL` host) to defeat DNS rebinding, plus strict `Origin` (non-`null` loopback or `MAILCUBBY_BASE_URL`) and `Sec-Fetch-Site` (`same-origin` or `none`) validation (`403` on violation).
+  - **Server mode**: requires `Authorization: Bearer mailcubby_...` personal API tokens (`PermMCP`). Missing or invalid tokens return `401` with `WWW-Authenticate: Bearer realm="mailcubby"` (even without `Origin`); browser session cookies return `403`; present `Origin` headers MUST match `MAILCUBBY_BASE_URL` (foreign or `null` origins return `403`). Enforces full FR-050/FR-066 RBAC, `TokenProjectID` scoping, `project.admin_access` audit logging, `CanReadTechnical()` (`viewer_hide_technical`), omission of `envelope.auth_user` for all API token callers, generic `"project not found"` non-disclosure on unauthorized/missing projects, and `MAILCUBBY_API_RATE_LIMIT` per token.
+- **Read-only tool catalog (8 tools)**: all tools advertise `readOnlyHint: true`, `destructiveHint: false`, `openWorldHint: false` (`idempotentHint: false` on `wait_for_message`, `true` on the other 7), make zero outbound network requests, perform zero mutations (never mark messages seen), and wrap email-derived payloads with `untrusted_content: true` and an anti-prompt-injection `notice`:
+  1. `list_projects`: lists accessible projects with counters and effective role.
+  2. `list_messages`: lists/searches project messages via FTS5 + operators (`query`, `tag`, `limit` default 20 / max 50, `cursor`).
+  3. `get_message`: returns metadata, bounded UTF-8-safe plain text (`max_text_bytes` default 32 KiB / min 1 KiB / max 128 KiB), attachment metadata (never binary bytes), and optional `envelope`/`parse_warnings` when `CanReadTechnical()` holds (never raw HTML).
+  4. `wait_for_message`: reuses the FR-078 `events.Bus` + `internal/search` subscription-before-query wait (`query`, `since` ULID/RFC 3339/`now`, `timeout_seconds` default 30 / max `min(60, MAILCUBBY_API_WAIT_MAX_TIMEOUT)`), lifts the HTTP write deadline, exits promptly on client disconnect or server shutdown, enforces an internal concurrent-wait cap (4 per principal / 16 global), and returns `{ timed_out: true, message: null }` on timeout.
+  5. `get_message_links`: strictly offline link extraction via `linkcheck.Extract` (FR-120; never triggers active HTTP checks even when `MAILCUBBY_LINK_CHECK_ENABLED=true`), gated by `CanReadTechnical()`, capped at 200 links with `truncated` flag and single-use/untrusted-link caution.
+  6. `get_message_html_check`: offline `caniemail.com` compatibility report (FR-079), gated by `CanReadTechnical()`, supporting `only_issues` (default `true`) and `client_family` (`all`, `gmail`, `outlook`, `apple-mail`, `yahoo`, `other`); returns `isError: true` when no HTML part exists.
+  7. `get_message_headers`: ordered RFC 5322 headers with optional case-insensitive `filter` substring on header name, gated by `CanReadTechnical()`, capped at 64 KiB with `truncated` flag.
+  8. `get_message_html`: raw HTML part as plain text (`max_bytes` default 64 KiB / min 1 KiB / max 128 KiB, UTF-8-safe truncation), gated by `CanReadTechnical()`, returning `isError: true` when no HTML part exists.
+- **Log redaction**: structured logs record only `request_id`, `mcp_method`, `mcp_tool`, `project_id`, `duration_ms`, `is_error`, and `principal`—never tokens, arguments, search queries, headers, bodies, or URLs.
+- AC: `POST /mcp` completes `initialize` -> `notifications/initialized` -> `tools/list` (8 tools) -> `tools/call` across all 8 tools in local and server modes; rejects DNS rebinding (`Host`), foreign/`null` `Origin`, `Sec-Fetch-Site: cross-site`, cookies in server mode, and batch arrays; returns `401` with `WWW-Authenticate` for anonymous server-mode calls and `403 feature_disabled` when disabled.
+- AC: two-tenant isolation covers all 8 tools (including project-scoped tokens and cross-tenant message IDs); `viewer_hide_technical` restricts viewer tokens while allowing member `read` tokens (FR-066); `wait_for_message` delivers live SMTP messages, times out cleanly, enforces the 4/16 concurrency cap, and exits on shutdown under `-race`; `get_message_links` triggers zero outbound HTTP requests even with `MAILCUBBY_LINK_CHECK_ENABLED=true`; responses never exceed 256 KiB and zero secrets/queries/bodies/URLs appear in logs.
+
 ---
 
 ## 7. SMTP routing rules
@@ -397,7 +418,7 @@ Rules:
 
 - Slug: lowercase `[a-z0-9-]`, 1 to 63 characters, must start and end with `[a-z0-9]`, no `--` sequence at positions 3 to 4 (punycode prefix). Valid DNS label (needed for subdomain routing).
 - `slugify(username)`: lowercase, transliterate common Latin diacritics to ASCII (`ç`->`c`, `ã`->`a`), replace every other invalid char with `-`, collapse repeats, trim `-`, truncate to 63. If empty, use the default project.
-- Reserved slugs (rejected on create/rename, and slugify appends `-1`): `api`, `admin`, `assets`, `render`, `setup`, `login`, `logout`, `invite`, `reset`, `settings`, `events`, `healthz`, `readyz`, `static`, `new`.
+- Reserved slugs (rejected on create/rename, and slugify appends `-1`): `api`, `admin`, `assets`, `render`, `mcp`, `setup`, `login`, `logout`, `invite`, `reset`, `settings`, `events`, `healthz`, `readyz`, `static`, `new`.
 
 ### 7.4 Error replies summary
 
@@ -439,7 +460,7 @@ Base path: `/api/v1` (the UI and API are always served from the root of `MAILCUB
 
 | Method | Path | Role | Request | Response |
 |---|---|---|---|---|
-| GET | `/meta` | public | | `{mode, version, instance_name, setup_required, base_url, features{remote_images, recipient_routing, inline_pdf, link_check}, inbox_domain, smtp{host, port, tls_mode}}` (`smtp` is the public connection info of FR-063; local mode uses it for the setup guide and snippets) |
+| GET | `/meta` | public | | `{mode, version, instance_name, setup_required, base_url, features{remote_images, recipient_routing, inline_pdf, link_check, mcp}, inbox_domain, smtp{host, port, tls_mode}}` (`smtp` is the public connection info of FR-063; local mode uses it for the setup guide and snippets) |
 | POST | `/setup` | public (setup pending) | `{setup_token, email, name, password, instance_name?}` | `201` user; sets session cookie |
 | POST | `/auth/login` | public, server | `{email, password}` | `200` user; sets cookie |
 | POST | `/auth/logout` | session, server | | `204` |
@@ -537,7 +558,7 @@ Base path: `/api/v1` (the UI and API are always served from the root of `MAILCUB
 | GET | `/admin/audit` | admin | `?cursor&limit&action&project&user` | paginated entries |
 | GET | `/admin/stats` | admin | | stats (FR-103) |
 
-### 8.9 Events, OpenAPI, health, render
+### 8.9 Events, OpenAPI, health, render, MCP
 
 | Method | Path | Role | Notes |
 |---|---|---|---|
@@ -547,6 +568,7 @@ Base path: `/api/v1` (the UI and API are always served from the root of `MAILCUB
 | GET | `/readyz` | public | readiness |
 | GET | `/render/{project}/{id}` | viewer | sandboxed HTML (section 12.1), `?images=1` |
 | GET | `/render/{project}/{id}/attachments/{attachment_id}` | viewer | inline PDF preview (section 12.2, ADR 0009); `415` for non-PDF or invalid `%PDF-` magic; `404` when `MAILCUBBY_RENDER_INLINE_PDF=false` |
+| POST | `/mcp` | token (server) / local operator (local) | Read-only MCP Streamable HTTP JSON-RPC 2.0 endpoint (FR-125, ADR 0011); `403 feature_disabled` when `MAILCUBBY_MCP_ENABLED=false`; `405 Allow: POST` on `GET`/`DELETE` |
 
 ---
 
@@ -592,6 +614,7 @@ Environment variables only (no config file in v1). Variables marked (secret) als
 | `MAILCUBBY_LINK_CHECK_MAX_LINKS` | `50` | Maximum unique URLs actively checked per request (`1..200`); excess URLs are reported as `skipped_limit`. |
 | `MAILCUBBY_LINK_CHECK_ALLOWED_PORTS` | `80,443` | Comma-separated TCP ports allowed for active link checks (`1..65535`). |
 | `MAILCUBBY_LINK_CHECK_ALLOW_CIDRS` | empty | Comma-separated CIDRs exempted from the link checker's private/local IP denylist (for explicit staging subnets; ADR 0010). |
+| `MAILCUBBY_MCP_ENABLED` | `true` (local), `false` (server) | Enable or disable the read-only MCP Streamable HTTP endpoint at `POST /mcp` (FR-125, ADR 0011). |
 
 ### 9.3 SMTP
 
@@ -882,7 +905,7 @@ In-memory (single process), sliding windows; state is lost on restart, which is 
 - SMTP AUTH: after `MAILCUBBY_SMTP_AUTH_MAX_FAILURES` failures per (IP, username) within `MAILCUBBY_SMTP_AUTH_LOCKOUT`, further AUTH attempts for that pair get `454 4.7.0` without checking the password until the window passes; an IP is locked for all usernames after 5x that many failures. There is no global per-username lockout (usernames are not secret, and one client with a stale password must not lock out the others behind the same IP). Attempts rejected by a lockout are not counted. Server-side errors (credential lookup, or decryption, for example under a wrong `MAILCUBBY_APP_KEY`) return `454 4.7.0` and are not counted; while the key is wrong this distinguishes existing usernames from unknown ones without delay, which is acceptable because usernames are not secret. Clients such as Python `smtplib` try PLAIN and then LOGIN, so one wrong `login()` counts as two failures. Lockout state is in memory; restarting clears it. An audit entry `smtp.auth_lockout` (metadata `reason` `ip_and_username` or `ip`) is written once per lockout. After a failure the server delays its reply by 1 s (the delay goes through the injected clock so tests do not sleep).
 - HTTP login: `MAILCUBBY_LOGIN_RATE_LIMIT` per (IP, email) and 5x that per IP; `429` with `Retry-After`. Only failed attempts count, but each attempt is reserved atomically before the password is verified and given back only on success, so concurrent requests cannot exceed the limit. An email longer than 254 bytes gets `400 bad_request` before rate limiting, hashing or auditing.
 - Invite preview/accept and password reset: 20 requests per 15 min per IP.
-- API: `MAILCUBBY_API_RATE_LIMIT` per token or session (token bucket, server mode only). Long-poll `GET /messages/wait` requests are subject to this per-request rate limit and to `MAILCUBBY_API_WAIT_MAX_TIMEOUT` (default `120s`), with no separate per-user concurrent wait cap (FR-078).
+- API: `MAILCUBBY_API_RATE_LIMIT` per token or session (token bucket, server mode only), covering both `/api/v1/*` and `POST /mcp` (FR-125). Long-poll `GET /messages/wait` requests are subject to this per-request rate limit and to `MAILCUBBY_API_WAIT_MAX_TIMEOUT` (default `120s`), with no separate per-user concurrent wait cap (FR-078). MCP `wait_for_message` calls additionally cap `timeout_seconds` at `min(60, MAILCUBBY_API_WAIT_MAX_TIMEOUT)` and enforce an internal concurrent wait cap of 4 per principal and 16 globally (FR-125, ADR 0011).
 - Active link checking (`POST /api/v1/projects/{project}/messages/{id}/links/check`): dedicated `10/m` sliding-window limit per session or API token in server mode (`429` with `Retry-After`; local mode is exempt; FR-120, ADR 0010).
 - Client IP is the socket address, or `X-Forwarded-For` (rightmost untrusted hop) only when the peer is in `MAILCUBBY_TRUSTED_PROXIES`. `deploy/compose.server.yml` defaults `MAILCUBBY_TRUSTED_PROXIES` to the RFC 1918 private ranges (`172.16.0.0/12,10.0.0.0/8,192.168.0.0/16`) so Docker's dynamically assigned bridge subnets match automatically; this is safe in that Compose stack only because Mailcubby's HTTP port (`:8025`) is not published and is reachable exclusively on the internal Docker bridge behind Caddy (which overwrites untrusted client `X-Forwarded-For` headers). If Mailcubby's HTTP port is directly reachable from other hosts on a private network (or shared with untrusted containers), operators SHOULD narrow `MAILCUBBY_TRUSTED_PROXIES` to the specific reverse proxy subnet or IP so other private-network hosts cannot spoof `X-Forwarded-For`.
 
@@ -927,7 +950,7 @@ Listed so v1 design does not block them. Do not implement in v1.
 2. **HTML compatibility check** (`caniemail` data — implemented in v0.2 as FR-079 `GET /api/v1/projects/{project}/messages/{id}/html-check` and the `HTML check` UI tab) and **link checker** (implemented in v0.2 as FR-120 / ADR 0010 `GET .../links`, `POST .../links/check`, and the `Links` UI tab).
 3. **Spam check** (SpamAssassin / rspamd integration).
 4. **Webhooks** per project on `message.created`.
-5. **MCP endpoint** so AI agents can query inboxes (list, search, read, wait).
+5. **MCP endpoint** so AI agents can query inboxes (list, search, read, wait) — implemented in v0.3 as FR-125 / ADR 0011 (`POST /mcp`, stateless read-only Streamable HTTP with 8 tools, controlled by `MAILCUBBY_MCP_ENABLED`).
 6. **OIDC / SSO** login.
 7. **PostgreSQL** store backend.
 8. **S3-compatible** blob storage.
