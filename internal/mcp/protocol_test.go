@@ -256,8 +256,9 @@ func TestHandlerFramingAndProtocol(t *testing.T) {
 		}
 	})
 
-	t.Run("tools/list returns 3 read-only core tools", func(t *testing.T) {
+	t.Run("tools/list returns all 8 read-only tools with expected annotations", func(t *testing.T) {
 		t.Parallel()
+		// FR-125: verify all 8 v1 read-only MCP tools and per-tool idempotentHint.
 		rec := doPost(t, newLocalHandler(true), []byte(`{"jsonrpc":"2.0","id":2,"method":"tools/list"}`), nil)
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status = %d, want 200", rec.Code)
@@ -268,12 +269,34 @@ func TestHandlerFramingAndProtocol(t *testing.T) {
 		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 			t.Fatalf("unmarshal: %v", err)
 		}
-		if len(out.Result.Tools) != 3 {
-			t.Fatalf("len(tools) = %d, want 3", len(out.Result.Tools))
+		wantIdempotent := map[string]bool{
+			"list_projects":          true,
+			"list_messages":          true,
+			"get_message":            true,
+			"wait_for_message":       false,
+			"get_message_links":      true,
+			"get_message_html_check": true,
+			"get_message_headers":    true,
+			"get_message_html":       true,
 		}
+		if len(out.Result.Tools) != len(wantIdempotent) {
+			t.Fatalf("len(tools) = %d, want %d", len(out.Result.Tools), len(wantIdempotent))
+		}
+		seen := make(map[string]bool, len(out.Result.Tools))
 		for _, tool := range out.Result.Tools {
-			if !tool.Annotations.ReadOnlyHint || tool.Annotations.DestructiveHint || tool.Annotations.OpenWorldHint || !tool.Annotations.IdempotentHint {
-				t.Errorf("tool %s annotations = %+v, want readOnly=true destructive=false openWorld=false idempotent=true", tool.Name, tool.Annotations)
+			wantIdemp, known := wantIdempotent[tool.Name]
+			if !known {
+				t.Errorf("unexpected tool %q in tools/list", tool.Name)
+				continue
+			}
+			seen[tool.Name] = true
+			if !tool.Annotations.ReadOnlyHint || tool.Annotations.DestructiveHint || tool.Annotations.OpenWorldHint || tool.Annotations.IdempotentHint != wantIdemp {
+				t.Errorf("tool %s annotations = %+v, want readOnly=true destructive=false openWorld=false idempotent=%v", tool.Name, tool.Annotations, wantIdemp)
+			}
+		}
+		for name := range wantIdempotent {
+			if !seen[name] {
+				t.Errorf("missing tool %q from tools/list", name)
 			}
 		}
 	})

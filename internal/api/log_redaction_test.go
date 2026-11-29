@@ -288,13 +288,19 @@ doneBadSMTP:
 		t.Fatalf("POST links/check = %d; body=%s", r.Code, r.Body.String())
 	}
 
-	// 8. Exercise MCP endpoint with Bearer token, sensitive search query, and secret message body (ADR 0011).
+	// 8. Exercise all 8 MCP tools with Bearer token, sensitive search query, and secret message body/URL (ADR 0011, FR-125).
 	mcpAuthHdrs := map[string]string{"Authorization": "Bearer " + apiTokenSecret}
+	sincePast := clk.Now().UTC().Add(-time.Minute).Format(time.RFC3339)
 	for _, payload := range []map[string]any{
 		{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": map[string]any{"protocolVersion": "2025-11-25"}},
 		{"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": map[string]any{"name": "list_projects", "arguments": map[string]any{}}},
 		{"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": map[string]any{"name": "list_messages", "arguments": map[string]any{"project": "redact-shop", "query": secretQueryTerm}}},
 		{"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": map[string]any{"name": "get_message", "arguments": map[string]any{"project": "redact-shop", "id": linkMsgID}}},
+		{"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": map[string]any{"name": "wait_for_message", "arguments": map[string]any{"project": "redact-shop", "query": secretMailBody, "since": sincePast}}},
+		{"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": map[string]any{"name": "get_message_links", "arguments": map[string]any{"project": "redact-shop", "id": linkMsgID}}},
+		{"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": map[string]any{"name": "get_message_html_check", "arguments": map[string]any{"project": "redact-shop", "id": linkMsgID}}},
+		{"jsonrpc": "2.0", "id": 8, "method": "tools/call", "params": map[string]any{"name": "get_message_headers", "arguments": map[string]any{"project": "redact-shop", "id": linkMsgID, "filter": secretQueryTerm}}},
+		{"jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": map[string]any{"name": "get_message_html", "arguments": map[string]any{"project": "redact-shop", "id": linkMsgID}}},
 	} {
 		if r := doReq(t, h, http.MethodPost, "/mcp", payload, nil, mcpAuthHdrs); r.Code != http.StatusOK {
 			t.Fatalf("POST /mcp (%v) = %d; body=%s", payload["method"], r.Code, r.Body.String())

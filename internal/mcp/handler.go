@@ -14,15 +14,35 @@ import (
 	"github.com/mailcubby/mailcubby/internal/auth"
 	"github.com/mailcubby/mailcubby/internal/blob"
 	"github.com/mailcubby/mailcubby/internal/clock"
+	"github.com/mailcubby/mailcubby/internal/compat"
 	"github.com/mailcubby/mailcubby/internal/config"
+	"github.com/mailcubby/mailcubby/internal/events"
+	"github.com/mailcubby/mailcubby/internal/linkcheck"
 	"github.com/mailcubby/mailcubby/internal/store"
 )
+
+// LinkExtractor extracts links offline from a stored message blob.
+// Defining this narrow interface structurally guarantees internal/mcp can never
+// invoke active HTTP link checking (ADR 0011).
+type LinkExtractor interface {
+	Extract(ctx context.Context, blobPath string) (linkcheck.ExtractResult, error)
+}
+
+// HTMLCompatChecker runs offline HTML/CSS compatibility analysis against the
+// embedded caniemail dataset (FR-079, ADR 0011).
+type HTMLCompatChecker interface {
+	Check(ctx context.Context, projectID int64, msgID, blobPath string) (compat.Report, error)
+}
 
 // Deps holds dependencies for constructing an MCP Streamable HTTP Handler.
 type Deps struct {
 	Config            config.Config
 	Store             *store.Store
 	Blobs             *blob.Store
+	Bus               *events.Bus
+	ShutdownCh        <-chan struct{}
+	LinkExtractor     LinkExtractor
+	CompatChecker     HTMLCompatChecker
 	Clock             clock.Clock
 	Logger            *slog.Logger
 	Version           string
@@ -36,11 +56,16 @@ type Handler struct {
 	cfg               config.Config
 	store             *store.Store
 	blobs             *blob.Store
+	bus               *events.Bus
+	shutdownCh        <-chan struct{}
+	linkExtractor     LinkExtractor
+	compatChecker     HTMLCompatChecker
 	clk               clock.Clock
 	log               *slog.Logger
 	version           string
 	requestID         func(context.Context) string
 	recordAdminAccess func(ctx context.Context, principal auth.Principal, proj store.Project)
+	waits             *waitLimiter
 	tools             []toolDefinition
 }
 
@@ -62,17 +87,26 @@ func NewHandler(deps Deps) *Handler {
 	if reqIDFn == nil {
 		reqIDFn = func(context.Context) string { return "" }
 	}
-	return &Handler{
+	h := &Handler{
 		cfg:               deps.Config,
 		store:             deps.Store,
 		blobs:             deps.Blobs,
+		bus:               deps.Bus,
+		shutdownCh:        deps.ShutdownCh,
+		linkExtractor:     deps.LinkExtractor,
+		compatChecker:     deps.CompatChecker,
 		clk:               clk,
 		log:               log,
 		version:           ver,
 		requestID:         reqIDFn,
 		recordAdminAccess: deps.RecordAdminAccess,
-		tools:             coreToolDefinitions(),
+		waits:             newWaitLimiter(MaxConcurrentWaitsPerPrincipal, MaxConcurrentWaitsGlobal),
 	}
+	tools := coreToolDefinitions()
+	tools = append(tools, waitToolDefinition(h.maxWaitSeconds()))
+	tools = append(tools, inspectionToolDefinitions()...)
+	h.tools = tools
+	return h
 }
 
 // ServeHTTP handles POST /mcp requests. Authentication (PermMCP in server mode)
@@ -261,6 +295,16 @@ func (h *Handler) handleToolsCall(w http.ResponseWriter, r *http.Request, req js
 		structured, projectID, toolErr = h.toolListMessages(r.Context(), principal, argsBytes)
 	case "get_message":
 		structured, projectID, toolErr = h.toolGetMessage(r.Context(), principal, argsBytes)
+	case "wait_for_message":
+		structured, projectID, toolErr = h.toolWaitForMessage(r.Context(), w, principal, argsBytes)
+	case "get_message_links":
+		structured, projectID, toolErr = h.toolGetMessageLinks(r.Context(), principal, argsBytes)
+	case "get_message_html_check":
+		structured, projectID, toolErr = h.toolGetMessageHTMLCheck(r.Context(), principal, argsBytes)
+	case "get_message_headers":
+		structured, projectID, toolErr = h.toolGetMessageHeaders(r.Context(), principal, argsBytes)
+	case "get_message_html":
+		structured, projectID, toolErr = h.toolGetMessageHTML(r.Context(), principal, argsBytes)
 	default:
 		h.logMCPCall(r.Context(), req.Method, toolName, 0, start, true, principal)
 		writeRPCError(w, http.StatusOK, req.ID, codeInvalidParams, "unknown tool: "+toolName)
@@ -269,6 +313,9 @@ func (h *Handler) handleToolsCall(w http.ResponseWriter, r *http.Request, req js
 
 	if toolErr != nil {
 		h.logMCPCall(r.Context(), req.Method, toolName, projectID, start, true, principal)
+		if errors.Is(toolErr, context.Canceled) || r.Context().Err() != nil {
+			return
+		}
 		var te *toolUserError
 		if errors.As(toolErr, &te) {
 			writeRPCResult(w, req.ID, newToolErrorResult(te.msg))
@@ -293,15 +340,30 @@ func (h *Handler) handleToolsCall(w http.ResponseWriter, r *http.Request, req js
 
 	// Enforce strict 256 KiB total JSON-RPC response cap (ADR 0011 section 5).
 	if len(payload) > MaxResponseBodyBytes {
-		if msgResp, ok := structured.(*getMessageResponse); ok && len(msgResp.Message.Text) > 0 {
-			if shrunk, ok := shrinkGetMessageToFit(req.ID, msgResp); ok {
-				payload = shrunk
+		switch resp := structured.(type) {
+		case *getMessageResponse:
+			if len(resp.Message.Text) > 0 {
+				if shrunk, ok := shrinkGetMessageToFit(req.ID, resp); ok {
+					payload = shrunk
+				}
+			}
+		case *getMessageHTMLResponse:
+			if len(resp.HTML) > 0 {
+				if shrunk, ok := shrinkGetMessageHTMLToFit(req.ID, resp); ok {
+					payload = shrunk
+				}
+			}
+		case *getMessageLinksResponse:
+			if len(resp.Links) > 0 {
+				if shrunk, ok := shrinkGetMessageLinksToFit(req.ID, resp); ok {
+					payload = shrunk
+				}
 			}
 		}
 	}
 	if len(payload) > MaxResponseBodyBytes {
 		h.logMCPCall(r.Context(), req.Method, toolName, projectID, start, true, principal)
-		writeRPCResult(w, req.ID, newToolErrorResult("tool response exceeded maximum size limit (256 KiB); reduce limit or max_text_bytes"))
+		writeRPCResult(w, req.ID, newToolErrorResult("tool response exceeded maximum size limit (256 KiB); reduce limit, max_text_bytes, max_bytes, or filter the request"))
 		return
 	}
 

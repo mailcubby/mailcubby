@@ -338,7 +338,7 @@ func TestTwoTenantIsolation(t *testing.T) {
 	cancel()
 	<-done
 
-	// 5. MCP core tools (list_projects, list_messages, get_message) must enforce strict tenant isolation (ADR 0011).
+	// 5. All 8 MCP tools must enforce strict tenant isolation (ADR 0011, FR-125).
 	tokARec := doReq(t, h, http.MethodPost, "/api/v1/tokens", map[string]any{
 		"name": "Tenant A MCP Token", "scope": "read",
 	}, cookieA, csrfHeaders(csrfA))
@@ -353,7 +353,7 @@ func TestTwoTenantIsolation(t *testing.T) {
 	}
 	mcpHdrsA := map[string]string{"Authorization": "Bearer " + tokA.Token}
 
-	callMCP := func(id int, tool string, args map[string]any) (int, string, bool) {
+	callMCPWith := func(hdrs map[string]string, id int, tool string, args map[string]any) (int, string, bool) {
 		t.Helper()
 		rec := doReq(t, h, http.MethodPost, "/mcp", map[string]any{
 			"jsonrpc": "2.0",
@@ -363,7 +363,7 @@ func TestTwoTenantIsolation(t *testing.T) {
 				"name":      tool,
 				"arguments": args,
 			},
-		}, nil, mcpHdrsA)
+		}, nil, hdrs)
 		var out struct {
 			Result struct {
 				IsError bool `json:"isError"`
@@ -374,7 +374,7 @@ func TestTwoTenantIsolation(t *testing.T) {
 	}
 
 	// list_projects must include tenant-a and never leak tenant-b.
-	if code, body, isErr := callMCP(1, "list_projects", map[string]any{}); code != http.StatusOK || isErr {
+	if code, body, isErr := callMCPWith(mcpHdrsA, 1, "list_projects", map[string]any{}); code != http.StatusOK || isErr {
 		t.Fatalf("MCP list_projects = (%d, isErr=%v, %s)", code, isErr, body)
 	} else {
 		if !strings.Contains(body, "tenant-a") {
@@ -387,8 +387,8 @@ func TestTwoTenantIsolation(t *testing.T) {
 		}
 	}
 
-	// list_messages on tenant-a must not leak Tenant B; on tenant-b must return generic project not found.
-	if code, body, isErr := callMCP(2, "list_messages", map[string]any{"project": "tenant-a"}); code != http.StatusOK || isErr {
+	// list_messages on tenant-a must not leak Tenant B.
+	if code, body, isErr := callMCPWith(mcpHdrsA, 2, "list_messages", map[string]any{"project": "tenant-a"}); code != http.StatusOK || isErr {
 		t.Fatalf("MCP list_messages(tenant-a) = (%d, isErr=%v, %s)", code, isErr, body)
 	} else {
 		if !strings.Contains(body, msgA) {
@@ -400,15 +400,70 @@ func TestTwoTenantIsolation(t *testing.T) {
 			}
 		}
 	}
-	if code, body, isErr := callMCP(3, "list_messages", map[string]any{"project": "tenant-b"}); code != http.StatusOK || !isErr || !strings.Contains(body, "project not found") {
-		t.Errorf("MCP list_messages(tenant-b) = (%d, isErr=%v, %s), want project not found error", code, isErr, body)
+
+	// All 7 project-scoped MCP tools targeting Tenant B's slug must return generic "project not found".
+	bMCPCalls := []struct {
+		tool string
+		args map[string]any
+	}{
+		{"list_messages", map[string]any{"project": "tenant-b"}},
+		{"get_message", map[string]any{"project": "tenant-b", "id": msgB}},
+		{"wait_for_message", map[string]any{"project": "tenant-b", "timeout_seconds": 1}},
+		{"get_message_links", map[string]any{"project": "tenant-b", "id": msgB}},
+		{"get_message_html_check", map[string]any{"project": "tenant-b", "id": msgB}},
+		{"get_message_headers", map[string]any{"project": "tenant-b", "id": msgB}},
+		{"get_message_html", map[string]any{"project": "tenant-b", "id": msgB}},
+	}
+	for i, tc := range bMCPCalls {
+		code, body, isErr := callMCPWith(mcpHdrsA, 10+i, tc.tool, tc.args)
+		if code != http.StatusOK || !isErr || !strings.Contains(body, "project not found") {
+			t.Errorf("MCP %s(tenant-b) = (%d, isErr=%v, %s), want project not found error", tc.tool, code, isErr, body)
+		}
 	}
 
-	// get_message with Tenant B slug or Tenant B message ID under Tenant A must return errors with zero leakage.
-	if code, body, isErr := callMCP(4, "get_message", map[string]any{"project": "tenant-b", "id": msgB}); code != http.StatusOK || !isErr || !strings.Contains(body, "project not found") {
-		t.Errorf("MCP get_message(tenant-b, msgB) = (%d, isErr=%v, %s), want project not found error", code, isErr, body)
+	// All 5 message-scoped MCP tools substituting Tenant B's message ID into Tenant A must return "message not found".
+	subMCPTools := []string{
+		"get_message",
+		"get_message_links",
+		"get_message_html_check",
+		"get_message_headers",
+		"get_message_html",
 	}
-	if code, body, isErr := callMCP(5, "get_message", map[string]any{"project": "tenant-a", "id": msgB}); code != http.StatusOK || !isErr || !strings.Contains(body, "message not found") {
-		t.Errorf("MCP get_message(tenant-a, msgB) = (%d, isErr=%v, %s), want message not found error", code, isErr, body)
+	for i, tool := range subMCPTools {
+		code, body, isErr := callMCPWith(mcpHdrsA, 30+i, tool, map[string]any{"project": "tenant-a", "id": msgB})
+		if code != http.StatusOK || !isErr || !strings.Contains(body, "message not found") {
+			t.Errorf("MCP %s(tenant-a, msgB) = (%d, isErr=%v, %s), want message not found error", tool, code, isErr, body)
+		}
+	}
+
+	// Project-scoped token pinned to tenant-a (for a user belonging to BOTH tenant-a and tenant-b)
+	// must see only tenant-a in list_projects and get "project not found" for tenant-b on every tool.
+	bothUser := env.createUser(t, "both@shared.test", "Both Projects", pass, false, false, false)
+	for _, pid := range []int64{projA.ID, projB.ID} {
+		if _, err := env.store.AddProjectMember(t.Context(), pid, bothUser.ID, "member", env.clk.Now().UTC()); err != nil {
+			t.Fatalf("AddProjectMember(both): %v", err)
+		}
+	}
+	cookieBoth, csrfBoth := loginAndGetCSRF(t, h, bothUser.Email, pass)
+	scopedRec := doReq(t, h, http.MethodPost, "/api/v1/tokens", map[string]any{
+		"name": "Scoped A Token", "scope": "read", "project": "tenant-a",
+	}, cookieBoth, csrfHeaders(csrfBoth))
+	if scopedRec.Code != http.StatusCreated {
+		t.Fatalf("create scoped token = %d, want 201", scopedRec.Code)
+	}
+	var scopedTok struct {
+		Token string `json:"token"`
+	}
+	_ = json.Unmarshal(scopedRec.Body.Bytes(), &scopedTok)
+	scopedHdrs := map[string]string{"Authorization": "Bearer " + scopedTok.Token}
+
+	if code, body, isErr := callMCPWith(scopedHdrs, 50, "list_projects", map[string]any{}); code != http.StatusOK || isErr || !strings.Contains(body, "tenant-a") || strings.Contains(body, "tenant-b") {
+		t.Errorf("scoped token list_projects = (%d, isErr=%v, %s), want only tenant-a", code, isErr, body)
+	}
+	for i, tc := range bMCPCalls {
+		code, body, isErr := callMCPWith(scopedHdrs, 60+i, tc.tool, tc.args)
+		if code != http.StatusOK || !isErr || !strings.Contains(body, "project not found") {
+			t.Errorf("scoped token %s(tenant-b) = (%d, isErr=%v, %s), want project not found error", tc.tool, code, isErr, body)
+		}
 	}
 }

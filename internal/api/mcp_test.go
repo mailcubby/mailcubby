@@ -81,7 +81,7 @@ func newLocalMCPEnv(t *testing.T, enabled bool) (*api.Server, *store.Store, *ing
 	return srv, st, ing, clk
 }
 
-// ADR 0011: local mode lifecycle, anti-DNS-rebinding/Origin protections, HTTP method
+// ADR 0011, FR-125: local mode lifecycle, anti-DNS-rebinding/Origin protections, HTTP method
 // handling (405/404), features.mcp in /meta, and core tools (list_projects, list_messages, get_message).
 func TestMCPLocalModeLifecycleAndSecurity(t *testing.T) {
 	t.Parallel()
@@ -581,15 +581,26 @@ func TestMCPServerModeRBACViewerHideTechnicalAndAuthUser(t *testing.T) {
 	seedWithAuthUser := func(p store.Project) string {
 		t.Helper()
 		smtpUser := p.Slug + "-secretcred1"
+		raw := "From: noreply@example.test\r\n" +
+			"To: user@example.test\r\n" +
+			"Subject: Technical Check\r\n" +
+			"X-Debug-Header: secret-hdr-val\r\n" +
+			"MIME-Version: 1.0\r\n" +
+			"Content-Type: multipart/alternative; boundary=\"ALT\"\r\n\r\n" +
+			"--ALT\r\n" +
+			"Content-Type: text/plain; charset=utf-8\r\n\r\n" +
+			"Hello world https://example.test/check\r\n" +
+			"--ALT\r\n" +
+			"Content-Type: text/html; charset=utf-8\r\n\r\n" +
+			"<html><head><style>.g{display:grid;}</style></head><body><a href=\"https://example.test/check\">Link</a></body></html>\r\n" +
+			"--ALT--\r\n"
 		refs, err := env.ing.Ingest(t.Context(), ingest.Envelope{
 			MailFrom: "noreply@example.test",
 			RcptTo:   []string{"user@example.test"},
 			AuthUser: smtpUser,
 			RemoteIP: "198.51.100.42",
 			HELO:     "mailer.example.test",
-		}, []ingest.Target{{ProjectID: p.ID, ProjectSlug: p.Slug}}, strings.NewReader(
-			"From: noreply@example.test\r\nTo: user@example.test\r\nSubject: Technical Check\r\n\r\nHello world.\r\n",
-		))
+		}, []ingest.Target{{ProjectID: p.ID, ProjectSlug: p.Slug}}, strings.NewReader(raw))
 		if err != nil {
 			t.Fatalf("Ingest(%s): %v", p.Slug, err)
 		}
@@ -731,6 +742,55 @@ func TestMCPServerModeRBACViewerHideTechnicalAndAuthUser(t *testing.T) {
 	_, isErr = getMsg(scopedOwnerTok, "proj-show", msgShowID)
 	if !isErr {
 		t.Fatalf("scoped token accessing proj-show must fail with project not found")
+	}
+
+	// 7. FR-125, FR-066: verify technical gating (viewer_hide_technical) on the 4 inspection tools
+	// for viewer tokens vs member read tokens, and verify wait_for_message remains allowed for viewers.
+	callTool := func(token, tool string, args map[string]any) (string, bool) {
+		t.Helper()
+		rec := doReq(t, h, http.MethodPost, "/mcp", map[string]any{
+			"jsonrpc": "2.0", "id": 20, "method": "tools/call",
+			"params": map[string]any{"name": tool, "arguments": args},
+		}, nil, map[string]string{"Authorization": "Bearer " + token})
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s status = %d; body=%s", tool, rec.Code, rec.Body.String())
+		}
+		var out struct {
+			Result struct {
+				IsError bool `json:"isError"`
+			} `json:"result"`
+		}
+		_ = json.Unmarshal(rec.Body.Bytes(), &out)
+		return rec.Body.String(), out.Result.IsError
+	}
+
+	techTools := []string{"get_message_links", "get_message_html_check", "get_message_headers", "get_message_html"}
+	for _, tool := range techTools {
+		// Viewer with viewer_hide_technical=true -> denied.
+		body, failed := callTool(viewerTok, tool, map[string]any{"project": "proj-hide", "id": msgHideID})
+		if !failed || !strings.Contains(body, "technical details are hidden") {
+			t.Errorf("viewer on proj-hide %s = (isErr=%v, %s), want technical hidden error", tool, failed, body)
+		}
+		// Viewer with viewer_hide_technical=false -> allowed.
+		body, failed = callTool(viewerTok, tool, map[string]any{"project": "proj-show", "id": msgShowID})
+		if failed {
+			t.Errorf("viewer on proj-show %s failed unexpectedly: %s", tool, body)
+		}
+		// Member's read token with viewer_hide_technical=true -> allowed (FR-066).
+		body, failed = callTool(memberReadTok, tool, map[string]any{"project": "proj-hide", "id": msgHideID})
+		if failed {
+			t.Errorf("member read token on proj-hide %s failed unexpectedly (FR-066): %s", tool, body)
+		}
+	}
+
+	// wait_for_message is NOT gated by viewer_hide_technical.
+	sincePast := env.clk.Now().UTC().Add(-time.Minute).Format(time.RFC3339)
+	body, failed := callTool(viewerTok, "wait_for_message", map[string]any{
+		"project": "proj-hide",
+		"since":   sincePast,
+	})
+	if failed || !strings.Contains(body, msgHideID) {
+		t.Errorf("viewer wait_for_message on proj-hide = (isErr=%v, %s), want msgHideID", failed, body)
 	}
 }
 
