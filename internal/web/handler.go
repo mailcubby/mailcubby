@@ -73,6 +73,7 @@ func NewHandler(dist fs.FS) http.Handler {
 func isReservedPrefix(cleanPath string) bool {
 	return cleanPath == "/api" || strings.HasPrefix(cleanPath, "/api/") ||
 		cleanPath == "/render" || strings.HasPrefix(cleanPath, "/render/") ||
+		cleanPath == "/mcp" || strings.HasPrefix(cleanPath, "/mcp/") ||
 		cleanPath == "/healthz" || cleanPath == "/readyz"
 }
 

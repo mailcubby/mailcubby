@@ -90,6 +90,18 @@ func TestHandlerSPAAndAssets(t *testing.T) {
 			wantStatus: http.StatusNotFound,
 		},
 		{
+			name:       "mcp exact path returns 404",
+			method:     http.MethodGet,
+			path:       "/mcp",
+			wantStatus: http.StatusNotFound,
+		},
+		{
+			name:       "mcp prefix returns 404",
+			method:     http.MethodGet,
+			path:       "/mcp/extra",
+			wantStatus: http.StatusNotFound,
+		},
+		{
 			name:       "healthz returns 404",
 			method:     http.MethodGet,
 			path:       "/healthz",

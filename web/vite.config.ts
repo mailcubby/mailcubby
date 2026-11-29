@@ -33,6 +33,10 @@ export default defineConfig({
         target: "http://localhost:8025",
         changeOrigin: false,
       },
+      "/mcp": {
+        target: "http://localhost:8025",
+        changeOrigin: false,
+      },
     },
   },
 });

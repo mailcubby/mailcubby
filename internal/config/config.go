@@ -126,6 +126,7 @@ type Config struct {
 	LinkCheckMaxLinks        int
 	LinkCheckAllowedPorts    []int
 	LinkCheckAllowCIDRs      []netip.Prefix
+	MCPEnabled               bool
 
 	// SMTP (SPEC 9.3)
 	SMTPAddr       string
@@ -474,6 +475,17 @@ func Load(lookup func(string) (string, bool)) (Config, error) {
 			addErr("MAILCUBBY_LINK_CHECK_ALLOW_CIDRS", err)
 		} else {
 			cfg.LinkCheckAllowCIDRs = prefixes
+		}
+	}
+
+	// Mode-dependent MCP default (ADR 0011): true in local mode, false in server mode.
+	cfg.MCPEnabled = cfg.Mode != ModeServer
+	if v, ok := get("MAILCUBBY_MCP_ENABLED"); ok {
+		b, err := ParseBool(v)
+		if err != nil {
+			addErr("MAILCUBBY_MCP_ENABLED", err)
+		} else {
+			cfg.MCPEnabled = b
 		}
 	}
 
