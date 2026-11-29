@@ -26,6 +26,22 @@ export interface ApiCurlExample {
   code: string;
 }
 
+export type McpClientId = "antigravity" | "claude-code" | "cursor" | "codex";
+
+export interface McpClientSnippetInput {
+  mode: "local" | "server";
+  baseUrl: string;
+}
+
+export interface McpClientSnippet {
+  id: McpClientId;
+  label: string;
+  configPath: string;
+  format: "json" | "toml";
+  code: string;
+  note: string;
+}
+
 function escapeSingleQuotedShell(value: string): string {
   return value.replaceAll("'", "'\"'\"'");
 }
@@ -178,6 +194,102 @@ export function generateApiCurlExamples(input: {
       description:
         "Clear the inbox (requires a write token in server mode; pass ?query=... to delete a subset).",
       code: `curl -sS -X DELETE \\\n${authLine}  "${origin}/api/v1/projects/${slug}/messages"`,
+    },
+  ];
+}
+
+export function formatMcpEndpointUrl(baseUrl: string): string {
+  const origin = baseUrl.trim().replace(/\/+$/, "") || "http://localhost:8025";
+  return `${origin}/mcp`;
+}
+
+export function generateMcpClientSnippets(input: McpClientSnippetInput): McpClientSnippet[] {
+  const endpoint = formatMcpEndpointUrl(input.baseUrl);
+  const isServer = input.mode === "server";
+
+  const authHeaders = isServer ? { headers: { Authorization: `Bearer \${MAILCUBBY_TOKEN}` } } : {};
+
+  const note = isServer
+    ? "Export MAILCUBBY_TOKEN using a read-scope personal API token (optionally restricted to this project)."
+    : "Read-only MCP access with no authentication required in local mode.";
+
+  const antigravity = JSON.stringify(
+    {
+      mcpServers: {
+        mailcubby: {
+          url: endpoint,
+          ...authHeaders,
+        },
+      },
+    },
+    null,
+    2,
+  );
+
+  const claudeCode = JSON.stringify(
+    {
+      mcpServers: {
+        mailcubby: {
+          type: "http",
+          url: endpoint,
+          ...authHeaders,
+        },
+      },
+    },
+    null,
+    2,
+  );
+
+  const cursor = JSON.stringify(
+    {
+      mcpServers: {
+        mailcubby: {
+          url: endpoint,
+          ...authHeaders,
+        },
+      },
+    },
+    null,
+    2,
+  );
+
+  const codexLines = ["[mcp_servers.mailcubby]", `url = ${JSON.stringify(endpoint)}`];
+  if (isServer) {
+    codexLines.push('bearer_token_env_var = "MAILCUBBY_TOKEN"');
+  }
+
+  return [
+    {
+      id: "antigravity",
+      label: "Antigravity",
+      configPath: "~/.gemini/config/mcp_config.json",
+      format: "json",
+      code: antigravity,
+      note,
+    },
+    {
+      id: "claude-code",
+      label: "Claude Code",
+      configPath: ".mcp.json",
+      format: "json",
+      code: claudeCode,
+      note,
+    },
+    {
+      id: "cursor",
+      label: "Cursor",
+      configPath: ".cursor/mcp.json",
+      format: "json",
+      code: cursor,
+      note,
+    },
+    {
+      id: "codex",
+      label: "Codex",
+      configPath: "~/.codex/config.toml",
+      format: "toml",
+      code: codexLines.join("\n"),
+      note,
     },
   ];
 }

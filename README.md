@@ -35,10 +35,11 @@ Typical use case: an agency runs one Mailcubby instance for the staging environm
 - **Full-text search (FTS5)**: diacritic-insensitive search with operators (`from:`, `to:`, `subject:`, `has:attachment`, `has:html`, `has:text`, `before:`, `after:`, `is:unread`, `is:read`, `tag:`, `credential:`, `-` negation).
 - **Tags**: manual tags plus automatic tags from the `X-Tags` header (Mailpit compatible) and plus-addressing (`local+tag@domain`).
 - **REST API v1 (OpenAPI 3.1)**: personal API tokens (`read`/`write`, optional project scope) and a blocking `/messages/wait` endpoint for automated tests.
+- **Built-in MCP server (AI agents)**: stateless, strictly read-only Model Context Protocol (MCP) Streamable HTTP endpoint (`POST /mcp`) with 8 inspection tools (`list_projects`, `list_messages`, `get_message`, `wait_for_message`, `get_message_links`, `get_message_html_check`, `get_message_headers`, `get_message_html`) and copy-paste client snippets for Antigravity, Claude Code, Cursor, and Codex.
 - **Retention & quotas**: age, count and size policies per project and globally, instance byte cap, per-project ingest rate limit, automatic orphan blob GC and incremental SQLite vacuum.
 - **Integration snippets**: Laravel, Symfony, Node.js (Nodemailer), WordPress (WP Mail SMTP), Django, Rails, `swaks`, and PHP `sendmail_path`.
 
-Planned for later releases: outbound release/relay, spam scoring, webhooks, MCP endpoint, OIDC/SSO, PostgreSQL, S3 blob storage, POP3, chaos mode, Prometheus metrics. See `docs/SPEC.md` section 14.
+Planned for later releases: outbound release/relay, spam scoring, webhooks, OIDC/SSO, PostgreSQL, S3 blob storage, POP3, chaos mode, Prometheus metrics. See `docs/SPEC.md` section 14.
 
 ---
 
@@ -375,6 +376,131 @@ curl -sS \
 
 ---
 
+## MCP server (AI agents)
+
+Mailcubby ships with a built-in, stateless, **strictly read-only** [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) Streamable HTTP endpoint at `POST /mcp` (protocol revisions `2025-11-25`, `2025-06-18`, and `2025-03-26`).
+
+It exposes 8 read-only tools with zero write operations and zero outbound network calls:
+
+- `list_projects` — list accessible projects and counters
+- `list_messages` — list or search messages using Mailcubby's FTS5 query syntax
+- `get_message` — read message metadata, bounded plain-text body, and attachment metadata
+- `wait_for_message` — wait live for a matching email without polling
+- `get_message_links` — offline-only link extraction (never performs active HTTP link checks)
+- `get_message_html_check` — offline `caniemail.com` HTML/CSS email-client compatibility report
+- `get_message_headers` — ordered RFC 5322 headers with optional name filter
+- `get_message_html` — bounded raw HTML part as plain text for template debugging
+
+Copy-paste configurations are also shown in the web UI under **Project settings > API**.
+
+### Local mode (enabled by default, no authentication)
+
+In `MAILCUBBY_MODE=local`, `MAILCUBBY_MCP_ENABLED` defaults to `true` and accepts loopback requests at `http://localhost:8025/mcp` (hardened with strict `Host`, `Origin`, and `Sec-Fetch-Site` anti-DNS-rebinding checks). Set `MAILCUBBY_MCP_ENABLED=false` to disable it locally.
+
+**Antigravity** (`~/.gemini/config/mcp_config.json`)
+
+```json
+{
+  "mcpServers": {
+    "mailcubby": {
+      "url": "http://localhost:8025/mcp"
+    }
+  }
+}
+```
+
+**Claude Code** (`.mcp.json`)
+
+```json
+{
+  "mcpServers": {
+    "mailcubby": {
+      "type": "http",
+      "url": "http://localhost:8025/mcp"
+    }
+  }
+}
+```
+
+**Cursor** (`.cursor/mcp.json`)
+
+```json
+{
+  "mcpServers": {
+    "mailcubby": {
+      "url": "http://localhost:8025/mcp"
+    }
+  }
+}
+```
+
+**Codex** (`~/.codex/config.toml`)
+
+```toml
+[mcp_servers.mailcubby]
+url = "http://localhost:8025/mcp"
+```
+
+### Server mode (opt-in, Bearer API token required)
+
+In `MAILCUBBY_MODE=server`, `MAILCUBBY_MCP_ENABLED` defaults to `false`. Enable it explicitly with `MAILCUBBY_MCP_ENABLED=true`, then create a **`read`-scope** personal API token in **Account > API tokens** (optionally restricted to a single project) and export it as `MAILCUBBY_TOKEN`. Browser session cookies are rejected on `/mcp`; full RBAC, `viewer_hide_technical`, tenant isolation, and `MAILCUBBY_API_RATE_LIMIT` apply.
+
+**Antigravity** (`~/.gemini/config/mcp_config.json`)
+
+```json
+{
+  "mcpServers": {
+    "mailcubby": {
+      "url": "https://mail.example.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${MAILCUBBY_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+**Claude Code** (`.mcp.json`)
+
+```json
+{
+  "mcpServers": {
+    "mailcubby": {
+      "type": "http",
+      "url": "https://mail.example.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${MAILCUBBY_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+**Cursor** (`.cursor/mcp.json`)
+
+```json
+{
+  "mcpServers": {
+    "mailcubby": {
+      "url": "https://mail.example.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${MAILCUBBY_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+**Codex** (`~/.codex/config.toml`)
+
+```toml
+[mcp_servers.mailcubby]
+url = "https://mail.example.com/mcp"
+bearer_token_env_var = "MAILCUBBY_TOKEN"
+```
+
+---
+
 ## Reverse proxy notes
 
 Mailcubby terminates plain HTTP on `MAILCUBBY_HTTP_ADDR` (default `:8025`). Put Caddy, Traefik, or nginx in front of it for HTTPS, and set `MAILCUBBY_TRUSTED_PROXIES` to the CIDR(s) of your proxy so client IPs from `X-Forwarded-For` are recorded accurately in rate limits and audit logs.
@@ -475,6 +601,7 @@ All configuration is via `MAILCUBBY_*` environment variables (see `.env.example`
 | `MAILCUBBY_LINK_CHECK_MAX_LINKS` | `50` | Maximum unique URLs checked per request (`1`–`200`). |
 | `MAILCUBBY_LINK_CHECK_ALLOWED_PORTS` | `80,443` | Comma-separated TCP ports allowed for active link checks. |
 | `MAILCUBBY_LINK_CHECK_ALLOW_CIDRS` | (empty) | Comma-separated CIDRs exempted from the link checker's private/local IP denylist (for explicit staging subnets). |
+| `MAILCUBBY_MCP_ENABLED` | `true` (local), `false` (server) | Enable the read-only MCP Streamable HTTP endpoint at `POST /mcp` for AI coding agents. |
 
 ---
 

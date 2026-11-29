@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatMcpEndpointUrl,
   generateApiCurlExamples,
   generateIntegrationSnippets,
+  generateMcpClientSnippets,
   type SnippetInput,
 } from "@/features/settings/snippets";
 
@@ -294,5 +296,160 @@ describe("generateApiCurlExamples", () => {
     });
     expect(localExamples[0]?.code).not.toContain("Authorization");
     expect(localExamples[0]?.code).toContain("http://localhost:8025/api/v1/projects/shop/messages");
+  });
+});
+
+describe("generateMcpClientSnippets golden outputs (FR-125)", () => {
+  it("normalizes trailing slashes and falls back to default local origin", () => {
+    expect(formatMcpEndpointUrl("http://localhost:8025")).toBe("http://localhost:8025/mcp");
+    expect(formatMcpEndpointUrl("https://mail.example.com///")).toBe(
+      "https://mail.example.com/mcp",
+    );
+    expect(formatMcpEndpointUrl("   ")).toBe("http://localhost:8025/mcp");
+  });
+
+  it("matches golden strings for all 4 clients in local mode without authentication", () => {
+    const snippets = generateMcpClientSnippets({
+      mode: "local",
+      baseUrl: "http://localhost:8025",
+    });
+
+    expect(snippets.map((s) => s.id)).toEqual(["antigravity", "claude-code", "cursor", "codex"]);
+    expect(snippets.map((s) => s.label)).toEqual(["Antigravity", "Claude Code", "Cursor", "Codex"]);
+    expect(snippets.map((s) => s.configPath)).toEqual([
+      "~/.gemini/config/mcp_config.json",
+      ".mcp.json",
+      ".cursor/mcp.json",
+      "~/.codex/config.toml",
+    ]);
+
+    const byId = Object.fromEntries(snippets.map((s) => [s.id, s]));
+
+    expect(byId.antigravity?.code).toBe(
+      [
+        "{",
+        '  "mcpServers": {',
+        '    "mailcubby": {',
+        '      "url": "http://localhost:8025/mcp"',
+        "    }",
+        "  }",
+        "}",
+      ].join("\n"),
+    );
+
+    expect(byId["claude-code"]?.code).toBe(
+      [
+        "{",
+        '  "mcpServers": {',
+        '    "mailcubby": {',
+        '      "type": "http",',
+        '      "url": "http://localhost:8025/mcp"',
+        "    }",
+        "  }",
+        "}",
+      ].join("\n"),
+    );
+
+    expect(byId.cursor?.code).toBe(
+      [
+        "{",
+        '  "mcpServers": {',
+        '    "mailcubby": {',
+        '      "url": "http://localhost:8025/mcp"',
+        "    }",
+        "  }",
+        "}",
+      ].join("\n"),
+    );
+
+    expect(byId.codex?.code).toBe(
+      ["[mcp_servers.mailcubby]", 'url = "http://localhost:8025/mcp"'].join("\n"),
+    );
+
+    for (const snippet of snippets) {
+      expect(snippet.code).not.toContain("Authorization");
+      expect(snippet.code).not.toContain("MAILCUBBY_TOKEN");
+      expect(snippet.code).not.toMatch(/mailcubby_[0-9A-Za-z]+/);
+      expect(snippet.note).toContain("no authentication");
+      if (snippet.format === "json") {
+        expect(() => JSON.parse(snippet.code)).not.toThrow();
+      }
+    }
+  });
+
+  it("matches golden strings for all 4 clients in server mode with env-var token references only", () => {
+    const snippets = generateMcpClientSnippets({
+      mode: "server",
+      baseUrl: "https://mail.example.com/",
+    });
+
+    expect(snippets.map((s) => s.id)).toEqual(["antigravity", "claude-code", "cursor", "codex"]);
+
+    const byId = Object.fromEntries(snippets.map((s) => [s.id, s]));
+
+    const expectedAuthLine = `        "Authorization": "Bearer \${MAILCUBBY_TOKEN}"`;
+
+    expect(byId.antigravity?.code).toBe(
+      [
+        "{",
+        '  "mcpServers": {',
+        '    "mailcubby": {',
+        '      "url": "https://mail.example.com/mcp",',
+        '      "headers": {',
+        expectedAuthLine,
+        "      }",
+        "    }",
+        "  }",
+        "}",
+      ].join("\n"),
+    );
+
+    expect(byId["claude-code"]?.code).toBe(
+      [
+        "{",
+        '  "mcpServers": {',
+        '    "mailcubby": {',
+        '      "type": "http",',
+        '      "url": "https://mail.example.com/mcp",',
+        '      "headers": {',
+        expectedAuthLine,
+        "      }",
+        "    }",
+        "  }",
+        "}",
+      ].join("\n"),
+    );
+
+    expect(byId.cursor?.code).toBe(
+      [
+        "{",
+        '  "mcpServers": {',
+        '    "mailcubby": {',
+        '      "url": "https://mail.example.com/mcp",',
+        '      "headers": {',
+        expectedAuthLine,
+        "      }",
+        "    }",
+        "  }",
+        "}",
+      ].join("\n"),
+    );
+
+    expect(byId.codex?.code).toBe(
+      [
+        "[mcp_servers.mailcubby]",
+        'url = "https://mail.example.com/mcp"',
+        'bearer_token_env_var = "MAILCUBBY_TOKEN"',
+      ].join("\n"),
+    );
+
+    for (const snippet of snippets) {
+      expect(snippet.code).toContain("MAILCUBBY_TOKEN");
+      expect(snippet.code).not.toMatch(/mailcubby_[0-9A-Za-z]+/);
+      expect(snippet.note).toContain("read-scope");
+      if (snippet.format === "json") {
+        expect(() => JSON.parse(snippet.code)).not.toThrow();
+      }
+    }
   });
 });
