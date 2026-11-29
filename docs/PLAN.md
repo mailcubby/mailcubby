@@ -23,7 +23,8 @@ In Google Antigravity, `AGENTS.md` is loaded automatically; type `/next-phase` (
 | M3 Multi-tenant server | 6 to 9 | Login, projects, roles, invites, per-project SMTP credentials, settings UI, API tokens |
 | M4 Production-ready | 10 to 12 | Retention, security hardening, TLS, packaging |
 | M5 v0.1.0 | 13 to 15 | Release (published 2026-11-26) |
-| M6 v0.2.0 | 16a to 16e | Inline PDF preview, offline HTML compatibility check, link checker |
+| M6 v0.2.0 | 16a to 16e | Inline PDF preview, offline HTML compatibility check, link checker (published 2026-11-28) |
+| M7 v0.3.0 (MCP) | 17a to 17c | Built-in read-only MCP Streamable HTTP endpoint (SPEC 14.5, ADR 0011) and AI client setup snippets |
 
 ---
 
@@ -671,13 +672,85 @@ Acceptance:
 
 ---
 
+## Phase 17: MCP server for AI agents
+
+**Goal**: add a built-in, stateless, read-only MCP Streamable HTTP endpoint (`POST /mcp`) implementing SPEC 14.5 under ADR 0011 with zero new Go/npm dependencies and zero SQLite schema migrations, plus copy-paste client setup snippets in the UI and README. Each part is sized for one autonomous agent session and one PR.
+
+### Phase 17a: MCP Streamable HTTP transport, security & core inbox tools
+
+Implements the zero-dependency MCP Streamable HTTP transport, mode-aware security controls, route/OpenAPI/authz integration, and the first three core tools (`list_projects`, `list_messages`, `get_message`) under ADR 0011.
+
+Tasks:
+- [ ] Config & reserved paths: add `MAILCUBBY_MCP_ENABLED` (bool, default `true` in `local` mode, `false` in `server` mode) in `internal/config`, add `mcp` to `reservedSlugs` in `internal/config/parse.go`, expose `features.mcp` in `GET /api/v1/meta`, reserve `/mcp` in `internal/web/handler.go` (`isReservedPrefix`), and proxy `/mcp` in `web/vite.config.ts`.
+- [ ] `internal/mcp`: implement a zero-dependency stateless Streamable HTTP JSON-RPC 2.0 handler (`net/http` + `encoding/json`) supporting protocol versions `2025-11-25`, `2025-06-18`, and `2025-03-26`:
+  - Transport validation: `Content-Type: application/json` (`415`), `Accept` compatibility (`406`), `MCP-Protocol-Version` validation when present (`400`), `64 KiB` max request body (`413`), rejection of JSON-RPC batching (`-32600`), `202 Accepted` for notifications (`notifications/initialized`, `notifications/cancelled`), `200 OK` JSON with `Cache-Control: private, no-store` for requests, and `405 Method Not Allowed` (`Allow: POST`) for `GET`/`DELETE` on `/mcp`.
+  - Anti-DNS-rebinding & origin controls: in `local` mode, strictly validate `Host` (loopback `localhost`/`127.0.0.1`/`::1` or configured `MAILCUBBY_BASE_URL` host), `Origin` when present (loopback or `MAILCUBBY_BASE_URL`, never `"null"`), and `Sec-Fetch-Site` (`403` on violation); in `server` mode, validate `Origin` against `MAILCUBBY_BASE_URL` when present (`403` on foreign/`"null"` origin) while allowing absent `Origin` so unauthenticated CLI clients get `401`.
+  - Protocol methods: `initialize` (with anti-prompt-injection `instructions`), `ping`, `tools/list` (JSON Schema `inputSchema` + `annotations` with `readOnlyHint: true`, `destructiveHint: false`, `openWorldHint: false`), and `tools/call` returning both `content` text and `structuredContent` with `"untrusted_content": true` and a `"notice"` on email-data responses (256 KiB response cap).
+- [ ] API wiring & auth: register `POST /mcp` in `internal/api/routes.go` with new permission `PermMCP` (in server mode: `401` + `WWW-Authenticate: Bearer realm="mailcubby"` for anonymous, `403` for cookie sessions, allowed for `PrincipalToken`; `403 feature_disabled` when `MAILCUBBY_MCP_ENABLED=false`; handle `/mcp` in `buildMux` for `405`/`404` JSON errors), extend `csrfMiddleware` for `isMCPPath` per ADR 0011, and include `isMCPPath` in `apiRateLimitMiddleware` (`MAILCUBBY_API_RATE_LIMIT` per token).
+- [ ] Core tools & tenant isolation helper: implement shared `resolveMCPProject(ctx, principal, slug)` enforcing FR-066 (`TokenProjectID`, membership, `project.admin_access` audit for implicit admins, `CanReadTechnical`, generic `"project not found"` error on unauthorized/missing projects) and the core tools:
+  - `list_projects` (respects membership and `TokenProjectID`).
+  - `list_messages` (reuses `internal/search` FTS5 + operator syntax; `query`, `tag`, `limit` default 20 / max 50, `cursor`).
+  - `get_message` (metadata, bounded UTF-8-safe `text` with `max_text_bytes` default 32 KiB / max 128 KiB and `text_truncated`, attachment metadata only, never marks seen, never returns raw HTML, omits `envelope`/`parse_warnings` when `!CanReadTechnical()`, omits `envelope.auth_user` for API tokens).
+- [ ] OpenAPI & generated types: document `POST /mcp` and `MetaFeatures.mcp` in `internal/api/openapi.yaml` and run `make generate` (`web/src/api/schema.d.ts`).
+- [ ] Tests: unit tests for JSON-RPC 2.0 framing, version negotiation, batching rejection, `Host`/`Origin`/DNS-rebinding rejection (local + server), `405`/`406`/`415`/`413`/`403 feature_disabled`, and UTF-8 truncation; update `TestAuthorizationMatrix` (with `MAILCUBBY_MCP_ENABLED=true`, asserting `roleNone -> 401`, cookie roles -> `403`, `roleTokenRead`/`roleTokenWrite -> 200`), `TestRoutesMatchOpenAPISpec`, `TestRouteClassSecurityHeaders`, `TestTwoTenantIsolation` (core MCP tools), `TestIntegrationLogRedactionNoSecrets` (asserting zero tokens, queries, or bodies in MCP logs), and `internal/web/handler_test.go` (`/mcp` returns `404` instead of SPA HTML).
+
+Files: `internal/config/`, `internal/mcp/**`, `internal/api/`, `internal/web/`, `web/vite.config.ts`, `web/src/api/`.
+
+Acceptance:
+- `POST /mcp` completes `initialize` -> `notifications/initialized` -> `tools/list` -> `tools/call` (`list_projects`, `list_messages`, `get_message`) in local mode (loopback `Host`) and in server mode (`Authorization: Bearer mailcubby_...` with `MAILCUBBY_MCP_ENABLED=true`).
+- Local mode rejects foreign `Host` (DNS rebinding), foreign `Origin`, `Origin: null`, and `Sec-Fetch-Site: cross-site` with `403`; server mode defaults to `403 feature_disabled`, rejects cookies with `403`, rejects missing/invalid Bearer tokens with `401`, enforces `MAILCUBBY_API_RATE_LIMIT`, and leaks zero cross-tenant data.
+- `TestAuthorizationMatrix`, `TestRoutesMatchOpenAPISpec`, `TestRouteClassSecurityHeaders`, `TestTwoTenantIsolation`, `TestIntegrationLogRedactionNoSecrets`, `make check`, and `make test-race` pass.
+
+### Phase 17b: MCP wait & inspection tools, hardening & backend docs
+
+Completes the v1 read-only MCP toolset (`wait_for_message`, `get_message_links`, `get_message_html_check`, `get_message_headers`, `get_message_html`), full security hardening, and backend specification/architecture docs under ADR 0011.
+
+Tasks:
+- [ ] `wait_for_message`: reuse the FR-078 `events.Bus` + `internal/search` subscription-before-query pattern (`project`, optional `query`, optional `since` ULID/RFC 3339/`now`, `timeout_seconds` default 30 / max `min(60, MAILCUBBY_API_WAIT_MAX_TIMEOUT)`), lift the HTTP write deadline via `http.ResponseController`, respect `ctx.Done()` and `s.shutdownCh`, enforce an internal concurrent MCP wait cap (4 per principal, 16 global), and return `{ timed_out: true, message: null }` on timeout or `{ timed_out: false, message: ... }` on match (`idempotentHint: false`).
+- [ ] `get_message_links`: invoke **only** offline `linkChecker.Extract` (FR-120 / ADR 0010)—never `linkChecker.Check`—gated by `CanReadTechnical()`, capped at 200 links with `truncated` flag, including the single-use/untrusted-link warning in the tool description and response notice.
+- [ ] `get_message_html_check`: invoke offline `compatChecker.Check` (FR-079) gated by `CanReadTechnical()`, supporting `only_issues` (default `true`) and `client_family` (`all`, `gmail`, `outlook`, `apple-mail`, `yahoo`, `other`); returns `isError: true` cleanly for messages without an HTML part.
+- [ ] `get_message_headers`: return ordered RFC 5322 headers (`[{ name, value }]`) with optional case-insensitive `filter` substring on header name, gated by `CanReadTechnical()`, capped at 64 KiB total with `truncated` flag.
+- [ ] `get_message_html`: return the HTML part as plain text (`max_bytes` default 64 KiB, min 1 KiB, max 128 KiB, UTF-8 safe truncation with `truncated` flag), gated by `CanReadTechnical()`, wrapped with `untrusted_content: true` and `notice`; returns `isError: true` cleanly for messages without an HTML part.
+- [ ] Hardening & comprehensive tests: extend `TestTwoTenantIsolation` across all 8 MCP tools (including project-scoped tokens and cross-tenant message IDs); test `viewer_hide_technical` on/off for viewer tokens vs member `read` tokens (FR-066); test `wait_for_message` live delivery, existing-message `since`, timeout with fake clock, concurrent wait cap, and graceful shutdown under `-race`; assert `get_message_links` triggers zero outbound HTTP requests even when `MAILCUBBY_LINK_CHECK_ENABLED=true`; test 256 KiB response cap and truncation boundaries.
+- [ ] Docs: add `FR-125` (MCP Streamable HTTP endpoint) and update sections 7.3, 8.2, 8.9, 9.2, 12.4, and 14.5 in `docs/SPEC.md`; update `docs/ARCHITECTURE.md` (add `internal/mcp` component, package tree, dependency graph, and Threat Model sections 10.2/10.3/10.4 covering the AI-agent actor, DNS rebinding, and indirect prompt injection); verify `./scripts/check-spec-frs.sh` passes with `FR-125` referenced in tests.
+
+Files: `internal/mcp/**`, `internal/api/`, `docs/SPEC.md`, `docs/ARCHITECTURE.md`.
+
+Acceptance:
+- All 8 read-only MCP tools pass unit, integration, tenant-isolation, `viewer_hide_technical`, rate-limit, log-redaction, and `-race` tests.
+- `wait_for_message` delivers a message sent over SMTP after waiting begins, returns `{ timed_out: true }` cleanly on timeout (fake clock), enforces the concurrent-wait cap, and exits immediately on shutdown.
+- `get_message_links` is proven strictly offline (zero outbound connections); `./scripts/check-spec-frs.sh`, `make check`, and `make test-race` are green.
+
+### Phase 17c: MCP setup snippets UI, README & E2E
+
+Adds copy-paste MCP client configuration snippets to Project settings > API and README, verified with Vitest, Playwright E2E, and axe accessibility checks.
+
+Tasks:
+- [ ] `web/src/features/settings/snippets.ts`: add a pure `generateMcpClientSnippets({ mode, baseUrl })` helper producing copy-paste configs for **Antigravity** (`~/.gemini/config/mcp_config.json`), **Claude Code** (`.mcp.json`), **Cursor** (`.cursor/mcp.json`), and **Codex** (`~/.codex/config.toml`) in both `local` mode (`http://localhost:8025/mcp`, zero auth) and `server` mode (`<baseUrl>/mcp`, `Authorization: Bearer ${MAILCUBBY_TOKEN}` / `bearer_token_env_var = "MAILCUBBY_TOKEN"`, recommending a `read`-scope token optionally restricted to the project). Add golden unit tests in `web/src/features/settings/snippets.test.ts` covering all 4 clients in both modes.
+- [ ] `web/src/features/settings/ApiSettingsSection.tsx`: add an **MCP server (AI agents)** card/section using Studio tokens and existing UI primitives (`Card`, `Badge`, `Button`):
+  - Shows the MCP endpoint URL (`<origin>/mcp`) with a copy button and a status `Badge` with leading dot (`Enabled` = `success`, `Disabled` = `neutral`).
+  - When `meta.features.mcp === true`: renders client selector tabs (Antigravity, Claude Code, Cursor, Codex), target config file path, syntax/mono code block (`tabIndex={0}` for WCAG 2.1.1), copy button, and a concise note explaining that MCP is read-only (and in server mode recommends a `read` API token, pointing to the existing "Create token for this project" action).
+  - When `meta.features.mcp === false`: displays a quiet info banner naming `MAILCUBBY_MCP_ENABLED=true` (matching the `LinksTab` disabled pattern).
+- [ ] Docs: update `docs/UI.md` (section 3.6.6 API), `README.md` (MCP section with local and server examples for Antigravity, Claude Code, Cursor, and Codex, plus `MAILCUBBY_MCP_ENABLED` in the env var reference), and `CHANGELOG.md` (`[Unreleased]`).
+- [ ] Tests: Vitest component tests for `ApiSettingsSection` (enabled vs disabled, local vs server, client tab switching); Playwright E2E spec in `web/e2e/` covering Project settings > API in local mode (MCP enabled + snippets + live JSON-RPC `initialize`/`tools/list`/`tools/call` smoke test against `/mcp`) and server mode (default disabled banner + `MAILCUBBY_MCP_ENABLED=true` enabled snippets and Bearer-authenticated JSON-RPC smoke test), plus axe WCAG 2.1 AA in light and dark themes.
+- [ ] Final verification: `make check`, `make test-race`, `make e2e`, `./scripts/check-spec-frs.sh`, and `pnpm --dir web check:bundle` (< 250 KB gzip).
+
+Files: `web/src/features/settings/`, `web/e2e/`, `docs/UI.md`, `README.md`, `CHANGELOG.md`.
+
+Acceptance:
+- Golden tests cover Antigravity, Claude Code, Cursor, and Codex snippets in local and server modes; no hardcoded secrets appear in any snippet.
+- Playwright verifies the MCP card in Project settings > API (enabled in local mode, disabled banner in default server mode, enabled with `MAILCUBBY_MCP_ENABLED=true`), live `/mcp` JSON-RPC calls, and zero serious/critical axe violations in light and dark themes.
+- `make check`, `make test-race`, `make e2e`, `./scripts/check-spec-frs.sh`, and bundle budget (< 250 KB gzip) are all green.
+
+---
+
 ## Backlog (after v0.2.0)
 
 Not scheduled. When an item is picked up it becomes a phase above. Items marked "SPEC 14.n" are in the SPEC roadmap. (All v0.1.x backlog items — audit V4, V6, V8, S5–S9, L4–L5, I7 — and the SSE latency benchmark fix shipped after v0.1.0 in PRs #16 to #24.)
 
-### v0.2+ / Next (features)
+### v0.3+ / Next (features)
 
-1. Webhooks on `message.created` and the MCP endpoint for AI agents. SPEC 14.4, 14.5.
+1. Webhooks on `message.created`. SPEC 14.4.
 
 ### Later
 
