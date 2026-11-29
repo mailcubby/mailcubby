@@ -74,6 +74,7 @@ func TestIntegrationLogRedactionNoSecrets(t *testing.T) {
 		"MAILCUBBY_SMTP_ALLOW_INSECURE_AUTH": "true",
 		"MAILCUBBY_SMTP_AUTH_MAX_FAILURES":   "5",
 		"MAILCUBBY_LINK_CHECK_ENABLED":       "true",
+		"MAILCUBBY_MCP_ENABLED":              "true",
 	}
 	cfg, err := config.Load(func(k string) (string, bool) {
 		v, ok := envMap[k]
@@ -285,6 +286,19 @@ doneBadSMTP:
 	}
 	if r := doReq(t, h, http.MethodPost, "/api/v1/projects/redact-shop/messages/"+linkMsgID+"/links/check", nil, adminCookie, csrfHeaders(adminCSRF)); r.Code != http.StatusOK {
 		t.Fatalf("POST links/check = %d; body=%s", r.Code, r.Body.String())
+	}
+
+	// 8. Exercise MCP endpoint with Bearer token, sensitive search query, and secret message body (ADR 0011).
+	mcpAuthHdrs := map[string]string{"Authorization": "Bearer " + apiTokenSecret}
+	for _, payload := range []map[string]any{
+		{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": map[string]any{"protocolVersion": "2025-11-25"}},
+		{"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": map[string]any{"name": "list_projects", "arguments": map[string]any{}}},
+		{"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": map[string]any{"name": "list_messages", "arguments": map[string]any{"project": "redact-shop", "query": secretQueryTerm}}},
+		{"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": map[string]any{"name": "get_message", "arguments": map[string]any{"project": "redact-shop", "id": linkMsgID}}},
+	} {
+		if r := doReq(t, h, http.MethodPost, "/mcp", payload, nil, mcpAuthHdrs); r.Code != http.StatusOK {
+			t.Fatalf("POST /mcp (%v) = %d; body=%s", payload["method"], r.Code, r.Body.String())
+		}
 	}
 
 	// Assert captured logs are non-empty and contain [REDACTED] for secret paths.

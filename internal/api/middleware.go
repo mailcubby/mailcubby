@@ -17,6 +17,7 @@ import (
 
 	"github.com/mailcubby/mailcubby/internal/auth"
 	"github.com/mailcubby/mailcubby/internal/config"
+	"github.com/mailcubby/mailcubby/internal/mcp"
 	"github.com/mailcubby/mailcubby/internal/ratelimit"
 	"github.com/mailcubby/mailcubby/internal/store"
 )
@@ -432,7 +433,7 @@ func (s *Server) apiRateLimitMiddleware(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		if !isAPIPath(r.URL.Path) && !isRenderPath(r.URL.Path) {
+		if !isAPIPath(r.URL.Path) && !isRenderPath(r.URL.Path) && !isMCPPath(r.URL.Path) {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -485,11 +486,30 @@ func isPublicUnsafePath(p string) bool {
 func (s *Server) csrfMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if s.cfg.Mode != config.ModeServer {
+			if isMCPPath(r.URL.Path) {
+				if err := mcp.ValidateLocalRequest(r, s.cfg.BaseURL); err != nil {
+					writeError(w, http.StatusForbidden, ErrCodeForbidden, err.Error(), nil)
+					return
+				}
+				next.ServeHTTP(w, r)
+				return
+			}
 			if s.crossOrigin != nil {
 				if err := s.crossOrigin.Check(r); err != nil {
 					writeError(w, http.StatusForbidden, ErrCodeForbidden, "cross-origin request rejected", nil)
 					return
 				}
+			}
+			next.ServeHTTP(w, r)
+			return
+		}
+		if isMCPPath(r.URL.Path) {
+			// ADR 0011: /mcp does not require Origin when absent (so missing-token
+			// CLI clients receive 401 rather than 403), but any present Origin must
+			// match MAILCUBBY_BASE_URL (rejecting foreign origins and "null" with 403).
+			if err := mcp.ValidateServerOrigin(r, s.cfg.BaseURL); err != nil {
+				writeError(w, http.StatusForbidden, ErrCodeForbidden, "invalid request origin", nil)
+				return
 			}
 			next.ServeHTTP(w, r)
 			return
@@ -593,6 +613,16 @@ func (s *Server) authorizeRouteMiddleware(rt Route, next http.HandlerFunc) http.
 		case PermViewer, PermViewerTech, PermMember:
 			if !principal.IsAuthenticated() {
 				writeError(w, http.StatusUnauthorized, ErrCodeUnauthorized, "authentication required", nil)
+				return
+			}
+		case PermMCP:
+			if principal.Kind == auth.PrincipalAnonymous {
+				w.Header().Set("WWW-Authenticate", `Bearer realm="mailcubby"`)
+				writeError(w, http.StatusUnauthorized, ErrCodeUnauthorized, "authentication required", nil)
+				return
+			}
+			if principal.Kind != auth.PrincipalToken {
+				writeError(w, http.StatusForbidden, ErrCodeForbidden, "MCP endpoint requires a personal API token", nil)
 				return
 			}
 		}

@@ -18,6 +18,7 @@ import (
 	"github.com/mailcubby/mailcubby/internal/events"
 	"github.com/mailcubby/mailcubby/internal/ingest"
 	"github.com/mailcubby/mailcubby/internal/linkcheck"
+	"github.com/mailcubby/mailcubby/internal/mcp"
 	"github.com/mailcubby/mailcubby/internal/ratelimit"
 	"github.com/mailcubby/mailcubby/internal/render"
 	"github.com/mailcubby/mailcubby/internal/secrets"
@@ -73,6 +74,7 @@ type Server struct {
 	renderer       *render.Renderer
 	compatChecker  *compat.Checker
 	linkChecker    *linkcheck.Checker
+	mcpHandler     *mcp.Handler
 	hasher         PasswordHasher
 	smtpCipher     *secrets.Cipher
 	clk            clock.Clock
@@ -218,6 +220,16 @@ func New(cfg config.Config, st *store.Store, blobs *blob.Store, bus *events.Bus,
 			}
 		}
 	}
+	s.mcpHandler = mcp.NewHandler(mcp.Deps{
+		Config:            cfg,
+		Store:             st,
+		Blobs:             blobs,
+		Clock:             clk,
+		Logger:            log,
+		Version:           ver,
+		RequestID:         RequestIDFromContext,
+		RecordAdminAccess: s.recordAdminProjectAccess,
+	})
 	s.routes = s.buildRoutes()
 	s.handler = s.withMiddleware(s.buildMux())
 

@@ -58,11 +58,12 @@ type routeAuthzSpec struct {
 func TestAuthorizationMatrix(t *testing.T) {
 	t.Parallel()
 
-	// Enable active link checking so POST .../links/check exercises PermMember (200 vs 403)
-	// against a zero-link message (zero outbound network I/O); server-mode default disabled
-	// behavior (403 feature_disabled) is covered in link_check_test.go.
+	// Enable active link checking and MCP so POST .../links/check (PermMember) and
+	// POST /mcp (PermMCP) exercise authorization in the matrix; server-mode default
+	// disabled behavior (403 feature_disabled) is covered in link_check_test.go and mcp_test.go.
 	env := newServerModeEnvWithOverrides(t, map[string]string{
 		"MAILCUBBY_LINK_CHECK_ENABLED": "true",
+		"MAILCUBBY_MCP_ENABLED":        "true",
 	})
 	h := env.srv.Handler()
 	const pass = "correct-horse-battery-staple"
@@ -728,10 +729,16 @@ func TestAuthorizationMatrix(t *testing.T) {
 		"GET /api/v1/admin/audit":      {expected: adminOK, makeReq: constPath("/api/v1/admin/audit", nil)},
 		"GET /api/v1/admin/stats":      {expected: adminOK, makeReq: constPath("/api/v1/admin/stats", nil)},
 
-		// Events & Render
+		// Events, Render & MCP
 		"GET /api/v1/events":                                     {expected: userOK, makeReq: constPath("/api/v1/events", nil)},
 		"GET /render/{project}/{id}":                             {expected: viewerOK, makeReq: constPath("/render/"+proj.Slug+"/"+msgID, nil)},
 		"GET /render/{project}/{id}/attachments/{attachment_id}": {expected: viewerOK, makeReq: constPath("/render/"+proj.Slug+"/"+msgID+"/attachments/"+strconv.FormatInt(pdfAttID, 10), nil)},
+		"POST /mcp": {
+			expected: map[authzRole]int{
+				roleNone: 401, roleOutsider: 403, roleViewer: 403, roleMember: 403, roleOwner: 403, roleAdmin: 403, roleTokenRead: 200, roleTokenWrite: 200,
+			},
+			makeReq: constPath("/mcp", map[string]any{"jsonrpc": "2.0", "id": 1, "method": "ping"}),
+		},
 	}
 
 	// 1. Assert 1:1 coverage between srv.Routes() and matrix (FR-050 AC).

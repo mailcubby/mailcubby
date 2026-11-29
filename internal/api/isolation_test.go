@@ -21,7 +21,9 @@ import (
 func TestTwoTenantIsolation(t *testing.T) {
 	t.Parallel()
 
-	env := newServerModeEnv(t)
+	env := newServerModeEnvWithOverrides(t, map[string]string{
+		"MAILCUBBY_MCP_ENABLED": "true",
+	})
 	h := env.srv.Handler()
 	const pass = "correct-horse-battery-staple"
 
@@ -335,4 +337,78 @@ func TestTwoTenantIsolation(t *testing.T) {
 
 	cancel()
 	<-done
+
+	// 5. MCP core tools (list_projects, list_messages, get_message) must enforce strict tenant isolation (ADR 0011).
+	tokARec := doReq(t, h, http.MethodPost, "/api/v1/tokens", map[string]any{
+		"name": "Tenant A MCP Token", "scope": "read",
+	}, cookieA, csrfHeaders(csrfA))
+	if tokARec.Code != http.StatusCreated {
+		t.Fatalf("Tenant A create token = %d, want 201", tokARec.Code)
+	}
+	var tokA struct {
+		Token string `json:"token"`
+	}
+	if err := json.Unmarshal(tokARec.Body.Bytes(), &tokA); err != nil {
+		t.Fatalf("unmarshal Tenant A token: %v", err)
+	}
+	mcpHdrsA := map[string]string{"Authorization": "Bearer " + tokA.Token}
+
+	callMCP := func(id int, tool string, args map[string]any) (int, string, bool) {
+		t.Helper()
+		rec := doReq(t, h, http.MethodPost, "/mcp", map[string]any{
+			"jsonrpc": "2.0",
+			"id":      id,
+			"method":  "tools/call",
+			"params": map[string]any{
+				"name":      tool,
+				"arguments": args,
+			},
+		}, nil, mcpHdrsA)
+		var out struct {
+			Result struct {
+				IsError bool `json:"isError"`
+			} `json:"result"`
+		}
+		_ = json.Unmarshal(rec.Body.Bytes(), &out)
+		return rec.Code, rec.Body.String(), out.Result.IsError
+	}
+
+	// list_projects must include tenant-a and never leak tenant-b.
+	if code, body, isErr := callMCP(1, "list_projects", map[string]any{}); code != http.StatusOK || isErr {
+		t.Fatalf("MCP list_projects = (%d, isErr=%v, %s)", code, isErr, body)
+	} else {
+		if !strings.Contains(body, "tenant-a") {
+			t.Errorf("MCP list_projects missing tenant-a: %s", body)
+		}
+		for _, tok := range forbiddenTokens {
+			if strings.Contains(body, tok) {
+				t.Errorf("MCP list_projects leaked Tenant B token %q: %s", tok, body)
+			}
+		}
+	}
+
+	// list_messages on tenant-a must not leak Tenant B; on tenant-b must return generic project not found.
+	if code, body, isErr := callMCP(2, "list_messages", map[string]any{"project": "tenant-a"}); code != http.StatusOK || isErr {
+		t.Fatalf("MCP list_messages(tenant-a) = (%d, isErr=%v, %s)", code, isErr, body)
+	} else {
+		if !strings.Contains(body, msgA) {
+			t.Errorf("MCP list_messages(tenant-a) missing msgA: %s", body)
+		}
+		for _, tok := range forbiddenTokens {
+			if strings.Contains(body, tok) {
+				t.Errorf("MCP list_messages(tenant-a) leaked Tenant B token %q: %s", tok, body)
+			}
+		}
+	}
+	if code, body, isErr := callMCP(3, "list_messages", map[string]any{"project": "tenant-b"}); code != http.StatusOK || !isErr || !strings.Contains(body, "project not found") {
+		t.Errorf("MCP list_messages(tenant-b) = (%d, isErr=%v, %s), want project not found error", code, isErr, body)
+	}
+
+	// get_message with Tenant B slug or Tenant B message ID under Tenant A must return errors with zero leakage.
+	if code, body, isErr := callMCP(4, "get_message", map[string]any{"project": "tenant-b", "id": msgB}); code != http.StatusOK || !isErr || !strings.Contains(body, "project not found") {
+		t.Errorf("MCP get_message(tenant-b, msgB) = (%d, isErr=%v, %s), want project not found error", code, isErr, body)
+	}
+	if code, body, isErr := callMCP(5, "get_message", map[string]any{"project": "tenant-a", "id": msgB}); code != http.StatusOK || !isErr || !strings.Contains(body, "message not found") {
+		t.Errorf("MCP get_message(tenant-a, msgB) = (%d, isErr=%v, %s), want message not found error", code, isErr, body)
+	}
 }

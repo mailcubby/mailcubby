@@ -141,6 +141,7 @@ func TestRouteClassSecurityHeaders(t *testing.T) {
 			DefaultProject:           "default",
 			RenderRemoteImages:       remoteImages,
 			RenderInlinePDF:          inlinePDF,
+			MCPEnabled:               true,
 			APIWaitMaxTimeout:        30 * time.Second,
 			SSEMaxConnectionsPerUser: 10,
 		}
@@ -398,6 +399,37 @@ func TestRouteClassSecurityHeaders(t *testing.T) {
 			t.Fatalf("first SSE line = %q (err=%v), want retry:", line, err)
 		}
 		cancel()
+	})
+
+	t.Run("MCP route class (ADR 0011)", func(t *testing.T) {
+		pingBody := []byte(`{"jsonrpc":"2.0","id":1,"method":"ping"}`)
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "http://localhost:8025/mcp", bytes.NewReader(pingBody))
+		req.Host = "localhost:8025"
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		httpSrv.Handler().ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("POST /mcp status = %d, want 200; body=%s", rec.Code, rec.Body.String())
+		}
+		assertHeader(t, rec.Header(), "Content-Type", "application/json; charset=utf-8")
+		assertHeader(t, rec.Header(), "Cache-Control", "private, no-store")
+		assertHeader(t, rec.Header(), "Content-Security-Policy", wantAppCSP)
+		assertHeader(t, rec.Header(), "X-Content-Type-Options", "nosniff")
+		assertHeader(t, rec.Header(), "Referrer-Policy", "same-origin")
+		assertHeader(t, rec.Header(), "X-Frame-Options", "DENY")
+		assertHeader(t, rec.Header(), "Permissions-Policy", wantPermissionsPolicy)
+		assertHeaderAbsent(t, rec.Header(), "Strict-Transport-Security")
+
+		reqHTTPS := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "https://mail.example.test/mcp", bytes.NewReader(pingBody))
+		reqHTTPS.Host = "mail.example.test"
+		reqHTTPS.Header.Set("Content-Type", "application/json")
+		recHTTPS := httptest.NewRecorder()
+		httpsSrv.Handler().ServeHTTP(recHTTPS, reqHTTPS)
+		if recHTTPS.Code != http.StatusOK {
+			t.Fatalf("POST /mcp (HTTPS) status = %d, want 200; body=%s", recHTTPS.Code, recHTTPS.Body.String())
+		}
+		assertHeader(t, recHTTPS.Header(), "Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+		assertHeader(t, recHTTPS.Header(), "Cache-Control", "private, no-store")
 	})
 }
 

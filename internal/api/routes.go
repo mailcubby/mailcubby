@@ -3,6 +3,7 @@ package api
 import (
 	"net/http"
 	"net/http/httptest"
+	"path"
 	"strings"
 )
 
@@ -40,6 +41,8 @@ const (
 	PermProjectAudit Permission = "project_audit"
 	// PermLeave requires a session user with project access to leave the project (FR-051).
 	PermLeave Permission = "leave"
+	// PermMCP requires a personal Bearer API token in server mode (or local operator in local mode, ADR 0011).
+	PermMCP Permission = "mcp"
 )
 
 // Route declares one HTTP endpoint in the single source-of-truth route table.
@@ -137,10 +140,11 @@ func (s *Server) buildRoutes() []Route {
 		{Method: http.MethodGet, Pattern: "/api/v1/admin/audit", Need: PermAdmin, ServerOnly: true, Handler: s.handleAdminListAudit},
 		{Method: http.MethodGet, Pattern: "/api/v1/admin/stats", Need: PermAdmin, ServerOnly: true, Handler: s.handleAdminStats},
 
-		// Events & Render (SPEC 8.9)
+		// Events, Render & MCP (SPEC 8.9, ADR 0011)
 		{Method: http.MethodGet, Pattern: "/api/v1/events", Need: PermUser, Handler: s.handleEvents},
 		{Method: http.MethodGet, Pattern: "/render/{project}/{id}", Need: PermViewer, Handler: s.handleRenderMessage},
 		{Method: http.MethodGet, Pattern: "/render/{project}/{id}/attachments/{attachment_id}", Need: PermViewer, Handler: s.handleRenderAttachment},
+		{Method: http.MethodPost, Pattern: "/mcp", Need: PermMCP, Handler: s.handleMCP},
 	}
 }
 
@@ -162,8 +166,8 @@ func (s *Server) buildMux() http.Handler {
 			return
 		}
 
-		// Preserve JSON errors (404/405) for unmatched /api and /render paths instead of plain text or SPA fallback.
-		if isAPIPath(r.URL.Path) || isRenderPath(r.URL.Path) || r.URL.Path == "/healthz" || r.URL.Path == "/readyz" {
+		// Preserve JSON errors (404/405) for unmatched /api, /render, and /mcp paths instead of plain text or SPA fallback.
+		if isAPIPath(r.URL.Path) || isRenderPath(r.URL.Path) || isMCPPath(r.URL.Path) || r.URL.Path == "/healthz" || r.URL.Path == "/readyz" {
 			rec := httptest.NewRecorder()
 			apiMux.ServeHTTP(rec, r)
 			if rec.Code == http.StatusMethodNotAllowed {
@@ -191,4 +195,9 @@ func isAPIPath(p string) bool {
 
 func isRenderPath(p string) bool {
 	return p == "/render" || strings.HasPrefix(p, "/render/")
+}
+
+func isMCPPath(p string) bool {
+	cleaned := path.Clean("/" + p)
+	return cleaned == "/mcp" || strings.HasPrefix(cleaned, "/mcp/")
 }
