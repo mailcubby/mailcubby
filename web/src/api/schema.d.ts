@@ -994,6 +994,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mcp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read-only Model Context Protocol (MCP) Streamable HTTP JSON-RPC 2.0 endpoint (ADR 0011) */
+        post: operations["postMcp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1005,7 +1022,7 @@ export interface components {
         ErrorEnvelope: {
             error: {
                 /** @enum {string} */
-                code: "bad_request" | "validation_failed" | "unauthorized" | "forbidden" | "feature_disabled" | "not_found" | "method_not_allowed" | "conflict" | "login_required" | "gone" | "payload_too_large" | "unsupported_media_type" | "rate_limited" | "internal" | "service_unavailable";
+                code: "bad_request" | "validation_failed" | "unauthorized" | "forbidden" | "feature_disabled" | "not_found" | "method_not_allowed" | "not_acceptable" | "conflict" | "login_required" | "gone" | "payload_too_large" | "unsupported_media_type" | "rate_limited" | "internal" | "service_unavailable";
                 message: string;
                 details?: {
                     [key: string]: string;
@@ -1030,6 +1047,7 @@ export interface components {
                 recipient_routing: boolean;
                 inline_pdf: boolean;
                 link_check: boolean;
+                mcp: boolean;
             };
             inbox_domain: string;
             smtp: components["schemas"]["SMTPConnectionInfo"];
@@ -1672,6 +1690,27 @@ export interface components {
         AuditListResponse: {
             items: components["schemas"]["AuditEntry"][];
             next_cursor: string | null;
+        };
+        MCPJSONRPCRequest: {
+            /** @enum {string} */
+            jsonrpc: "2.0";
+            id?: string | number;
+            method: string;
+            params?: {
+                [key: string]: unknown;
+            };
+        };
+        MCPJSONRPCResponse: {
+            /** @enum {string} */
+            jsonrpc: "2.0";
+            id: string | number | null;
+            result?: {
+                [key: string]: unknown;
+            };
+            error?: {
+                code: number;
+                message: string;
+            };
         };
     };
     responses: {
@@ -3544,6 +3583,48 @@ export interface operations {
             401: components["responses"]["ErrorResponse"];
             404: components["responses"]["ErrorResponse"];
             415: components["responses"]["ErrorResponse"];
+        };
+    };
+    postMcp: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional MCP protocol revision (2025-11-25, 2025-06-18, or 2025-03-26) */
+                "MCP-Protocol-Version"?: "2025-11-25" | "2025-06-18" | "2025-03-26";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MCPJSONRPCRequest"];
+            };
+        };
+        responses: {
+            /** @description JSON-RPC 2.0 response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MCPJSONRPCResponse"];
+                };
+            };
+            /** @description JSON-RPC 2.0 notification accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ErrorResponse"];
+            401: components["responses"]["ErrorResponse"];
+            403: components["responses"]["ErrorResponse"];
+            405: components["responses"]["ErrorResponse"];
+            406: components["responses"]["ErrorResponse"];
+            413: components["responses"]["ErrorResponse"];
+            415: components["responses"]["ErrorResponse"];
+            429: components["responses"]["ErrorResponse"];
         };
     };
 }

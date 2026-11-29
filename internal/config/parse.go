@@ -316,6 +316,7 @@ var reservedSlugs = map[string]struct{}{
 	"readyz":   {},
 	"static":   {},
 	"new":      {},
+	"mcp":      {},
 }
 
 // ValidateSlug checks whether s satisfies the project slug rules (SPEC 7.3).

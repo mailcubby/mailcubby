@@ -22,6 +22,7 @@ type metaFeatures struct {
 	RecipientRouting bool   `json:"recipient_routing"`
 	InlinePDF        bool   `json:"inline_pdf"`
 	LinkCheck        bool   `json:"link_check"`
+	MCP              bool   `json:"mcp"`
 }
 
 type smtpConnectionInfo struct {
@@ -100,6 +101,7 @@ func (s *Server) handleMeta(w http.ResponseWriter, r *http.Request) {
 			RecipientRouting: s.cfg.InboxDomain != "",
 			InlinePDF:        s.cfg.RenderInlinePDF,
 			LinkCheck:        s.cfg.LinkCheckEnabled,
+			MCP:              s.cfg.MCPEnabled,
 		},
 		InboxDomain: s.cfg.InboxDomain,
 		SMTP:        s.smtpConnectionInfo(),

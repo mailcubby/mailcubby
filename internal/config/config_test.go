@@ -226,6 +226,7 @@ func TestValidateSlug(t *testing.T) {
 		{slug: "admin", wantErr: true},
 		{slug: "healthz", wantErr: true},
 		{slug: "new", wantErr: true},
+		{slug: "mcp", wantErr: true},
 	}
 
 	for _, tc := range cases {
@@ -756,6 +757,87 @@ func TestLoadLinkCheckConfig(t *testing.T) {
 					t.Errorf("error %q does not mention %s", err.Error(), tc.wantVar)
 				}
 			})
+		}
+	})
+}
+
+func TestLoadMCPConfig(t *testing.T) {
+	t.Parallel()
+
+	t.Run("local default enabled", func(t *testing.T) {
+		t.Parallel()
+		cfg, err := Load(mapLookup(nil))
+		if err != nil {
+			t.Fatalf("Load: %v", err)
+		}
+		if !cfg.MCPEnabled {
+			t.Errorf("MCPEnabled = false, want true in local mode")
+		}
+	})
+
+	t.Run("local override disabled", func(t *testing.T) {
+		t.Parallel()
+		cfg, err := Load(mapLookup(map[string]string{
+			"MAILCUBBY_MCP_ENABLED": "false",
+		}))
+		if err != nil {
+			t.Fatalf("Load: %v", err)
+		}
+		if cfg.MCPEnabled {
+			t.Errorf("MCPEnabled = true, want false")
+		}
+	})
+
+	t.Run("server default disabled", func(t *testing.T) {
+		t.Parallel()
+		cfg, err := Load(mapLookup(map[string]string{
+			"MAILCUBBY_MODE":                     "server",
+			"MAILCUBBY_BASE_URL":                 "https://mail.example.test",
+			"MAILCUBBY_APP_KEY":                  testAppKeyBase64(),
+			"MAILCUBBY_SMTP_ALLOW_INSECURE_AUTH": "true",
+		}))
+		if err != nil {
+			t.Fatalf("Load: %v", err)
+		}
+		if cfg.MCPEnabled {
+			t.Errorf("MCPEnabled = true, want false by default in server mode")
+		}
+	})
+
+	t.Run("server override enabled", func(t *testing.T) {
+		t.Parallel()
+		cfg, err := Load(mapLookup(map[string]string{
+			"MAILCUBBY_MODE":                     "server",
+			"MAILCUBBY_BASE_URL":                 "https://mail.example.test",
+			"MAILCUBBY_APP_KEY":                  testAppKeyBase64(),
+			"MAILCUBBY_SMTP_ALLOW_INSECURE_AUTH": "true",
+			"MAILCUBBY_MCP_ENABLED":              "true",
+		}))
+		if err != nil {
+			t.Fatalf("Load: %v", err)
+		}
+		if !cfg.MCPEnabled {
+			t.Errorf("MCPEnabled = false, want true")
+		}
+	})
+
+	t.Run("invalid boolean", func(t *testing.T) {
+		t.Parallel()
+		_, err := Load(mapLookup(map[string]string{
+			"MAILCUBBY_MCP_ENABLED": "enabled",
+		}))
+		if err == nil || !strings.Contains(err.Error(), "MAILCUBBY_MCP_ENABLED") {
+			t.Fatalf("Load invalid MAILCUBBY_MCP_ENABLED err = %v, want error naming MAILCUBBY_MCP_ENABLED", err)
+		}
+	})
+
+	t.Run("mcp slug reserved and slugified", func(t *testing.T) {
+		t.Parallel()
+		if err := ValidateSlug("mcp"); err == nil {
+			t.Fatalf("ValidateSlug(\"mcp\") = nil, want error")
+		}
+		if got := Slugify("mcp", "default"); got != "mcp-1" {
+			t.Errorf("Slugify(\"mcp\") = %q, want %q", got, "mcp-1")
 		}
 	})
 }
