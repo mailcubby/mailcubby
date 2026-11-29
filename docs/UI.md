@@ -236,7 +236,9 @@ Max age, max messages, max size: each with "Inherit instance default (30 days)" 
 Recipient routing toggle (server mode) with the resulting addresses (`*@shop.inbox.example.com`, `shop+tag@inbox.example.com`) and a warning that unauthenticated senders can then write into this project. Plus-addressing tags toggle. "Hide technical views from viewers" toggle. "Members can reveal SMTP passwords" toggle.
 
 #### 3.6.6 API
-Explains API tokens (created in Account > API tokens, optionally restricted to this project), with a "Create token for this project" shortcut and copyable `curl` examples for list, wait and delete-all using the project slug.
+Explains API tokens (created in Account > API tokens, optionally restricted to this project), with a "Create token for this project" shortcut, an **MCP server (AI agents)** card, and copyable `curl` examples for list, wait and delete-all using the project slug.
+
+The **MCP server (AI agents)** card shows the Streamable HTTP endpoint URL (`<origin>/mcp`) with a copy button and a status `Badge` with a leading dot (`Enabled` = `success`, `Disabled` = `neutral`; omitted while `/api/v1/meta` is loading so neither state flashes). When `meta.features.mcp` is `true`, it renders client selector tabs (**Antigravity**, **Claude Code**, **Cursor**, **Codex**) with keyboard arrow navigation, the target config file path (`~/.gemini/config/mcp_config.json`, `.mcp.json`, `.cursor/mcp.json`, `~/.codex/config.toml`), a focusable monospace code block (`tabIndex={0}`), a copy button, and a concise note explaining that MCP is strictly read-only (in server mode recommending a `read`-scope token via "Create token for this project" and `MAILCUBBY_TOKEN`, never embedding hardcoded secrets). When `meta.features.mcp` is `false`, it shows a quiet info banner (`role="status"`, `--info-subtle`) naming `MAILCUBBY_MCP_ENABLED=true`. Snippet generation is a pure function (`generateMcpClientSnippets` in `web/src/features/settings/snippets.ts`) with golden unit tests.
 
 ### 3.7 Account and admin
 
