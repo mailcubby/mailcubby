@@ -31,23 +31,14 @@ import {
   unwrapVoid,
 } from "@/lib/api";
 import { copyToClipboard } from "@/lib/clipboard";
-import { formatExactTimestamp, formatRelativeTime } from "@/lib/format";
-import { type TranslationKey, useI18n } from "@/lib/i18n";
+import { formatExactTimestamp, formatRelativeTime, formatTlsMode } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { useClock24hPreference } from "@/lib/preferences";
 import { metaQueryOptions, projectSMTPCredentialsQueryOptions } from "@/lib/queries";
 import { queryKeys } from "@/lib/queryKeys";
 import { cn } from "@/lib/utils";
 
 const REVEAL_TTL_MS = 30_000;
-
-function formatTLSLabel(
-  tlsMode: "starttls" | "tls" | "none",
-  t: (key: TranslationKey) => string,
-): string {
-  if (tlsMode === "starttls") return "STARTTLS";
-  if (tlsMode === "tls") return t("settings.smtp.tlsImplicit");
-  return t("settings.smtp.tlsNone");
-}
 
 const LAST_FIELD_SPAN: Record<number, string> = { 2: "sm:col-span-2", 3: "sm:col-span-3" };
 
@@ -435,7 +426,7 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
             },
             {
               label: t("settings.smtp.fieldTlsMode"),
-              value: connection ? formatTLSLabel(connection.tls_mode, t) : undefined,
+              value: connection ? formatTlsMode(connection.tls_mode) : undefined,
               copyValue: connection?.tls_mode,
             },
           ]}
@@ -968,7 +959,7 @@ function LocalSmtpSettings({ project }: { project: ProjectDetail }) {
           items={[
             { label: t("settings.smtp.fieldHost"), value: host },
             { label: t("settings.smtp.fieldPort"), value: String(port) },
-            { label: "TLS", value: formatTLSLabel(tlsMode, t), copyValue: tlsMode },
+            { label: "TLS", value: formatTlsMode(tlsMode), copyValue: tlsMode },
             { label: t("settings.smtp.colUsername"), value: project.slug },
             {
               label: t("settings.smtp.colPassword"),

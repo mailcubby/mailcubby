@@ -6,7 +6,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { AuditEntry } from "@/lib/api";
 import { formatExactTimestamp, formatRelativeTime } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { type TranslationKey, useI18n } from "@/lib/i18n";
+
+const AUDIT_ACTOR_KEY: Readonly<Record<AuditEntry["actor_type"], TranslationKey>> = {
+  user: "audit.actorType.user",
+  token: "audit.actorType.token",
+  system: "audit.actorType.system",
+  smtp: "audit.actorType.smtp",
+  local: "audit.actorType.local",
+};
 
 export const ALL_AUDIT_ACTIONS: ReadonlyArray<string> = [
   "setup.complete",
@@ -163,7 +171,7 @@ export function AuditLogTable({
                     <td className="px-3 py-2">
                       <div className="flex items-center gap-1.5">
                         <Badge variant="outline" className="text-[11px]">
-                          {entry.actor_type}
+                          {t(AUDIT_ACTOR_KEY[entry.actor_type])}
                         </Badge>
                         <span className="truncate text-foreground">{entry.actor_label || "—"}</span>
                       </div>

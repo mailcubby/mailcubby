@@ -106,7 +106,7 @@ function MembersSettingsContent({
   inviteOpen,
   onInviteOpenChange,
 }: MembersSettingsContentProps) {
-  const { t } = useI18n();
+  const { t, tRich } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { setPreviewAsViewer } = useAppCommands();
@@ -618,11 +618,14 @@ function MembersSettingsContent({
             <div className="flex items-start gap-2 rounded-md border border-success/30 bg-success-subtle px-3 py-2.5 text-xs text-success-foreground">
               <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <div>
-                {t("settings.members.inviteReadyBannerPrefix")}{" "}
-                <strong className="font-medium">{createdInvite.invite.email}</strong>{" "}
-                {t("settings.members.inviteReadyBannerAs")}{" "}
-                <strong className="font-medium">{t(ROLE_KEY[createdInvite.invite.role])}</strong>
-                {t("settings.members.inviteReadyBannerSuffix")}
+                {tRich("settings.members.inviteReadyBanner", {
+                  email: <strong className="font-medium">{createdInvite.invite.email}</strong>,
+                  role: (
+                    <strong className="font-medium">
+                      {t(ROLE_KEY[createdInvite.invite.role])}
+                    </strong>
+                  ),
+                })}
               </div>
             </div>
 

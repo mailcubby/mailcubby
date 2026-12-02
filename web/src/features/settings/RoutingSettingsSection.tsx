@@ -17,7 +17,7 @@ function isOwnerSettings(settings: ProjectDetail["settings"]): settings is Proje
 }
 
 function RoutingSettingsForm({ project }: { project: ProjectDetail }) {
-  const { t } = useI18n();
+  const { t, tRich } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: meta } = useQuery(metaQueryOptions());
@@ -156,9 +156,9 @@ function RoutingSettingsForm({ project }: { project: ProjectDetail }) {
             </div>
           ) : (
             <p className="mt-3 text-[13px] text-muted-foreground">
-              {t("settings.routing.noInboxDomainPrefix")}{" "}
-              <code className="font-mono text-foreground">MAILCUBBY_INBOX_DOMAIN</code>{" "}
-              {t("settings.routing.noInboxDomainSuffix")}
+              {tRich("settings.routing.noInboxDomain", {
+                env: <code className="font-mono text-foreground">MAILCUBBY_INBOX_DOMAIN</code>,
+              })}
             </p>
           )}
         </Card>
@@ -177,8 +177,9 @@ function RoutingSettingsForm({ project }: { project: ProjectDetail }) {
               {t("settings.routing.plusTagsTitle")}
             </label>
             <p id={plusTagsDescId} className="mt-0.5 text-[13px] text-muted-foreground">
-              {t("settings.routing.plusTagsDescriptionPrefix")}{" "}
-              <code className="font-mono text-foreground">local+tag@domain</code>.
+              {tRich("settings.routing.plusTagsDescription", {
+                pattern: <code className="font-mono text-foreground">local+tag@domain</code>,
+              })}
             </p>
           </div>
           <Switch
@@ -202,9 +203,9 @@ function RoutingSettingsForm({ project }: { project: ProjectDetail }) {
                   {t("settings.routing.hideTechnicalTitle")}
                 </label>
                 <p id={hideTechDescId} className="mt-0.5 text-[13px] text-muted-foreground">
-                  {t("settings.routing.hideTechnicalDescriptionPrefix")}{" "}
-                  <code className="font-mono">.eml</code>{" "}
-                  {t("settings.routing.hideTechnicalDescriptionSuffix")}
+                  {tRich("settings.routing.hideTechnicalDescription", {
+                    eml: <code className="font-mono">.eml</code>,
+                  })}
                 </p>
               </div>
               <Switch

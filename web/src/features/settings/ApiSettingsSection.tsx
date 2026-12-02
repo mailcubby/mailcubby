@@ -7,6 +7,7 @@ import { Button, buttonClassName } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { ProjectSettingsLayout } from "@/features/settings/ProjectSettingsLayout";
 import {
+  ANTIGRAVITY_TOKEN_PLACEHOLDER,
   formatMcpEndpointUrl,
   generateApiCurlExamples,
   generateMcpClientSnippets,
@@ -19,7 +20,7 @@ import { metaQueryOptions } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 export function ApiSettingsContent({ project }: { project: ProjectDetail }) {
-  const { t } = useI18n();
+  const { t, tRich } = useI18n();
   const { data: meta } = useQuery(metaQueryOptions());
   const mode = meta?.mode ?? "local";
   const mcpEnabled = meta?.features.mcp;
@@ -83,25 +84,19 @@ export function ApiSettingsContent({ project }: { project: ProjectDetail }) {
           titleId="api-access-heading"
           title={t("settings.api.restTitle")}
           description={
-            mode === "server" ? (
-              <>
-                {t("settings.api.restDescriptionServerPart1")}{" "}
-                <span className="font-medium text-foreground">
-                  {t("settings.api.restDescriptionServerAccountPath")}
-                </span>{" "}
-                {t("settings.api.restDescriptionServerPart2")}{" "}
-                <code className="font-mono text-foreground">read</code>{" "}
-                {t("settings.api.restDescriptionServerOr")}{" "}
-                <code className="font-mono text-foreground">write</code>{" "}
-                {t("settings.api.restDescriptionServerPart3")}
-              </>
-            ) : (
-              <>
-                {t("settings.api.restDescriptionLocalPrefix")}{" "}
-                <code className="font-mono text-foreground">Authorization</code>{" "}
-                {t("settings.api.restDescriptionLocalSuffix")}
-              </>
-            )
+            mode === "server"
+              ? tRich("settings.api.restDescriptionServer", {
+                  accountPath: (
+                    <span className="font-medium text-foreground">
+                      {t("settings.api.restDescriptionServerAccountPath")}
+                    </span>
+                  ),
+                  read: <code className="font-mono text-foreground">read</code>,
+                  write: <code className="font-mono text-foreground">write</code>,
+                })
+              : tRich("settings.api.restDescriptionLocal", {
+                  header: <code className="font-mono text-foreground">Authorization</code>,
+                })
           }
           actions={
             mode === "server" ? (
@@ -165,21 +160,20 @@ export function ApiSettingsContent({ project }: { project: ProjectDetail }) {
             >
               <Info className="mt-0.5 size-4 shrink-0 text-info" aria-hidden="true" />
               <p>
-                {mode === "server" ? (
-                  <>
-                    {t("settings.api.mcpDisabledServerPrefix")}{" "}
-                    <code className="font-mono font-medium">MAILCUBBY_MCP_ENABLED=true</code>{" "}
-                    {t("settings.api.mcpDisabledServerSuffix")}
-                  </>
-                ) : (
-                  <>
-                    {t("settings.api.mcpDisabledLocalPart1")}
-                    <code className="font-mono font-medium">MAILCUBBY_MCP_ENABLED=false</code>
-                    {t("settings.api.mcpDisabledLocalPart2")}{" "}
-                    <code className="font-mono font-medium">MAILCUBBY_MCP_ENABLED=true</code>{" "}
-                    {t("settings.api.mcpDisabledLocalPart3")}
-                  </>
-                )}
+                {mode === "server"
+                  ? tRich("settings.api.mcpDisabledServer", {
+                      setting: (
+                        <code className="font-mono font-medium">MAILCUBBY_MCP_ENABLED=true</code>
+                      ),
+                    })
+                  : tRich("settings.api.mcpDisabledLocal", {
+                      current: (
+                        <code className="font-mono font-medium">MAILCUBBY_MCP_ENABLED=false</code>
+                      ),
+                      setting: (
+                        <code className="font-mono font-medium">MAILCUBBY_MCP_ENABLED=true</code>
+                      ),
+                    })}
               </p>
             </div>
           ) : null}
@@ -262,30 +256,28 @@ export function ApiSettingsContent({ project }: { project: ProjectDetail }) {
                   >
                     <code>{activeMcpSnippet.code}</code>
                   </pre>
-                  {activeMcpSnippet.caveat ? (
+                  {activeMcpSnippet.caveatKey ? (
                     <p className="border-t border-border px-4 py-2 text-xs leading-5 text-muted-foreground">
-                      {activeMcpSnippet.caveat}
+                      {t(activeMcpSnippet.caveatKey, {
+                        placeholder: ANTIGRAVITY_TOKEN_PLACEHOLDER,
+                      })}
                     </p>
                   ) : null}
                 </div>
               </div>
 
               <p className="text-xs leading-5 text-muted-foreground">
-                {mode === "server" ? (
-                  <>
-                    {t("settings.api.mcpNoteServerPart1")}{" "}
-                    <code className="font-mono text-foreground">read</code>{" "}
-                    {t("settings.api.mcpNoteServerPart2")}{" "}
-                    <span className="font-medium text-foreground">
-                      {t("settings.api.createTokenForProject")}
-                    </span>{" "}
-                    {t("settings.api.mcpNoteServerPart3")}{" "}
-                    <code className="font-mono text-foreground">MAILCUBBY_TOKEN</code>{" "}
-                    {t("settings.api.mcpNoteServerPart4")}
-                  </>
-                ) : (
-                  t("settings.api.mcpNoteLocal")
-                )}
+                {mode === "server"
+                  ? tRich("settings.api.mcpNoteServer", {
+                      read: <code className="font-mono text-foreground">read</code>,
+                      createToken: (
+                        <span className="font-medium text-foreground">
+                          {t("settings.api.createTokenForProject")}
+                        </span>
+                      ),
+                      tokenVar: <code className="font-mono text-foreground">MAILCUBBY_TOKEN</code>,
+                    })
+                  : t("settings.api.mcpNoteLocal")}
               </p>
             </>
           ) : null}
@@ -301,18 +293,19 @@ export function ApiSettingsContent({ project }: { project: ProjectDetail }) {
             {t("settings.api.curlTitle")}
           </h2>
           <p className="mt-0.5 text-[13px] text-muted-foreground">
-            {t("settings.api.curlDescriptionPart1")}{" "}
-            <code className="font-mono text-foreground">{project.slug}</code>
-            {t("settings.api.curlDescriptionPart2")}{" "}
-            <a
-              href="/api/v1/openapi.yaml"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-mono text-accent underline underline-offset-2"
-            >
-              /api/v1/openapi.yaml
-            </a>
-            .
+            {tRich("settings.api.curlDescription", {
+              slug: <code className="font-mono text-foreground">{project.slug}</code>,
+              schema: (
+                <a
+                  href="/api/v1/openapi.yaml"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-mono text-accent underline underline-offset-2"
+                >
+                  /api/v1/openapi.yaml
+                </a>
+              ),
+            })}
           </p>
         </div>
 

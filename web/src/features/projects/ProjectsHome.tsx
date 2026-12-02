@@ -38,7 +38,7 @@ function isViewMode(value: unknown): value is ViewMode {
 }
 
 export function ProjectsHome() {
-  const { t } = useI18n();
+  const { t, tRich } = useI18n();
   const filterId = useId();
   const filterRef = useRef<HTMLInputElement | null>(null);
   const cardRefs = useRef<Array<HTMLAnchorElement | null>>([]);
@@ -198,11 +198,13 @@ export function ProjectsHome() {
             <div className="flex min-w-0 items-center gap-2.5">
               <Terminal className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <p className="text-muted-foreground">
-                {t("projects.home.localBannerPrefix")}{" "}
-                <code className="rounded-sm bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
-                  {smtpEndpoint}
-                </code>
-                {t("projects.home.localBannerSuffix")}
+                {tRich("projects.home.localBanner", {
+                  endpoint: (
+                    <code className="rounded-sm bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
+                      {smtpEndpoint}
+                    </code>
+                  ),
+                })}
               </p>
             </div>
             <div className="flex items-center gap-1.5">

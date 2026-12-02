@@ -62,7 +62,7 @@ export interface ShortcutsHelpDialogProps {
 
 export function ShortcutsHelpDialog({ open, onOpenChange }: ShortcutsHelpDialogProps) {
   const [singleKeyEnabled] = useSingleKeyShortcutsPreference();
-  const { t } = useI18n();
+  const { t, tRich } = useI18n();
 
   return (
     <Dialog
@@ -108,11 +108,13 @@ export function ShortcutsHelpDialog({ open, onOpenChange }: ShortcutsHelpDialogP
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
           <span>
-            {t("shortcuts.statusPrefix")}{" "}
-            <strong className="font-medium text-foreground">
-              {singleKeyEnabled ? t("shortcuts.enabled") : t("shortcuts.disabled")}
-            </strong>
-            .
+            {tRich("shortcuts.status", {
+              status: (
+                <strong className="font-medium text-foreground">
+                  {singleKeyEnabled ? t("shortcuts.enabled") : t("shortcuts.disabled")}
+                </strong>
+              ),
+            })}
           </span>
           <Link
             to="/account/preferences"

@@ -15,6 +15,8 @@ export default defineConfig({
   use: {
     trace: "on-first-retry",
     viewport: { width: 1280, height: 800 },
+    // English UI regardless of the host's language; i18n specs set their own locale.
+    locale: "en-US",
   },
   projects: [
     {

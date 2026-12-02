@@ -14,6 +14,7 @@ import {
   extractOperatorChips,
   getAutocompleteSuggestions,
   removeChipFromQuery,
+  type SuggestionDescription,
 } from "@/features/inbox/searchQuery";
 import type { SMTPCredential, TagSummary } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -24,87 +25,18 @@ const SEARCH_DEBOUNCE_MS = 180;
 type TranslateFn = ReturnType<typeof useI18n>["t"];
 type TranslatePluralFn = ReturnType<typeof useI18n>["tp"];
 
-function localizeSuggestionDescription(
-  suggestion: AutocompleteSuggestion,
-  tags: ReadonlyArray<TagSummary>,
-  credentials: ReadonlyArray<SMTPCredential> | undefined,
+function describeSuggestion(
+  description: SuggestionDescription,
   t: TranslateFn,
   tp: TranslatePluralFn,
 ): string {
-  switch (suggestion.id) {
-    case "op:from:":
-      return t("inbox.search.op.from");
-    case "op:to:":
-      return t("inbox.search.op.to");
-    case "op:subject:":
-      return t("inbox.search.op.subject");
-    case "op:tag:":
-      return t("inbox.search.op.tag");
-    case "op:-tag:":
-      return t("inbox.search.op.excludeTag");
-    case "op:credential:":
-      return t("inbox.search.op.credential");
-    case "op:is:unread":
-    case "is:unread":
-    case "-is:unread":
-      return t("inbox.search.op.isUnread");
-    case "op:is:read":
-    case "is:read":
-    case "-is:read":
-      return t("inbox.search.op.isRead");
-    case "op:has:attachment":
-      return t("inbox.search.op.hasAttachment");
-    case "op:has:html":
-      return t("inbox.search.op.hasHtml");
-    case "op:has:text":
-      return t("inbox.search.op.hasText");
-    case "op:after:":
-      return t("inbox.search.op.after");
-    case "op:before:":
-      return t("inbox.search.op.before");
-    case "has:attachment":
-    case "-has:attachment":
-      return t("inbox.search.val.hasAttachment");
-    case "has:html":
-    case "-has:html":
-      return t("inbox.search.val.hasHtml");
-    case "has:text":
-    case "-has:text":
-      return t("inbox.search.val.hasText");
-    default:
-      break;
+  if ("key" in description) {
+    return t(description.key);
   }
-
-  const normalizedId = suggestion.id.startsWith("-") ? suggestion.id.slice(1) : suggestion.id;
-  if (normalizedId.startsWith("from:")) {
-    return t("inbox.search.val.recentSender");
+  if ("pluralKey" in description) {
+    return tp(description.pluralKey, description.count);
   }
-  if (normalizedId.startsWith("to:")) {
-    return t("inbox.search.val.address");
-  }
-  if (normalizedId.startsWith("tag:")) {
-    const tagName = normalizedId.slice("tag:".length);
-    const matchedTag = tags.find((tag) => tag.name === tagName);
-    if (matchedTag) {
-      return tp("inbox.search.val.tagMessageCount", matchedTag.message_count);
-    }
-  }
-  if (normalizedId.startsWith("credential:")) {
-    const credId = Number(normalizedId.slice("credential:".length));
-    const matchedCred = credentials?.find((cred) => cred.id === credId);
-    if (matchedCred) {
-      return matchedCred.disabled ? t("inbox.search.val.disabledCredential") : matchedCred.username;
-    }
-  }
-  if (normalizedId.startsWith("before:") || normalizedId.startsWith("after:")) {
-    if (suggestion.description === "Today (UTC)") {
-      return t("inbox.search.val.todayUtc");
-    }
-    if (suggestion.description === "7 days ago (UTC)") {
-      return t("inbox.search.val.sevenDaysAgoUtc");
-    }
-  }
-  return suggestion.description;
+  return description.text;
 }
 
 export interface SearchBarProps {
@@ -422,7 +354,7 @@ export function SearchBar({
         >
           {autocomplete.suggestions.map((suggestion, idx) => {
             const selected = idx === activeIndex;
-            const description = localizeSuggestionDescription(suggestion, tags, credentials, t, tp);
+            const description = describeSuggestion(suggestion.description, t, tp);
             return (
               <button
                 key={suggestion.id}

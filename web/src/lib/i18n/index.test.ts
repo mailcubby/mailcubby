@@ -1,3 +1,4 @@
+import { createElement, isValidElement } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   formatDecimal,
@@ -9,6 +10,7 @@ import {
 import {
   getLocale,
   getLocalePreference,
+  interpolateNodes,
   LOCALE_STORAGE_KEY,
   matchBrowserLocale,
   readStoredLocale,
@@ -166,4 +168,49 @@ describe("translation catalog integrity", () => {
       }
     });
   }
+});
+
+describe("interpolateNodes", () => {
+  it("inserts React nodes at placeholders, keeps text around them and leaves unknown names", () => {
+    const code = createElement("code", null, "MAILCUBBY_TOKEN");
+    const parts = interpolateNodes("Export {{tokenVar}} then {{tokenVar}} ({{missing}}).", {
+      tokenVar: code,
+    });
+    expect(parts).toHaveLength(7);
+    expect(parts[0]).toBe("Export ");
+    expect(isValidElement(parts[1]) && parts[1].type).toBe("code");
+    expect(parts[2]).toBe(" then ");
+    expect(isValidElement(parts[3]) && parts[3].key).not.toBe(
+      isValidElement(parts[1]) && parts[1].key,
+    );
+    expect(parts.slice(4).join("")).toBe(" ({{missing}}).");
+  });
+
+  it("accepts plain values and templates without placeholders", () => {
+    expect(interpolateNodes("Dataset ({{license}})", { license: "MIT" })).toEqual([
+      "Dataset (",
+      "MIT",
+      ")",
+    ]);
+    expect(interpolateNodes("No placeholders", {})).toEqual(["No placeholders"]);
+  });
+});
+
+describe("catalog keys are used", () => {
+  // FR-126: every en.json key must be referenced by the app (plural keys by their base),
+  // so merged or removed strings do not linger in the catalogs.
+  const sources = import.meta.glob<string>(["/src/**/*.{ts,tsx}", "!/src/**/*.test.{ts,tsx}"], {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  });
+  const code = Object.values(sources).join("\n");
+
+  it("has no orphan keys in en.json", () => {
+    const unused = Object.keys(en).filter((key) => {
+      const base = key.replace(/_(zero|one|two|few|many|other)$/, "");
+      return !code.includes(`"${key}"`) && !code.includes(`"${base}"`);
+    });
+    expect(unused).toEqual([]);
+  });
 });

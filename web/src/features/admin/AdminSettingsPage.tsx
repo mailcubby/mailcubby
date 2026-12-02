@@ -42,7 +42,7 @@ function SourceBadge({ source }: { source: SettingSource }) {
 }
 
 function AdminSettingsForm({ data }: { data: AdminSettingsResponse }) {
-  const { t } = useI18n();
+  const { t, tRich } = useI18n();
   const queryClient = useQueryClient();
 
   const nameId = useId();
@@ -166,8 +166,9 @@ function AdminSettingsForm({ data }: { data: AdminSettingsResponse }) {
               {t("admin.settings.identityTitle")}
             </h2>
             <p className="mt-0.5 text-[13px] text-muted-foreground">
-              {t("admin.settings.identityDescriptionPrefix")}{" "}
-              <code className="font-mono text-foreground">MAILCUBBY_INSTANCE_NAME</code>.
+              {tRich("admin.settings.identityDescription", {
+                env: <code className="font-mono text-foreground">MAILCUBBY_INSTANCE_NAME</code>,
+              })}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -213,9 +214,9 @@ function AdminSettingsForm({ data }: { data: AdminSettingsResponse }) {
             {t("admin.settings.retentionTitle")}
           </h2>
           <p className="mt-0.5 text-[13px] text-muted-foreground">
-            {t("admin.settings.retentionDescriptionPrefix")}{" "}
-            <code className="font-mono text-foreground">0</code>{" "}
-            {t("admin.settings.retentionDescriptionSuffix")}
+            {tRich("admin.settings.retentionDescription", {
+              zero: <code className="font-mono text-foreground">0</code>,
+            })}
           </p>
         </div>
 
@@ -229,8 +230,9 @@ function AdminSettingsForm({ data }: { data: AdminSettingsResponse }) {
                 <SourceBadge source={data.source.retention_max_age} />
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                {t("admin.settings.maxAgeDescriptionPrefix")}
-                <code className="font-mono">MAILCUBBY_RETENTION_MAX_AGE</code>).
+                {tRich("admin.settings.maxAgeDescription", {
+                  env: <code className="font-mono">MAILCUBBY_RETENTION_MAX_AGE</code>,
+                })}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
@@ -285,8 +287,9 @@ function AdminSettingsForm({ data }: { data: AdminSettingsResponse }) {
                 <SourceBadge source={data.source.retention_max_messages} />
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                {t("admin.settings.maxMessagesDescriptionPrefix")}
-                <code className="font-mono">MAILCUBBY_RETENTION_MAX_MESSAGES</code>).
+                {tRich("admin.settings.maxMessagesDescription", {
+                  env: <code className="font-mono">MAILCUBBY_RETENTION_MAX_MESSAGES</code>,
+                })}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
@@ -330,8 +333,9 @@ function AdminSettingsForm({ data }: { data: AdminSettingsResponse }) {
                 <SourceBadge source={data.source.retention_max_bytes} />
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                {t("admin.settings.maxStorageDescriptionPrefix")}
-                <code className="font-mono">MAILCUBBY_RETENTION_MAX_BYTES</code>).
+                {tRich("admin.settings.maxStorageDescription", {
+                  env: <code className="font-mono">MAILCUBBY_RETENTION_MAX_BYTES</code>,
+                })}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
@@ -357,9 +361,9 @@ function AdminSettingsForm({ data }: { data: AdminSettingsResponse }) {
                 value={sizeUnit}
                 onChange={(e) => setSizeUnit(e.target.value as SizeUnit)}
               >
-                <option value="KB">KB</option>
-                <option value="MB">MB</option>
-                <option value="GB">GB</option>
+                <option value="KB">{t("format.byteUnit.kb")}</option>
+                <option value="MB">{t("format.byteUnit.mb")}</option>
+                <option value="GB">{t("format.byteUnit.gb")}</option>
               </NativeSelect>
               {data.source.retention_max_bytes === "override" ? (
                 <Button

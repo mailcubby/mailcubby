@@ -43,7 +43,7 @@ export interface McpClientSnippet {
   code: string;
   note: string;
   /** Client-specific instruction shown next to the snippet (for example, a placeholder to replace). */
-  caveat?: string;
+  caveatKey?: TranslationKey;
 }
 
 function escapeSingleQuotedShell(value: string): string {
@@ -225,7 +225,7 @@ export function generateMcpClientSnippets(input: McpClientSnippetInput): McpClie
   // uses a placeholder the user replaces in their global (non-repository) config.
   const antigravityCaveat = isServer
     ? {
-        caveat: `Antigravity does not expand environment variables: replace ${ANTIGRAVITY_TOKEN_PLACEHOLDER} with a read-scope personal API token. This global file is outside your repository; never commit the token.`,
+        caveatKey: "settings.api.mcpAntigravityCaveat" as const,
       }
     : {};
 

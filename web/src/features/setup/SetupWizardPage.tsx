@@ -32,6 +32,7 @@ import {
   unwrap,
 } from "@/lib/api";
 import { copyToClipboard } from "@/lib/clipboard";
+import { formatTlsMode } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { authMeQueryOptions, metaQueryOptions } from "@/lib/queries";
 import { queryKeys } from "@/lib/queryKeys";
@@ -104,7 +105,7 @@ function passwordStrengthHint(
 }
 
 export function SetupWizardPage() {
-  const { t } = useI18n();
+  const { t, tRich } = useI18n();
   const navigate = useNavigate();
   const currentPathname = useRouterState({ select: (s) => s.location.pathname });
   const queryClient = useQueryClient();
@@ -537,11 +538,10 @@ export function SetupWizardPage() {
                     {t("setup.step1.binary")}
                   </span>
                   <span className="text-xs text-foreground">
-                    {t("setup.step1.binaryPrefix")}{" "}
-                    <code className="font-mono text-[11px]">setup token:</code>{" "}
-                    {t("setup.step1.binaryMiddle")}{" "}
-                    <code className="font-mono text-[11px]">mailcubby serve</code>{" "}
-                    {t("setup.step1.binarySuffix")}
+                    {tRich("setup.step1.binaryHint", {
+                      marker: <code className="font-mono text-[11px]">setup token:</code>,
+                      command: <code className="font-mono text-[11px]">mailcubby serve</code>,
+                    })}
                   </span>
                 </li>
               </ul>
@@ -970,11 +970,13 @@ export function SetupWizardPage() {
                 {t("setup.step5.title")}
               </h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                {t("setup.step5.descriptionPrefix")}{" "}
-                <span className="font-medium text-foreground">
-                  {createdOnboarding.project.name}
-                </span>{" "}
-                {t("setup.step5.descriptionSuffix")}
+                {tRich("setup.step5.description", {
+                  project: (
+                    <span className="font-medium text-foreground">
+                      {createdOnboarding.project.name}
+                    </span>
+                  ),
+                })}
               </p>
             </div>
 
@@ -1056,7 +1058,7 @@ export function SetupWizardPage() {
                     label: t("setup.step5.fieldPort"),
                     value: String(meta?.smtp.port ?? 587),
                   },
-                  { id: "tls", label: t("setup.step5.fieldTls"), value: tlsMode },
+                  { id: "tls", label: t("setup.step5.fieldTls"), value: formatTlsMode(tlsMode) },
                   {
                     id: "username",
                     label: t("setup.step5.fieldUsername"),

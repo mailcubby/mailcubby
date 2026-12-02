@@ -170,16 +170,22 @@ export function formatExactTimestamp(
 
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) {
-    return "0 B";
+    return `0 ${t("format.byteUnit.b")}`;
   }
-  const units = ["B", "KB", "MB", "GB", "TB"] as const;
+  const units = [
+    t("format.byteUnit.b"),
+    t("format.byteUnit.kb"),
+    t("format.byteUnit.mb"),
+    t("format.byteUnit.gb"),
+    t("format.byteUnit.tb"),
+  ];
   let value = bytes;
   let unitIndex = 0;
   while (value >= 1024 && unitIndex < units.length - 1) {
     value /= 1024;
     unitIndex += 1;
   }
-  const unit = units[unitIndex] ?? "B";
+  const unit = units[unitIndex] ?? units[0];
   if (unitIndex === 0) {
     return `${Math.round(value)} ${unit}`;
   }
@@ -243,6 +249,13 @@ export function formatUptime(seconds: number): string {
     parts.push(units.second.format(secs));
   }
   return parts.join(" ");
+}
+
+/** Formats an SMTP TLS mode for display: STARTTLS, implicit TLS or none. */
+export function formatTlsMode(mode: "starttls" | "tls" | "none"): string {
+  if (mode === "starttls") return "STARTTLS";
+  if (mode === "tls") return t("settings.smtp.tlsImplicit");
+  return t("settings.smtp.tlsNone");
 }
 
 export function formatAddress(addr: Address): string {

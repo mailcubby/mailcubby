@@ -40,7 +40,7 @@ const PROJECT_COLOR_LABEL_KEY: Record<ProjectColor, TranslationKey> = {
 };
 
 function GeneralSettingsForm({ project }: { project: ProjectDetail }) {
-  const { t } = useI18n();
+  const { t, tRich } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: meta } = useQuery(metaQueryOptions());
@@ -234,9 +234,9 @@ function GeneralSettingsForm({ project }: { project: ProjectDetail }) {
                 <div className="min-w-0 space-y-1">
                   <p className="font-medium">{t("settings.general.slugWarningTitle")}</p>
                   <p className="text-muted-foreground">
-                    {t("settings.general.slugWarningPrefix")}{" "}
-                    <code className="font-mono text-foreground">/p/{project.slug}</code>{" "}
-                    {t("settings.general.slugWarningSuffix")}
+                    {tRich("settings.general.slugWarning", {
+                      path: <code className="font-mono text-foreground">/p/{project.slug}</code>,
+                    })}
                   </p>
                   {inboxDomain ? (
                     <div className="mt-1.5 space-y-0.5 font-mono text-[11px] text-muted-foreground">
@@ -332,13 +332,9 @@ function GeneralSettingsForm({ project }: { project: ProjectDetail }) {
           titleId="danger-zone-heading"
           tone="destructive"
           title={t("settings.general.dangerZoneTitle")}
-          description={
-            <>
-              {t("settings.general.dangerZoneDescriptionPrefix")}{" "}
-              <strong className="font-medium text-foreground">{project.name}</strong>{" "}
-              {t("settings.general.dangerZoneDescriptionSuffix")}
-            </>
-          }
+          description={tRich("settings.general.dangerZoneDescription", {
+            name: <strong className="font-medium text-foreground">{project.name}</strong>,
+          })}
           actions={
             <Button
               variant="destructive"
@@ -371,9 +367,11 @@ function GeneralSettingsForm({ project }: { project: ProjectDetail }) {
         <form onSubmit={handleDeleteSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <label htmlFor={confirmSlugId} className="text-xs font-medium text-foreground">
-              {t("settings.general.deleteConfirmPrefix")}{" "}
-              <code className="rounded-sm bg-muted px-1 py-0.5 font-mono">{project.slug}</code>{" "}
-              {t("settings.general.deleteConfirmSuffix")}
+              {tRich("settings.general.deleteConfirm", {
+                slug: (
+                  <code className="rounded-sm bg-muted px-1 py-0.5 font-mono">{project.slug}</code>
+                ),
+              })}
             </label>
             <Input
               id={confirmSlugId}

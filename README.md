@@ -121,7 +121,7 @@ Mail catchers like Mailpit are excellent for one developer, but they stop at one
 - **HTML and link checks.** An offline email-client compatibility report (from caniemail.com data) and a link inspector, with optional live link checking.
 - **Search and tags.** Full-text search with operators, manual tags, and automatic tags from `X-Tags` headers and plus-addressing (`orders+urgent@…`).
 - **Keyboard first.** Shortcuts for everything, a command palette (`Cmd/Ctrl+K`), live updates, and light and dark themes.
-- **Multi-language UI.** Available in English, Portuguese (Portugal & Brazil), Spanish, French and German — follows your browser language by default, with a per-user override in Preferences, the header menu, the command palette and sign-in pages.
+- **Multi-language UI.** Available in English, Portuguese (Portugal & Brazil), Spanish, French and German — follows your browser language by default, with an override saved in your browser from Preferences, the header menu, the command palette and sign-in pages.
 - **Teams.** Projects, per-project SMTP credentials (copy, reveal, rotate), users, invites, roles, a client-friendly viewer role, an audit log and instance admin.
 - **For your tests.** A REST API with personal API tokens and an endpoint that waits for a matching email, so tests don't need to poll.
 - **AI agents.** A read-only MCP endpoint with 8 tools to list, search, wait for and inspect messages.

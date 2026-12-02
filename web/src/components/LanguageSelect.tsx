@@ -69,7 +69,7 @@ export function LanguageMenuGroup({ onSelect }: { onSelect: () => void }) {
   const [expanded, setExpanded] = useState(false);
 
   const autoLabel = t("language.autoWithLocale", { language: LOCALE_LABELS[browserLocale] });
-  const currentSummary = preference === "auto" ? `${locale}` : locale;
+  const currentSummary = preference === "auto" ? autoLabel : LOCALE_LABELS[locale];
 
   const choose = (next: LocalePreference) => {
     setPreference(next);

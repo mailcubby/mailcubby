@@ -15,6 +15,7 @@ import {
   unwrap,
 } from "@/lib/api";
 import { copyToClipboard } from "@/lib/clipboard";
+import { formatTlsMode } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { metaQueryOptions, projectSMTPCredentialsQueryOptions } from "@/lib/queries";
 
@@ -25,7 +26,7 @@ export interface EmptyInboxGuideProps {
 }
 
 export function EmptyInboxGuide({ project, effectiveRole, onSentTest }: EmptyInboxGuideProps) {
-  const { t } = useI18n();
+  const { t, tRich } = useI18n();
   const navigate = useNavigate();
   const { data: meta } = useQuery(metaQueryOptions());
   const role = effectiveRole ?? project.role;
@@ -189,7 +190,12 @@ export function EmptyInboxGuide({ project, effectiveRole, onSentTest }: EmptyInb
                 value: String(port),
                 copyValue: String(port),
               },
-              { id: "tls", label: t("inbox.guide.fieldTls"), value: tlsMode, copyValue: tlsMode },
+              {
+                id: "tls",
+                label: t("inbox.guide.fieldTls"),
+                value: formatTlsMode(tlsMode),
+                copyValue: tlsMode,
+              },
               {
                 id: "username",
                 label: t("inbox.guide.fieldUsername"),
@@ -287,8 +293,9 @@ export function EmptyInboxGuide({ project, effectiveRole, onSentTest }: EmptyInb
               {t("inbox.guide.recipientRoutingTitle")}
             </h3>
             <p className="mt-1 text-muted-foreground">
-              {t("inbox.guide.recipientRoutingPrefix")}{" "}
-              <code className="font-mono text-foreground">{project.slug}</code>:
+              {tRich("inbox.guide.recipientRoutingDescription", {
+                slug: <code className="font-mono text-foreground">{project.slug}</code>,
+              })}
             </p>
             <div className="mt-2.5 flex flex-wrap gap-2 font-mono">
               {[

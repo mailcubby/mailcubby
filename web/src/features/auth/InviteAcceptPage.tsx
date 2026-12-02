@@ -46,7 +46,7 @@ function emailsMatch(a: string, b: string): boolean {
 }
 
 export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
-  const { t, tp } = useI18n();
+  const { t, tp, tRich } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -351,9 +351,9 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
               >
                 <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden="true" />
                 <span>
-                  {t("auth.invite.signedInInstancePrefix")}{" "}
-                  <strong className="font-medium">{currentUser.email}</strong>
-                  {t("auth.invite.signedInInstanceSuffix")}
+                  {tRich("auth.invite.signedInInstance", {
+                    email: <strong className="font-medium">{currentUser.email}</strong>,
+                  })}
                 </span>
               </div>
               <Button
@@ -401,22 +401,25 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
                   <div className="min-w-0">
                     <p className="font-medium">{t("auth.invite.differentEmailTitle")}</p>
                     <p className="mt-0.5 break-words">
-                      {t("auth.invite.differentEmailPart1")}{" "}
-                      <strong className="font-mono font-medium">{preview.email}</strong>
-                      {t("auth.invite.differentEmailPart2")}{" "}
-                      <strong className="font-mono font-medium">{currentUser.email}</strong>
-                      {t("auth.invite.differentEmailPart3")}{" "}
-                      <strong className="font-mono font-medium">{currentUser.email}</strong>{" "}
-                      {t("auth.invite.differentEmailPart4")}
+                      {tRich("auth.invite.differentEmail", {
+                        invitedEmail: (
+                          <strong className="font-mono font-medium">{preview.email}</strong>
+                        ),
+                        currentEmail: (
+                          <strong className="font-mono font-medium">{currentUser.email}</strong>
+                        ),
+                      })}
                     </p>
                   </div>
                 </div>
               ) : (
                 <div className="rounded-md border border-border bg-background px-3 py-2 text-xs text-muted-foreground">
-                  {t("auth.invite.signedInAsPrefix")}{" "}
-                  <strong className="font-medium text-foreground">{currentUser.name}</strong> (
-                  <span className="font-mono">{currentUser.email}</span>
-                  {t("auth.invite.signedInAsSuffix")}
+                  {tRich("auth.invite.signedInAs", {
+                    name: (
+                      <strong className="font-medium text-foreground">{currentUser.name}</strong>
+                    ),
+                    email: <span className="font-mono">{currentUser.email}</span>,
+                  })}
                 </div>
               )}
 

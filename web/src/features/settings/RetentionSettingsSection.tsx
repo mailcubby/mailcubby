@@ -100,7 +100,7 @@ function UsageBar({
 }
 
 function RetentionSettingsForm({ project }: { project: ProjectDetail }) {
-  const { t, tp } = useI18n();
+  const { t, tp, tRich } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -313,13 +313,9 @@ function RetentionSettingsForm({ project }: { project: ProjectDetail }) {
         <CardHeader
           titleId="limits-heading"
           title={t("settings.retention.limitsTitle")}
-          description={
-            <>
-              {t("settings.retention.limitsDescriptionPrefix")}{" "}
-              <code className="font-mono text-foreground">0</code>{" "}
-              {t("settings.retention.limitsDescriptionSuffix")}
-            </>
-          }
+          description={tRich("settings.retention.limitsDescription", {
+            zero: <code className="font-mono text-foreground">0</code>,
+          })}
         />
 
         <form onSubmit={handleSave}>
@@ -515,9 +511,9 @@ function RetentionSettingsForm({ project }: { project: ProjectDetail }) {
                     value={sizeUnit}
                     onChange={(e) => setSizeUnit(e.target.value as SizeUnit)}
                   >
-                    <option value="KB">KB</option>
-                    <option value="MB">MB</option>
-                    <option value="GB">GB</option>
+                    <option value="KB">{t("format.byteUnit.kb")}</option>
+                    <option value="MB">{t("format.byteUnit.mb")}</option>
+                    <option value="GB">{t("format.byteUnit.gb")}</option>
                   </NativeSelect>
                   <span className="text-xs text-muted-foreground">
                     {t("settings.retention.zeroUnlimited")}

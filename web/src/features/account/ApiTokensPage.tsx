@@ -52,7 +52,7 @@ export interface ApiTokensPageProps {
 }
 
 export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
-  const { locale, t } = useI18n();
+  const { locale, t, tRich } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [clock24h] = useClock24hPreference();
@@ -244,15 +244,13 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
               icon={KeyRound}
               headingLevel={3}
               title={t("account.tokens.emptyTitle")}
-              description={
-                <>
-                  {t("account.tokens.emptyDescriptionPrefix")}{" "}
+              description={tRich("account.tokens.emptyDescription", {
+                header: (
                   <code className="font-mono text-foreground">
                     Authorization: Bearer mailcubby_…
                   </code>
-                  .
-                </>
-              }
+                ),
+              })}
               action={
                 <Button
                   variant="primary"

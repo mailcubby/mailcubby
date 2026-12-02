@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from "react";
+import { Children, type ReactNode, useCallback, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import en from "./locales/en.json";
 
@@ -312,6 +312,29 @@ function interpolate(template: string, params?: TranslationParams): string {
   });
 }
 
+/**
+ * Splits a template on `{{name}}` placeholders and inserts the given React nodes,
+ * so a whole translated sentence can contain links, code or values without HTML.
+ * Unknown placeholders are left as written.
+ */
+export function interpolateNodes(template: string, nodes: Record<string, ReactNode>): ReactNode[] {
+  const parts: ReactNode[] = [];
+  let last = 0;
+  for (const match of template.matchAll(PLACEHOLDER_RE)) {
+    const index = match.index;
+    if (index > last) {
+      parts.push(template.slice(last, index));
+    }
+    const name = match[1];
+    parts.push(name !== undefined && Object.hasOwn(nodes, name) ? nodes[name] : match[0]);
+    last = index + match[0].length;
+  }
+  if (last < template.length) {
+    parts.push(template.slice(last));
+  }
+  return Children.toArray(parts);
+}
+
 function getPluralRules(locale: SupportedLocale): Intl.PluralRules {
   let rules = pluralRulesCache.get(locale);
   if (!rules) {
@@ -366,6 +389,14 @@ export function useI18n() {
     [snapshot.locale, snapshot.revision],
   );
 
+  const translateRich = useCallback(
+    (key: TranslationKey, nodes: Record<string, ReactNode>): ReactNode[] => {
+      void snapshot.revision;
+      return interpolateNodes(lookupMessage(snapshot.locale, key), nodes);
+    },
+    [snapshot.locale, snapshot.revision],
+  );
+
   const setPreference = useCallback((next: LocalePreference) => {
     void setLocalePreference(next);
   }, []);
@@ -377,6 +408,7 @@ export function useI18n() {
     setPreference,
     t: translate,
     tp: translatePlural,
+    tRich: translateRich,
   };
 }
 

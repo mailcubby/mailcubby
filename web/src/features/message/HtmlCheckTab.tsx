@@ -159,7 +159,7 @@ function FeatureRow({
 }
 
 export function HtmlCheckTab({ projectSlug, messageId }: HtmlCheckTabProps) {
-  const { t, tp } = useI18n();
+  const { t, tp, tRich } = useI18n();
   const [family, setFamily] = useState<ClientFamilyFilter>("all");
   const [onlyIssues, setOnlyIssues] = useState(true);
   const [expandedSlugs, setExpandedSlugs] = useState<ReadonlySet<string>>(() => new Set());
@@ -491,16 +491,19 @@ export function HtmlCheckTab({ projectSlug, messageId }: HtmlCheckTabProps) {
 
         <footer className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-muted-foreground">
           <span>
-            {t("message.htmlCheck.datasetPrefix")}{" "}
-            <a
-              href="https://www.caniemail.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium text-accent hover:underline"
-            >
-              caniemail.com
-            </a>{" "}
-            ({report.dataset.license})
+            {tRich("message.htmlCheck.dataset", {
+              link: (
+                <a
+                  href="https://www.caniemail.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-accent hover:underline"
+                >
+                  caniemail.com
+                </a>
+              ),
+              license: report.dataset.license,
+            })}
           </span>
           {report.dataset.last_update_date ? (
             <span className="tabular-nums">

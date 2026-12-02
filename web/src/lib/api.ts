@@ -168,7 +168,7 @@ function toApiError(response: Response, error: unknown): ApiError {
     const message =
       typeof body.message === "string"
         ? body.message
-        : response.statusText || t("api.requestFailedWithStatus", { status: response.status });
+        : t("api.requestFailedWithStatus", { status: response.status });
     const details =
       body.details && typeof body.details === "object"
         ? (body.details as Record<string, string>)
@@ -184,7 +184,7 @@ function toApiError(response: Response, error: unknown): ApiError {
   return new ApiError(
     response.status,
     "http_error",
-    response.statusText || t("api.requestFailedWithStatus", { status: response.status }),
+    t("api.requestFailedWithStatus", { status: response.status }),
     undefined,
     parseRetryAfterSeconds(response),
   );
@@ -206,6 +206,11 @@ export function unwrapVoid(result: { error?: unknown; response: Response }): voi
 export function getApiErrorMessage(error: unknown, fallback?: string): string {
   if (error instanceof ApiError) {
     return error.message;
+  }
+  // fetch() rejects with a TypeError whose browser-specific English message
+  // ("Failed to fetch", "Load failed") is not useful to show.
+  if (error instanceof TypeError) {
+    return t("api.networkError");
   }
   if (error instanceof Error && error.message) {
     return error.message;

@@ -110,7 +110,7 @@ export function ProjectLoadError({ projectSlug, error, onRetry }: ProjectLoadErr
 
 /** NotFoundPage is the router's default not-found screen for unknown addresses. */
 export function NotFoundPage() {
-  const { t } = useI18n();
+  const { t, tRich } = useI18n();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
     <FullPageState>
@@ -118,12 +118,9 @@ export function NotFoundPage() {
         icon={SearchX}
         headingLevel={1}
         title={t("pages.notFoundTitle")}
-        description={
-          <>
-            {t("pages.notFoundDescriptionPrefix")}{" "}
-            <code className="font-mono text-foreground">{pathname}</code>.
-          </>
-        }
+        description={tRich("pages.notFoundDescription", {
+          path: <code className="font-mono text-foreground">{pathname}</code>,
+        })}
         action={<BackToProjectsLink />}
       />
     </FullPageState>

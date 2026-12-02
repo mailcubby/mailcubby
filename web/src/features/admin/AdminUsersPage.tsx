@@ -48,7 +48,7 @@ import { authMeQueryOptions, metaQueryOptions } from "@/lib/queries";
 import { queryKeys } from "@/lib/queryKeys";
 
 export function AdminUsersPage() {
-  const { t, tp } = useI18n();
+  const { t, tp, tRich } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [clock24h] = useClock24hPreference();
@@ -503,10 +503,10 @@ export function AdminUsersPage() {
             <div className="flex items-start gap-2 rounded-md border border-success/30 bg-success-subtle px-3 py-2.5 text-xs text-success-foreground">
               <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <div>
-                {t("admin.users.createdBannerPrefix")}{" "}
-                <strong className="font-medium">{createdUserResult.user.name}</strong> (
-                <span className="font-mono">{createdUserResult.user.email}</span>
-                {t("admin.users.createdBannerSuffix")}
+                {tRich("admin.users.createdBanner", {
+                  name: <strong className="font-medium">{createdUserResult.user.name}</strong>,
+                  email: <span className="font-mono">{createdUserResult.user.email}</span>,
+                })}
               </div>
             </div>
 
