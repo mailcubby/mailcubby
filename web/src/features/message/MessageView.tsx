@@ -26,6 +26,7 @@ import { RawTab } from "@/features/message/RawTab";
 import { TechTab } from "@/features/message/TechTab";
 import { TextTab } from "@/features/message/TextTab";
 import { ApiError, type AttachmentSummary, getApiErrorMessage } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 import { useMarkReadDelayPreference, useSingleKeyShortcutsPreference } from "@/lib/preferences";
 import { messageDetailQueryOptions, metaQueryOptions } from "@/lib/queries";
 import { type KeyShortcutBinding, useKeyShortcuts } from "@/lib/shortcuts";
@@ -106,6 +107,7 @@ function isSaveDataEnabled(): boolean {
 }
 
 export function MessageView() {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { project: projectSlug, messageId } = useParams({ from: "/p/$project/m/$messageId" });
@@ -225,27 +227,27 @@ export function MessageView() {
   const availableTabs = useMemo<TabDefinition[]>(() => {
     const list: TabDefinition[] = [];
     if (hasPreview) {
-      list.push({ id: "preview", label: "Preview" });
+      list.push({ id: "preview", label: t("message.tabs.preview") });
     }
-    list.push({ id: "text", label: "Text" });
+    list.push({ id: "text", label: t("message.tabs.text") });
     if (!hideTechnical) {
-      list.push({ id: "source", label: "HTML source" });
-      list.push({ id: "headers", label: "Headers" });
-      list.push({ id: "raw", label: "Raw" });
+      list.push({ id: "source", label: t("message.tabs.htmlSource") });
+      list.push({ id: "headers", label: t("message.tabs.headers") });
+      list.push({ id: "raw", label: t("message.tabs.raw") });
     }
-    list.push({ id: "attachments", label: "Attachments" });
+    list.push({ id: "attachments", label: t("message.tabs.attachments") });
     if (!hideTechnical) {
-      list.push({ id: "tech", label: "Tech" });
-      list.push({ id: "links", label: "Links" });
+      list.push({ id: "tech", label: t("message.tabs.tech") });
+      list.push({ id: "links", label: t("message.tabs.links") });
       if (hasHtml) {
-        list.push({ id: "check", label: "HTML check" });
+        list.push({ id: "check", label: t("message.tabs.htmlCheck") });
       }
     }
     return list;
-  }, [hasHtml, hasPreview, hideTechnical]);
+  }, [hasHtml, hasPreview, hideTechnical, t]);
 
   const requestedTab = search.tab ?? savedTab;
-  const activeTab: MessageTab = availableTabs.some((t) => t.id === requestedTab)
+  const activeTab: MessageTab = availableTabs.some((tab) => tab.id === requestedTab)
     ? requestedTab
     : (availableTabs[0]?.id ?? "text");
 
@@ -267,7 +269,7 @@ export function MessageView() {
     () => [
       ...NUMBER_KEY_TO_TAB.map(({ key, tab }) => ({
         keys: key,
-        enabled: availableTabs.some((t) => t.id === tab),
+        enabled: availableTabs.some((entry) => entry.id === tab),
         handler: () => selectTab(tab),
       })),
       {
@@ -321,16 +323,12 @@ export function MessageView() {
       <div className="flex h-full items-center justify-center">
         <EmptyState
           icon={isNotFound ? MailX : AlertCircle}
-          title={isNotFound ? "Message not found" : "Failed to load message"}
-          description={
-            isNotFound
-              ? "This message may have been deleted or removed by retention."
-              : getApiErrorMessage(error)
-          }
+          title={isNotFound ? t("message.notFoundTitle") : t("message.loadErrorTitle")}
+          description={isNotFound ? t("message.notFoundDescription") : getApiErrorMessage(error)}
           action={
             !isNotFound ? (
               <Button variant="outline" size="xs" onClick={() => void refetch()}>
-                Retry
+                {t("common.retry")}
               </Button>
             ) : undefined
           }
@@ -340,7 +338,10 @@ export function MessageView() {
   }
 
   return (
-    <article aria-label="Message viewer" className="flex h-full min-h-0 flex-col bg-background">
+    <article
+      aria-label={t("message.viewerAria")}
+      className="flex h-full min-h-0 flex-col bg-background"
+    >
       <MessageHeader
         projectSlug={projectSlug}
         projectRole={effectiveRole}
@@ -378,7 +379,7 @@ export function MessageView() {
 
       <div
         role="tablist"
-        aria-label="Message views"
+        aria-label={t("message.viewsTablistAria")}
         className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border bg-surface px-4"
       >
         {availableTabs.map((tab, idx) => {

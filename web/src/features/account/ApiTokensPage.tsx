@@ -33,24 +33,26 @@ import {
 } from "@/lib/api";
 import { copyToClipboard } from "@/lib/clipboard";
 import { formatExactTimestamp, formatRelativeTime } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { useClock24hPreference } from "@/lib/preferences";
 import { apiTokensQueryOptions, metaQueryOptions, projectsQueryOptions } from "@/lib/queries";
 import { queryKeys } from "@/lib/queryKeys";
 
-const EXPIRY_PRESETS: ReadonlyArray<{ value: string; label: string }> = [
-  { value: "", label: "Never expires" },
-  { value: "7", label: "7 days" },
-  { value: "30", label: "30 days" },
-  { value: "90", label: "90 days" },
-  { value: "365", label: "1 year" },
-  { value: "custom", label: "Custom days..." },
-];
+const EXPIRY_PRESETS = [
+  { value: "", labelKey: "account.tokens.expiry.never" },
+  { value: "7", labelKey: "account.tokens.expiry.7d" },
+  { value: "30", labelKey: "account.tokens.expiry.30d" },
+  { value: "90", labelKey: "account.tokens.expiry.90d" },
+  { value: "365", labelKey: "account.tokens.expiry.1y" },
+  { value: "custom", labelKey: "account.tokens.expiry.custom" },
+] as const;
 
 export interface ApiTokensPageProps {
   initialProjectSlug?: string | undefined;
 }
 
 export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
+  const { locale, t } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [clock24h] = useClock24hPreference();
@@ -94,8 +96,8 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
 
   useEffect(() => {
     const instanceName = meta?.instance_name || "Mailcubby";
-    document.title = `API tokens · ${instanceName}`;
-  }, [meta?.instance_name]);
+    document.title = t("account.tokens.pageTitle", { instance: instanceName });
+  }, [meta?.instance_name, t]);
 
   useEffect(() => {
     if (meta && meta.mode !== "server") {
@@ -126,7 +128,7 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
       setFormError(null);
       setCreatedToken({ info: res.token_info, raw: res.token });
       await queryClient.invalidateQueries({ queryKey: queryKeys.apiTokens() });
-      toast.success(`Created API token "${res.token_info.name}"`);
+      toast.success(t("account.tokens.createdToast", { name: res.token_info.name }));
     },
     onError: (err) => {
       if (err instanceof ApiError && err.details) {
@@ -136,7 +138,7 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
           return;
         }
       }
-      setFormError(getApiErrorMessage(err, "Failed to create API token"));
+      setFormError(getApiErrorMessage(err, t("account.tokens.createFailed")));
     },
   });
 
@@ -152,10 +154,10 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
     onSuccess: async (revoked) => {
       setRevokingToken(null);
       await queryClient.invalidateQueries({ queryKey: queryKeys.apiTokens() });
-      toast.success(`Revoked API token "${revoked.name}"`);
+      toast.success(t("account.tokens.revokedToast", { name: revoked.name }));
     },
     onError: (err) => {
-      handleApiError(err, "Failed to revoke API token");
+      handleApiError(err, t("account.tokens.revokeFailed"));
     },
   });
 
@@ -163,7 +165,7 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
     e.preventDefault();
     const trimmedName = name.trim();
     if (!trimmedName) {
-      setFormError("Token name is required.");
+      setFormError(t("account.tokens.nameRequired"));
       return;
     }
 
@@ -171,7 +173,7 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
     if (expiryPreset === "custom") {
       const parsed = Number.parseInt(customDays.trim(), 10);
       if (!Number.isFinite(parsed) || parsed < 1 || parsed > 3650) {
-        setFormError("Custom expiry must be between 1 and 3650 days.");
+        setFormError(t("account.tokens.customExpiryRange"));
         return;
       }
       expiresInDays = parsed;
@@ -193,15 +195,15 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
   return (
     <AccountLayout
       section="tokens"
-      title="API tokens"
-      description="Personal bearer tokens for CI pipelines, Playwright tests, and REST API scripts."
+      title={t("account.tokens.title")}
+      description={t("account.tokens.description")}
     >
       <div className="flex flex-col gap-4">
         <Card aria-labelledby="api-tokens-heading">
           <CardHeader
-            title="Personal API tokens"
+            title={t("account.tokens.cardTitle")}
             titleId="api-tokens-heading"
-            description="Tokens inherit the minimum of their scope and your current project role. Management endpoints are never accessible via tokens."
+            description={t("account.tokens.cardDescription")}
             actions={
               <Button
                 // One primary per screen: the empty state's "Create first token" is primary.
@@ -213,7 +215,7 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
                 }}
               >
                 <Plus className="size-3.5" aria-hidden="true" />
-                <span>New API token</span>
+                <span>{t("account.tokens.newToken")}</span>
               </Button>
             }
           />
@@ -223,11 +225,11 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
               <EmptyState
                 icon={AlertCircle}
                 headingLevel={3}
-                title="Could not load API tokens"
+                title={t("account.tokens.loadErrorTitle")}
                 description={getApiErrorMessage(error)}
                 action={
                   <Button variant="outline" size="sm" onClick={() => void refetch()}>
-                    Retry
+                    {t("common.retry")}
                   </Button>
                 }
               />
@@ -241,10 +243,10 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
             <EmptyState
               icon={KeyRound}
               headingLevel={3}
-              title="No API tokens yet"
+              title={t("account.tokens.emptyTitle")}
               description={
                 <>
-                  Create a token to authenticate REST API requests with{" "}
+                  {t("account.tokens.emptyDescriptionPrefix")}{" "}
                   <code className="font-mono text-foreground">
                     Authorization: Bearer mailcubby_…
                   </code>
@@ -261,7 +263,7 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
                   }}
                 >
                   <Plus className="size-3.5" aria-hidden="true" />
-                  <span>Create first token</span>
+                  <span>{t("account.tokens.createFirstToken")}</span>
                 </Button>
               }
               className="border-t border-border"
@@ -271,13 +273,15 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Prefix</TableHead>
-                    <TableHead>Scope</TableHead>
-                    <TableHead>Project</TableHead>
-                    <TableHead>Last used</TableHead>
-                    <TableHead>Expires</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead>{t("account.tokens.table.name")}</TableHead>
+                    <TableHead>{t("account.tokens.table.prefix")}</TableHead>
+                    <TableHead>{t("account.tokens.table.scope")}</TableHead>
+                    <TableHead>{t("account.tokens.table.project")}</TableHead>
+                    <TableHead>{t("account.tokens.table.lastUsed")}</TableHead>
+                    <TableHead>{t("account.tokens.table.expires")}</TableHead>
+                    <TableHead className="text-right">
+                      {t("account.tokens.table.actions")}
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -292,7 +296,9 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
                             className="text-[11px] text-muted-foreground"
                             title={formatExactTimestamp(tok.created_at, clock24h).combined}
                           >
-                            Created {formatRelativeTime(tok.created_at, new Date(), clock24h)}
+                            {t("account.tokens.createdAt", {
+                              time: formatRelativeTime(tok.created_at, new Date(), clock24h),
+                            })}
                           </div>
                         </TableCell>
                         <TableCell className="align-middle font-mono text-foreground">
@@ -300,7 +306,9 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
                         </TableCell>
                         <TableCell className="align-middle">
                           <Badge variant={tok.scope === "write" ? "accent" : "outline"}>
-                            {tok.scope}
+                            {tok.scope === "write"
+                              ? t("account.tokens.scopeWrite")
+                              : t("account.tokens.scopeRead")}
                           </Badge>
                         </TableCell>
                         <TableCell className="align-middle">
@@ -309,7 +317,9 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
                               {tok.project}
                             </code>
                           ) : (
-                            <span className="text-muted-foreground">All projects</span>
+                            <span className="text-muted-foreground">
+                              {t("account.tokens.allProjects")}
+                            </span>
                           )}
                         </TableCell>
                         <TableCell
@@ -322,26 +332,28 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
                         >
                           {tok.last_used_at
                             ? formatRelativeTime(tok.last_used_at, new Date(), clock24h)
-                            : "Never"}
+                            : t("account.tokens.never")}
                         </TableCell>
                         <TableCell className="align-middle tabular-nums">
                           {tok.expires_at ? (
                             isExpired ? (
                               <Badge variant="neutral" dot>
-                                Expired
+                                {t("account.tokens.expiredBadge")}
                               </Badge>
                             ) : (
                               <span
                                 className="text-muted-foreground"
                                 title={formatExactTimestamp(tok.expires_at, clock24h).combined}
                               >
-                                {new Intl.DateTimeFormat(undefined, {
+                                {new Intl.DateTimeFormat(locale === "en" ? undefined : locale, {
                                   dateStyle: "medium",
                                 }).format(new Date(tok.expires_at))}
                               </span>
                             )
                           ) : (
-                            <span className="text-muted-foreground">Never</span>
+                            <span className="text-muted-foreground">
+                              {t("account.tokens.never")}
+                            </span>
                           )}
                         </TableCell>
                         <TableCell className="align-middle text-right">
@@ -349,12 +361,12 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
                             type="button"
                             variant="ghost"
                             size="xs"
-                            aria-label={`Revoke ${tok.name}`}
+                            aria-label={t("account.tokens.revokeAria", { name: tok.name })}
                             onClick={() => setRevokingToken(tok)}
                             className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                           >
                             <Trash2 className="size-3" aria-hidden="true" />
-                            <span>Revoke</span>
+                            <span>{t("account.tokens.revoke")}</span>
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -370,20 +382,20 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
       <Dialog
         open={createOpen}
         onOpenChange={setCreateOpen}
-        title="New API token"
-        description="Generate a personal bearer token. The raw token is shown once immediately after creation."
+        title={t("account.tokens.newToken")}
+        description={t("account.tokens.createDialogDescription")}
       >
         <form onSubmit={handleCreateSubmit} className="flex flex-col gap-4" noValidate>
           <div className="flex flex-col gap-1.5">
             <label htmlFor={nameId} className="text-xs font-medium text-foreground">
-              Name
+              {t("account.tokens.form.nameLabel")}
             </label>
             <Input
               id={nameId}
               autoFocus
               required
               maxLength={80}
-              placeholder="CI Playwright tests"
+              placeholder={t("account.tokens.form.namePlaceholder")}
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
@@ -394,28 +406,28 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor={scopeId} className="text-xs font-medium text-foreground">
-              Scope
+              {t("account.tokens.form.scopeLabel")}
             </label>
             <NativeSelect
               id={scopeId}
               value={scope}
               onChange={(e) => setScope(e.target.value as APITokenScope)}
             >
-              <option value="read">read — list, search, read, wait, SSE</option>
-              <option value="write">write — read plus mark seen, tags, delete, send test</option>
+              <option value="read">{t("account.tokens.form.scopeReadOption")}</option>
+              <option value="write">{t("account.tokens.form.scopeWriteOption")}</option>
             </NativeSelect>
           </div>
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor={projectId} className="text-xs font-medium text-foreground">
-              Project restriction
+              {t("account.tokens.form.projectLabel")}
             </label>
             <NativeSelect
               id={projectId}
               value={projectSlug}
               onChange={(e) => setProjectSlug(e.target.value)}
             >
-              <option value="">All accessible projects</option>
+              <option value="">{t("account.tokens.form.allAccessibleProjects")}</option>
               {projects?.map((proj) => (
                 <option key={proj.id} value={proj.slug}>
                   {proj.name} ({proj.slug})
@@ -426,7 +438,7 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor={expiryId} className="text-xs font-medium text-foreground">
-              Expiration
+              {t("account.tokens.form.expirationLabel")}
             </label>
             <NativeSelect
               id={expiryId}
@@ -435,7 +447,7 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
             >
               {EXPIRY_PRESETS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
-                  {opt.label}
+                  {t(opt.labelKey)}
                 </option>
               ))}
             </NativeSelect>
@@ -444,7 +456,7 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
           {expiryPreset === "custom" ? (
             <div className="flex flex-col gap-1.5">
               <label htmlFor={customDaysId} className="text-xs font-medium text-foreground">
-                Expires in (days)
+                {t("account.tokens.form.customDaysLabel")}
               </label>
               <Input
                 id={customDaysId}
@@ -461,10 +473,12 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
 
           <div className="flex justify-end gap-2 pt-1">
             <Button type="button" variant="outline" size="sm" onClick={() => setCreateOpen(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button type="submit" variant="primary" size="sm" disabled={createMutation.isPending}>
-              {createMutation.isPending ? "Creating..." : "Create token"}
+              {createMutation.isPending
+                ? t("account.tokens.form.creating")
+                : t("account.tokens.form.submit")}
             </Button>
           </div>
         </form>
@@ -475,15 +489,15 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
         onOpenChange={(open) => {
           if (!open) setCreatedToken(null);
         }}
-        title="API token created"
-        description="Copy your token now. For security, Mailcubby stores only its SHA-256 hash and cannot display it again."
+        title={t("account.tokens.createdDialogTitle")}
+        description={t("account.tokens.createdDialogDescription")}
         closeOnBackdropClick={false}
       >
         {createdToken ? (
           <div className="flex flex-col gap-4 text-xs">
             <div className="flex items-start gap-2 rounded-md border border-warning/30 bg-warning-subtle px-3 py-2 text-warning-foreground">
               <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-              <span>This token is shown once. Store it in your CI secrets manager now.</span>
+              <span>{t("account.tokens.createdDialogWarning")}</span>
             </div>
 
             <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-2.5 font-mono text-foreground">
@@ -494,16 +508,18 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
                 type="button"
                 variant="outline"
                 size="xs"
-                onClick={() => void copyToClipboard(createdToken.raw, "API token")}
+                onClick={() =>
+                  void copyToClipboard(createdToken.raw, t("account.tokens.clipboardLabel"))
+                }
               >
                 <Copy className="size-3" aria-hidden="true" />
-                <span>Copy</span>
+                <span>{t("account.tokens.copy")}</span>
               </Button>
             </div>
 
             <div className="flex justify-end">
               <Button type="button" size="sm" onClick={() => setCreatedToken(null)}>
-                Done
+                {t("account.tokens.done")}
               </Button>
             </div>
           </div>
@@ -515,9 +531,13 @@ export function ApiTokensPage({ initialProjectSlug }: ApiTokensPageProps) {
         onOpenChange={(open) => {
           if (!open) setRevokingToken(null);
         }}
-        title={revokingToken ? `Revoke "${revokingToken.name}"?` : "Revoke API token?"}
-        description="Any script or CI job using this token will immediately receive 401 Unauthorized."
-        confirmLabel="Revoke token"
+        title={
+          revokingToken
+            ? t("account.tokens.revokeDialogTitle", { name: revokingToken.name })
+            : t("account.tokens.revokeDialogTitleFallback")
+        }
+        description={t("account.tokens.revokeDialogDescription")}
+        confirmLabel={t("account.tokens.revokeConfirm")}
         destructive
         pending={revokeMutation.isPending}
         onConfirm={() => {

@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { AuditEntry } from "@/lib/api";
 import { formatExactTimestamp, formatRelativeTime } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 
 export const ALL_AUDIT_ACTIONS: ReadonlyArray<string> = [
   "setup.complete",
@@ -77,9 +78,11 @@ export function AuditLogTable({
   hasNextPage,
   isFetchingNextPage,
   onLoadMore,
-  emptyMessage = "No audit events match the current filters.",
+  emptyMessage,
 }: AuditLogTableProps) {
+  const { t } = useI18n();
   const [expandedIds, setExpandedIds] = useState<Record<number, boolean>>({});
+  const resolvedEmptyMessage = emptyMessage ?? t("audit.empty");
 
   const toggleExpand = (id: number) => {
     setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -98,7 +101,7 @@ export function AuditLogTable({
   if (entries.length === 0) {
     return (
       <div className="rounded-lg border border-border bg-surface px-5 py-10 text-center text-[13px] text-muted-foreground shadow-xs">
-        {emptyMessage}
+        {resolvedEmptyMessage}
       </div>
     );
   }
@@ -111,13 +114,15 @@ export function AuditLogTable({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-12 border-t-0" aria-label="Details" />
-              <TableHead className="border-t-0">Time</TableHead>
-              <TableHead className="border-t-0">Actor</TableHead>
-              <TableHead className="border-t-0">Action</TableHead>
-              {showProject ? <TableHead className="border-t-0">Project</TableHead> : null}
-              <TableHead className="border-t-0">Target</TableHead>
-              <TableHead className="border-t-0">IP</TableHead>
+              <TableHead className="w-12 border-t-0" aria-label={t("audit.details")} />
+              <TableHead className="border-t-0">{t("audit.time")}</TableHead>
+              <TableHead className="border-t-0">{t("audit.actor")}</TableHead>
+              <TableHead className="border-t-0">{t("audit.action")}</TableHead>
+              {showProject ? (
+                <TableHead className="border-t-0">{t("audit.project")}</TableHead>
+              ) : null}
+              <TableHead className="border-t-0">{t("audit.target")}</TableHead>
+              <TableHead className="border-t-0">{t("audit.ip")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -139,7 +144,7 @@ export function AuditLogTable({
                           type="button"
                           onClick={() => toggleExpand(entry.id)}
                           aria-expanded={expanded}
-                          aria-label={expanded ? "Hide metadata" : "Show metadata"}
+                          aria-label={expanded ? t("audit.hideMetadata") : t("audit.showMetadata")}
                           className="inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground"
                         >
                           {expanded ? (
@@ -184,7 +189,9 @@ export function AuditLogTable({
                     <tr className="bg-muted/40">
                       <td colSpan={colCount} className="px-5 py-3">
                         <div className="space-y-1">
-                          <div className="text-xs font-medium text-muted-foreground">Metadata</div>
+                          <div className="text-xs font-medium text-muted-foreground">
+                            {t("audit.metadata")}
+                          </div>
                           <pre
                             // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable JSON region needs keyboard focus (WCAG 2.1.1).
                             tabIndex={0}
@@ -212,7 +219,7 @@ export function AuditLogTable({
             disabled={isFetchingNextPage}
             onClick={onLoadMore}
           >
-            {isFetchingNextPage ? "Loading…" : "Load more"}
+            {isFetchingNextPage ? t("audit.loading") : t("audit.loadMore")}
           </Button>
         </div>
       ) : null}

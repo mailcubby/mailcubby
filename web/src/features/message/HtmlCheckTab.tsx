@@ -19,6 +19,7 @@ import {
 } from "@/features/message/htmlCheck";
 import { getApiErrorMessage } from "@/lib/api";
 import { formatCount } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { messageHtmlCheckQueryOptions } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -38,6 +39,7 @@ function FeatureRow({
   onToggle: () => void;
   idPrefix: string;
 }) {
+  const { t, tp } = useI18n();
   const { feature, summary, support } = entry;
   const panelId = `${idPrefix}-panel-${feature.slug}`;
   const hasSafeUrl = isSafeExternalUrl(feature.url);
@@ -64,7 +66,7 @@ function FeatureRow({
             <Badge variant="outline">{getCategoryLabel(feature.category)}</Badge>
             <span className="text-xs text-muted-foreground tabular-nums">
               {formatCount(feature.count)}×
-              <span className="sr-only"> {feature.count === 1 ? "occurrence" : "occurrences"}</span>
+              <span className="sr-only"> {tp("message.occurrenceWord", feature.count)}</span>
             </span>
           </div>
         </div>
@@ -72,17 +74,21 @@ function FeatureRow({
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
           {summary.unsupported > 0 ? (
             <Badge variant="destructive" dot>
-              {formatCount(summary.unsupported)} unsupported
+              {t("message.htmlCheck.unsupportedCount", {
+                count: formatCount(summary.unsupported),
+              })}
             </Badge>
           ) : null}
           {summary.partial > 0 ? (
             <Badge variant="warning" dot>
-              {formatCount(summary.partial)} partial
+              {t("message.htmlCheck.partialCount", { count: formatCount(summary.partial) })}
             </Badge>
           ) : null}
           {summary.unsupported === 0 && summary.partial === 0 ? (
             <Badge variant={summary.supported > 0 ? "success" : "neutral"} dot>
-              {summary.supported > 0 ? "Supported" : "Unknown"}
+              {summary.supported > 0
+                ? t("message.htmlCheck.statusSupported")
+                : t("message.htmlCheck.statusUnknown")}
             </Badge>
           ) : null}
         </div>
@@ -99,7 +105,7 @@ function FeatureRow({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
               >
-                <span>View on caniemail.com</span>
+                <span>{t("message.htmlCheck.viewOnCaniemail")}</span>
                 <ExternalLink className="size-3" aria-hidden="true" />
               </a>
             ) : null}
@@ -107,7 +113,7 @@ function FeatureRow({
 
           {support.length === 0 ? (
             <p className="mt-2.5 text-xs text-muted-foreground">
-              No tracked clients match this filter.
+              {t("message.htmlCheck.noTrackedClientsFilter")}
             </p>
           ) : (
             <ul className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -153,6 +159,7 @@ function FeatureRow({
 }
 
 export function HtmlCheckTab({ projectSlug, messageId }: HtmlCheckTabProps) {
+  const { t, tp } = useI18n();
   const [family, setFamily] = useState<ClientFamilyFilter>("all");
   const [onlyIssues, setOnlyIssues] = useState(true);
   const [expandedSlugs, setExpandedSlugs] = useState<ReadonlySet<string>>(() => new Set());
@@ -192,11 +199,11 @@ export function HtmlCheckTab({ projectSlug, messageId }: HtmlCheckTabProps) {
         <EmptyState
           icon={AlertCircle}
           headingLevel={3}
-          title="Could not load HTML check"
+          title={t("message.htmlCheck.loadErrorTitle")}
           description={getApiErrorMessage(error)}
           action={
             <Button variant="outline" size="xs" onClick={() => void refetch()}>
-              Retry
+              {t("common.retry")}
             </Button>
           }
         />
@@ -229,37 +236,60 @@ export function HtmlCheckTab({ projectSlug, messageId }: HtmlCheckTabProps) {
     setExpandedSlugs(new Set(visibleSlugs));
   };
 
-  const supportedLabel = `Supported ${formatPercent(view.summary.supported_pct)}`;
-  const partialLabel = `Partial ${formatPercent(view.summary.partial_pct)}`;
-  const unsupportedLabel = `Unsupported ${formatPercent(view.summary.unsupported_pct)}`;
+  const supportedLabel = t("message.htmlCheck.supportedPct", {
+    percent: formatPercent(view.summary.supported_pct),
+  });
+  const partialLabel = t("message.htmlCheck.partialPct", {
+    percent: formatPercent(view.summary.partial_pct),
+  });
+  const unsupportedLabel = t("message.htmlCheck.unsupportedPct", {
+    percent: formatPercent(view.summary.unsupported_pct),
+  });
 
   const allUnknownInScope =
     view.clients.length === 0 || (view.summary.supported === 0 && view.summary.unknown > 0);
-  const scopePhrase = family === "all" ? "all tracked email clients" : familyLabel;
+  const scopePhrase = family === "all" ? t("message.htmlCheck.allTrackedClients") : familyLabel;
 
-  let emptyTitle = "All detected features are supported";
-  let emptyDescription = `All ${formatCount(report.features.length)} detected ${report.features.length === 1 ? "feature is" : "features are"} supported across ${scopePhrase}.`;
+  let emptyTitle = t("message.htmlCheck.allSupportedTitle");
+  let emptyDescription = tp("message.htmlCheck.allSupportedDescription", report.features.length, {
+    count: formatCount(report.features.length),
+    scope: scopePhrase,
+  });
   if (allUnknownInScope) {
     emptyTitle =
       family === "all"
-        ? "No known compatibility issues"
-        : `No known compatibility issues in ${familyLabel}`;
+        ? t("message.htmlCheck.noKnownIssuesTitle")
+        : t("message.htmlCheck.noKnownIssuesInFamilyTitle", { family: familyLabel });
     emptyDescription =
       view.clients.length === 0
-        ? `No tracked email clients match ${familyLabel}.`
-        : `Support data is unknown for the ${formatCount(report.features.length)} detected ${report.features.length === 1 ? "feature" : "features"} in ${scopePhrase}.`;
+        ? t("message.htmlCheck.noClientsMatchFamily", { family: familyLabel })
+        : tp("message.htmlCheck.supportUnknownDescription", report.features.length, {
+            count: formatCount(report.features.length),
+            scope: scopePhrase,
+          });
   } else if (family !== "all") {
-    emptyTitle = `All detected features are supported in ${familyLabel}`;
+    emptyTitle = t("message.htmlCheck.allSupportedInFamilyTitle", { family: familyLabel });
   }
 
   let liveAnnouncement: string;
   if (report.features.length === 0) {
-    liveAnnouncement = "No tracked HTML or CSS features detected.";
+    liveAnnouncement = t("message.htmlCheck.liveNoneDetected");
   } else if (view.visibleFeatures.length === 0) {
     liveAnnouncement = emptyTitle;
   } else {
-    liveAnnouncement = `Showing ${formatCount(view.visibleFeatures.length)} of ${formatCount(report.features.length)} detected features for ${scopePhrase}.`;
+    liveAnnouncement = t("message.htmlCheck.liveShowing", {
+      shown: formatCount(view.visibleFeatures.length),
+      total: formatCount(report.features.length),
+      scope: scopePhrase,
+    });
   }
+
+  const featureCountText = tp("message.htmlCheck.featureCount", report.features.length, {
+    count: formatCount(report.features.length),
+  });
+  const clientCountText = tp("message.htmlCheck.clientCount", view.clients.length, {
+    count: formatCount(view.clients.length),
+  });
 
   return (
     <div className="h-full overflow-auto bg-background p-4">
@@ -273,10 +303,7 @@ export function HtmlCheckTab({ projectSlug, messageId }: HtmlCheckTabProps) {
             className="flex items-start gap-2.5 rounded-lg border border-warning/30 bg-warning-subtle px-3.5 py-2.5 text-xs text-warning-foreground"
           >
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
-            <p>
-              This message exceeded the offline HTML/CSS analysis limit. Results reflect the
-              analyzed portion of the markup.
-            </p>
+            <p>{t("message.htmlCheck.truncatedNotice")}</p>
           </div>
         ) : null}
 
@@ -290,23 +317,33 @@ export function HtmlCheckTab({ projectSlug, messageId }: HtmlCheckTabProps) {
                 id={summaryHeadingId}
                 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
               >
-                HTML &amp; CSS Compatibility
+                {t("message.htmlCheck.summaryTitle")}
               </h3>
               <span className="text-xl font-semibold text-foreground tabular-nums">
                 {formatPercent(view.score)}
               </span>
             </div>
             <p className="text-xs text-muted-foreground tabular-nums">
-              {formatCount(report.features.length)}{" "}
-              {report.features.length === 1 ? "feature" : "features"} ·{" "}
-              {formatCount(view.clients.length)} {view.clients.length === 1 ? "client" : "clients"}
-              {family !== "all" ? ` (${familyLabel})` : ""}
+              {family !== "all"
+                ? t("message.htmlCheck.summaryCountsInFamily", {
+                    features: featureCountText,
+                    clients: clientCountText,
+                    family: familyLabel,
+                  })
+                : t("message.htmlCheck.summaryCounts", {
+                    features: featureCountText,
+                    clients: clientCountText,
+                  })}
             </p>
           </div>
 
           <div
             role="img"
-            aria-label={`Compatibility breakdown: ${supportedLabel}, ${partialLabel}, ${unsupportedLabel}`}
+            aria-label={t("message.htmlCheck.breakdownAria", {
+              supported: supportedLabel,
+              partial: partialLabel,
+              unsupported: unsupportedLabel,
+            })}
             className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full bg-muted"
           >
             {view.summary.supported_pct > 0 ? (
@@ -344,10 +381,10 @@ export function HtmlCheckTab({ projectSlug, messageId }: HtmlCheckTabProps) {
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <fieldset
-            aria-label="Filter by email client family"
+            aria-label={t("message.htmlCheck.filterFamilyAria")}
             className="inline-flex flex-wrap items-center gap-0.5 rounded-md border border-border bg-muted p-0.5"
           >
-            <legend className="sr-only">Filter by email client family</legend>
+            <legend className="sr-only">{t("message.htmlCheck.filterFamilyAria")}</legend>
             {CLIENT_FAMILY_OPTIONS.map((option) => {
               const selected = family === option.value;
               return (
@@ -363,7 +400,7 @@ export function HtmlCheckTab({ projectSlug, messageId }: HtmlCheckTabProps) {
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  {option.label}
+                  {getClientFamilyLabel(option.value)}
                 </button>
               );
             })}
@@ -379,7 +416,7 @@ export function HtmlCheckTab({ projectSlug, messageId }: HtmlCheckTabProps) {
               htmlFor={onlyIssuesId}
               className="cursor-pointer select-none text-xs font-medium text-foreground"
             >
-              Only show issues
+              {t("message.htmlCheck.onlyShowIssues")}
             </label>
           </div>
         </div>
@@ -389,8 +426,8 @@ export function HtmlCheckTab({ projectSlug, messageId }: HtmlCheckTabProps) {
             <EmptyState
               icon={CheckCircle2}
               headingLevel={3}
-              title="All detected features are supported"
-              description="No tracked HTML or CSS compatibility features were found in this email."
+              title={t("message.htmlCheck.allSupportedTitle")}
+              description={t("message.htmlCheck.noFeaturesDescription")}
             />
           </section>
         ) : view.visibleFeatures.length === 0 ? (
@@ -402,8 +439,9 @@ export function HtmlCheckTab({ projectSlug, messageId }: HtmlCheckTabProps) {
               description={emptyDescription}
               action={
                 <Button variant="outline" size="xs" onClick={() => setOnlyIssues(false)}>
-                  Show all {formatCount(report.features.length)}{" "}
-                  {report.features.length === 1 ? "feature" : "features"}
+                  {tp("message.htmlCheck.showAllFeatures", report.features.length, {
+                    count: formatCount(report.features.length),
+                  })}
                 </Button>
               }
             />
@@ -419,15 +457,21 @@ export function HtmlCheckTab({ projectSlug, messageId }: HtmlCheckTabProps) {
                   id={featuresHeadingId}
                   className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
                 >
-                  {onlyIssues ? "Compatibility issues" : "Detected features"}
+                  {onlyIssues
+                    ? t("message.htmlCheck.issuesHeading")
+                    : t("message.htmlCheck.detectedHeading")}
                 </h3>
                 <span className="text-xs text-muted-foreground tabular-nums">
-                  {formatCount(view.visibleFeatures.length)} of{" "}
-                  {formatCount(report.features.length)}
+                  {t("message.htmlCheck.countOf", {
+                    shown: formatCount(view.visibleFeatures.length),
+                    total: formatCount(report.features.length),
+                  })}
                 </span>
               </div>
               <Button variant="ghost" size="xs" onClick={toggleExpandAll}>
-                {allExpanded ? "Collapse all" : "Expand all"}
+                {allExpanded
+                  ? t("message.htmlCheck.collapseAll")
+                  : t("message.htmlCheck.expandAll")}
               </Button>
             </div>
 
@@ -447,7 +491,7 @@ export function HtmlCheckTab({ projectSlug, messageId }: HtmlCheckTabProps) {
 
         <footer className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-muted-foreground">
           <span>
-            Offline dataset from{" "}
+            {t("message.htmlCheck.datasetPrefix")}{" "}
             <a
               href="https://www.caniemail.com"
               target="_blank"
@@ -459,7 +503,9 @@ export function HtmlCheckTab({ projectSlug, messageId }: HtmlCheckTabProps) {
             ({report.dataset.license})
           </span>
           {report.dataset.last_update_date ? (
-            <span className="tabular-nums">Snapshot {report.dataset.last_update_date}</span>
+            <span className="tabular-nums">
+              {t("message.htmlCheck.datasetSnapshot", { date: report.dataset.last_update_date })}
+            </span>
           ) : null}
         </footer>
       </div>

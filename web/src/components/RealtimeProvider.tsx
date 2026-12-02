@@ -11,6 +11,7 @@ import {
 } from "react";
 import type { MessageSummary } from "@/lib/api";
 import { getSenderLabel } from "@/lib/format";
+import { t, tp } from "@/lib/i18n";
 import { queryKeys } from "@/lib/queryKeys";
 import { connectSSE, type SSEConnectionStatus } from "@/lib/sse";
 import { applySSEEvent, isFilteredMessageListKey } from "@/lib/sseReducer";
@@ -118,8 +119,8 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   const queueAnnouncement = useCallback((message: MessageSummary) => {
     const formatSingle = (m: MessageSummary) => {
       const sender = getSenderLabel(m.from);
-      const subject = m.subject.trim() || "(no subject)";
-      return `New message from ${sender}: ${subject}`;
+      const subject = m.subject.trim() || t("common.noSubject");
+      return t("realtime.newMessage", { sender, subject });
     };
 
     const flush = () => {
@@ -134,7 +135,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       if (batch.length === 1 && first) {
         setAnnouncement(formatSingle(first));
       } else {
-        setAnnouncement(`${batch.length} new messages arrived`);
+        setAnnouncement(tp("realtime.newMessagesBatch", batch.length));
       }
     };
 

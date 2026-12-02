@@ -15,6 +15,7 @@ import {
   unwrap,
 } from "@/lib/api";
 import { copyToClipboard } from "@/lib/clipboard";
+import { useI18n } from "@/lib/i18n";
 import { metaQueryOptions, projectSMTPCredentialsQueryOptions } from "@/lib/queries";
 
 export interface EmptyInboxGuideProps {
@@ -24,6 +25,7 @@ export interface EmptyInboxGuideProps {
 }
 
 export function EmptyInboxGuide({ project, effectiveRole, onSentTest }: EmptyInboxGuideProps) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const { data: meta } = useQuery(metaQueryOptions());
   const role = effectiveRole ?? project.role;
@@ -57,7 +59,7 @@ export function EmptyInboxGuide({ project, effectiveRole, onSentTest }: EmptyInb
         }),
       ),
     onSuccess: async (created) => {
-      toast.success("Test email sent");
+      toast.success(t("inbox.toast.testEmailSent"));
       await onSentTest();
       void navigate({
         to: "/p/$project/m/$messageId",
@@ -71,8 +73,8 @@ export function EmptyInboxGuide({ project, effectiveRole, onSentTest }: EmptyInb
       <div className="flex h-full items-center justify-center">
         <EmptyState
           icon={Inbox}
-          title="No messages yet"
-          description={`Emails sent to ${project.name} appear here as they arrive.`}
+          title={t("inbox.empty.noMessagesTitle")}
+          description={t("inbox.empty.noMessagesViewerDescription", { project: project.name })}
         />
       </div>
     );
@@ -113,9 +115,9 @@ export function EmptyInboxGuide({ project, effectiveRole, onSentTest }: EmptyInb
       }, 30_000);
     } catch (err) {
       if (err instanceof ApiError && err.status === 403) {
-        toast.error("Only project owners can reveal SMTP passwords for this project");
+        toast.error(t("inbox.guide.revealOwnersOnly"));
       } else {
-        handleApiError(err, "Failed to reveal SMTP password");
+        handleApiError(err, t("inbox.guide.revealFailed"));
       }
     } finally {
       setRevealing(false);
@@ -128,13 +130,15 @@ export function EmptyInboxGuide({ project, effectiveRole, onSentTest }: EmptyInb
       ("recipient_routing_enabled" in project.settings &&
         project.settings.recipient_routing_enabled));
 
+  const passwordFieldLabel = t("inbox.guide.fieldPassword");
+
   return (
     <div className="h-full overflow-y-auto bg-background px-6 pb-8">
       <div className="mx-auto flex max-w-2xl flex-col gap-5">
         <EmptyState
           icon={Inbox}
-          title="No messages yet"
-          description="Point your app's SMTP client at Mailcubby, or send a sample message now."
+          title={t("inbox.empty.noMessagesTitle")}
+          description={t("inbox.empty.noMessagesDescription")}
           className="pt-10 pb-2"
           action={
             <Button
@@ -144,7 +148,11 @@ export function EmptyInboxGuide({ project, effectiveRole, onSentTest }: EmptyInb
               onClick={() => sendTestMutation.mutate()}
             >
               <Send className="size-3.5" aria-hidden="true" />
-              <span>{sendTestMutation.isPending ? "Sending..." : "Send test email"}</span>
+              <span>
+                {sendTestMutation.isPending
+                  ? t("inbox.empty.sendingTestEmail")
+                  : t("inbox.empty.sendTestEmail")}
+              </span>
             </Button>
           }
         />
@@ -152,9 +160,9 @@ export function EmptyInboxGuide({ project, effectiveRole, onSentTest }: EmptyInb
         <section className="rounded-lg border border-border bg-surface">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
             <h3 className="text-[13px] font-semibold text-foreground">
-              SMTP connection{" "}
+              {t("inbox.guide.smtpConnection")}{" "}
               <span className="font-normal text-muted-foreground">
-                · {isServer ? "Server mode" : "Local mode"}
+                · {isServer ? t("inbox.guide.serverMode") : t("inbox.guide.localMode")}
               </span>
             </h3>
             {isServer ? (
@@ -164,23 +172,33 @@ export function EmptyInboxGuide({ project, effectiveRole, onSentTest }: EmptyInb
                 className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
               >
                 <KeyRound className="size-3" aria-hidden="true" />
-                <span>{activeCred ? "Manage credentials" : "Create SMTP credential"}</span>
+                <span>
+                  {activeCred
+                    ? t("inbox.guide.manageCredentials")
+                    : t("inbox.guide.createSmtpCredential")}
+                </span>
               </Link>
             ) : null}
           </div>
           <dl className="grid grid-cols-1 divide-y divide-border text-xs sm:grid-cols-2 sm:divide-y-0">
             {[
-              { label: "Host", value: host, copyValue: host },
-              { label: "Port", value: String(port), copyValue: String(port) },
-              { label: "TLS", value: tlsMode, copyValue: tlsMode },
+              { id: "host", label: t("inbox.guide.fieldHost"), value: host, copyValue: host },
               {
-                label: "Username",
+                id: "port",
+                label: t("inbox.guide.fieldPort"),
+                value: String(port),
+                copyValue: String(port),
+              },
+              { id: "tls", label: t("inbox.guide.fieldTls"), value: tlsMode, copyValue: tlsMode },
+              {
+                id: "username",
+                label: t("inbox.guide.fieldUsername"),
                 value: username,
                 copyValue: activeCred ? username : !isServer ? username : undefined,
               },
             ].map((row) => (
               <div
-                key={row.label}
+                key={row.id}
                 className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5 sm:odd:border-r"
               >
                 <dt className="text-muted-foreground">{row.label}</dt>
@@ -190,7 +208,7 @@ export function EmptyInboxGuide({ project, effectiveRole, onSentTest }: EmptyInb
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Copy ${row.label}`}
+                      aria-label={t("inbox.guide.copyField", { field: row.label })}
                       onClick={() => {
                         if (row.copyValue) {
                           void copyToClipboard(row.copyValue, row.label);
@@ -205,17 +223,21 @@ export function EmptyInboxGuide({ project, effectiveRole, onSentTest }: EmptyInb
               </div>
             ))}
             <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5 sm:col-span-2 sm:border-b-0">
-              <dt className="text-muted-foreground">Password</dt>
+              <dt className="text-muted-foreground">{passwordFieldLabel}</dt>
               <dd className="flex min-w-0 items-center gap-1.5 font-mono text-foreground">
                 <span className="truncate">
-                  {isServer ? (revealedPassword ?? "********") : "any (e.g. dev)"}
+                  {isServer ? (revealedPassword ?? "********") : t("inbox.guide.localPasswordHint")}
                 </span>
                 {isServer && activeCred ? (
                   <>
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={revealedPassword ? "Hide password" : "Reveal password"}
+                      aria-label={
+                        revealedPassword
+                          ? t("inbox.guide.hidePassword")
+                          : t("inbox.guide.revealPassword")
+                      }
                       disabled={revealing}
                       onClick={() => void handleToggleReveal()}
                       className="size-6 shrink-0"
@@ -230,8 +252,13 @@ export function EmptyInboxGuide({ project, effectiveRole, onSentTest }: EmptyInb
                       <Button
                         variant="ghost"
                         size="icon"
-                        aria-label="Copy Password"
-                        onClick={() => void copyToClipboard(revealedPassword, "SMTP password")}
+                        aria-label={t("inbox.guide.copyField", { field: passwordFieldLabel })}
+                        onClick={() =>
+                          void copyToClipboard(
+                            revealedPassword,
+                            t("inbox.guide.copySmtpPasswordLabel"),
+                          )
+                        }
                         className="size-6 shrink-0"
                       >
                         <Copy className="size-3" aria-hidden="true" />
@@ -242,8 +269,8 @@ export function EmptyInboxGuide({ project, effectiveRole, onSentTest }: EmptyInb
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label="Copy Password"
-                    onClick={() => void copyToClipboard("dev", "Password")}
+                    aria-label={t("inbox.guide.copyField", { field: passwordFieldLabel })}
+                    onClick={() => void copyToClipboard("dev", passwordFieldLabel)}
                     className="size-6 shrink-0"
                   >
                     <Copy className="size-3" aria-hidden="true" />
@@ -256,9 +283,11 @@ export function EmptyInboxGuide({ project, effectiveRole, onSentTest }: EmptyInb
 
         {showRecipientRouting && meta?.inbox_domain ? (
           <section className="rounded-lg border border-border bg-surface p-4 text-xs">
-            <h3 className="font-semibold text-foreground">Recipient routing addresses</h3>
+            <h3 className="font-semibold text-foreground">
+              {t("inbox.guide.recipientRoutingTitle")}
+            </h3>
             <p className="mt-1 text-muted-foreground">
-              Send without SMTP AUTH to either address format to route directly into{" "}
+              {t("inbox.guide.recipientRoutingPrefix")}{" "}
               <code className="font-mono text-foreground">{project.slug}</code>:
             </p>
             <div className="mt-2.5 flex flex-wrap gap-2 font-mono">
@@ -270,7 +299,9 @@ export function EmptyInboxGuide({ project, effectiveRole, onSentTest }: EmptyInb
                 <button
                   key={addr}
                   type="button"
-                  onClick={() => void copyToClipboard(addr, "routing address")}
+                  onClick={() =>
+                    void copyToClipboard(addr, t("inbox.guide.copyRoutingAddressLabel"))
+                  }
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-background px-2 py-1 text-foreground hover:bg-muted"
                 >
                   <span>{addr}</span>

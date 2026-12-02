@@ -4,12 +4,14 @@ import { Button } from "@/components/ui/button";
 import type { MessageDetail } from "@/lib/api";
 import { copyToClipboard } from "@/lib/clipboard";
 import { formatBytes, formatCount, formatExactTimestamp } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 
 export interface TechTabProps {
   message: MessageDetail;
 }
 
 export function TechTab({ message }: TechTabProps) {
+  const { t } = useI18n();
   const receivedExact = formatExactTimestamp(message.received_at);
   const dateHeaderExact = message.date_header ? formatExactTimestamp(message.date_header) : null;
   const envelope = message.envelope;
@@ -21,7 +23,7 @@ export function TechTab({ message }: TechTabProps) {
         <section className="rounded-lg border border-border bg-surface">
           <div className="border-b border-border px-4 py-2.5">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              SMTP Envelope &amp; Transport
+              {t("message.tech.envelopeHeading")}
             </h3>
           </div>
           {envelope ? (
@@ -38,12 +40,12 @@ export function TechTab({ message }: TechTabProps) {
                   {envelope.rcpt_to.length > 0 ? (
                     envelope.rcpt_to.map((rcpt) => <span key={rcpt}>{rcpt}</span>)
                   ) : (
-                    <span className="text-muted-foreground">(none)</span>
+                    <span className="text-muted-foreground">{t("message.tech.none")}</span>
                   )}
                 </dd>
               </div>
               <div className="grid grid-cols-1 gap-1 px-4 py-2.5 sm:grid-cols-3">
-                <dt className="text-muted-foreground">Remote IP</dt>
+                <dt className="text-muted-foreground">{t("message.tech.remoteIp")}</dt>
                 <dd className="font-mono text-foreground sm:col-span-2">
                   {envelope.remote_ip ?? "—"}
                 </dd>
@@ -58,24 +60,24 @@ export function TechTab({ message }: TechTabProps) {
                   {envelope.tls ? (
                     <span className="inline-flex items-center gap-1 font-medium text-foreground">
                       <ShieldCheck className="size-3.5 text-accent" aria-hidden="true" />
-                      Yes
+                      {t("message.tech.yes")}
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 text-muted-foreground">
                       <ShieldOff className="size-3.5" aria-hidden="true" />
-                      No (plaintext)
+                      {t("message.tech.noPlaintext")}
                     </span>
                   )}
                 </dd>
               </div>
               <div className="grid grid-cols-1 gap-1 px-4 py-2.5 sm:grid-cols-3">
-                <dt className="text-muted-foreground">AUTH User</dt>
+                <dt className="text-muted-foreground">{t("message.tech.authUser")}</dt>
                 <dd className="font-mono text-foreground sm:col-span-2">
                   {envelope.auth_user ?? "—"}
                 </dd>
               </div>
               <div className="grid grid-cols-1 gap-1 px-4 py-2.5 sm:grid-cols-3">
-                <dt className="text-muted-foreground">Credential</dt>
+                <dt className="text-muted-foreground">{t("message.tech.credential")}</dt>
                 <dd className="text-foreground sm:col-span-2">
                   {message.credential_label ? (
                     <Badge variant="outline">{message.credential_label}</Badge>
@@ -87,7 +89,7 @@ export function TechTab({ message }: TechTabProps) {
             </dl>
           ) : (
             <p className="px-4 py-3 text-xs text-muted-foreground">
-              Envelope metadata is not available for this role.
+              {t("message.tech.envelopeUnavailable")}
             </p>
           )}
         </section>
@@ -95,19 +97,21 @@ export function TechTab({ message }: TechTabProps) {
         <section className="rounded-lg border border-border bg-surface">
           <div className="border-b border-border px-4 py-2.5">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Message Metadata
+              {t("message.tech.metadataHeading")}
             </h3>
           </div>
           <dl className="divide-y divide-border text-xs">
             <div className="grid grid-cols-1 gap-1 px-4 py-2.5 sm:grid-cols-3">
-              <dt className="text-muted-foreground">Mailcubby ID</dt>
+              <dt className="text-muted-foreground">{t("message.tech.mailcubbyId")}</dt>
               <dd className="flex items-center justify-between gap-2 font-mono text-foreground sm:col-span-2">
                 <span className="break-all">{message.id}</span>
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label="Copy Mailcubby ID"
-                  onClick={() => void copyToClipboard(message.id, "message ID")}
+                  aria-label={t("message.tech.copyMailcubbyIdAria")}
+                  onClick={() =>
+                    void copyToClipboard(message.id, t("message.tech.copyMessageIdLabel"))
+                  }
                   className="size-6 shrink-0"
                 >
                   <Copy className="size-3" aria-hidden="true" />
@@ -122,7 +126,7 @@ export function TechTab({ message }: TechTabProps) {
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label="Copy Message-ID header"
+                    aria-label={t("message.tech.copyMessageIdHeaderAria")}
                     onClick={() =>
                       void copyToClipboard(message.message_id_header ?? "", "Message-ID")
                     }
@@ -134,14 +138,14 @@ export function TechTab({ message }: TechTabProps) {
               </dd>
             </div>
             <div className="grid grid-cols-1 gap-1 px-4 py-2.5 sm:grid-cols-3">
-              <dt className="text-muted-foreground">Received at</dt>
+              <dt className="text-muted-foreground">{t("message.tech.receivedAt")}</dt>
               <dd className="text-foreground tabular-nums sm:col-span-2">
                 <div>{receivedExact.local}</div>
                 <div className="text-muted-foreground">{receivedExact.utc}</div>
               </dd>
             </div>
             <div className="grid grid-cols-1 gap-1 px-4 py-2.5 sm:grid-cols-3">
-              <dt className="text-muted-foreground">Date header</dt>
+              <dt className="text-muted-foreground">{t("message.tech.dateHeader")}</dt>
               <dd className="text-foreground tabular-nums sm:col-span-2">
                 {dateHeaderExact ? (
                   <>
@@ -149,27 +153,42 @@ export function TechTab({ message }: TechTabProps) {
                     <div className="text-muted-foreground">{dateHeaderExact.utc}</div>
                   </>
                 ) : (
-                  <span className="text-muted-foreground">(missing or invalid)</span>
+                  <span className="text-muted-foreground">
+                    {t("message.tech.missingOrInvalid")}
+                  </span>
                 )}
               </dd>
             </div>
             <div className="grid grid-cols-1 gap-1 px-4 py-2.5 sm:grid-cols-3">
-              <dt className="text-muted-foreground">Raw size</dt>
+              <dt className="text-muted-foreground">{t("message.tech.rawSize")}</dt>
               <dd className="text-foreground tabular-nums sm:col-span-2">
-                {formatBytes(message.size_bytes)} ({formatCount(message.size_bytes)} bytes)
+                {t("message.tech.rawSizeValue", {
+                  formatted: formatBytes(message.size_bytes),
+                  bytes: formatCount(message.size_bytes),
+                })}
               </dd>
             </div>
             <div className="grid grid-cols-1 gap-1 px-4 py-2.5 sm:grid-cols-3">
-              <dt className="text-muted-foreground">Parts</dt>
+              <dt className="text-muted-foreground">{t("message.tech.parts")}</dt>
               <dd className="flex flex-wrap gap-1.5 sm:col-span-2">
                 <Badge variant={message.has_html ? "neutral" : "outline"}>
-                  HTML: {message.has_html ? "Yes" : "No"}
+                  {t("message.tech.partHtml", {
+                    value: message.has_html ? t("message.tech.yes") : t("message.tech.no"),
+                  })}
                 </Badge>
                 <Badge variant={message.has_text ? "neutral" : "outline"}>
-                  Text: {message.has_text ? (message.text_generated ? "Generated" : "Yes") : "No"}
+                  {t("message.tech.partText", {
+                    value: message.has_text
+                      ? message.text_generated
+                        ? t("message.tech.generated")
+                        : t("message.tech.yes")
+                      : t("message.tech.no"),
+                  })}
                 </Badge>
                 <Badge variant="outline">
-                  Attachments: {formatCount(message.attachment_count)}
+                  {t("message.tech.partAttachments", {
+                    count: formatCount(message.attachment_count),
+                  })}
                 </Badge>
               </dd>
             </div>
@@ -179,12 +198,12 @@ export function TechTab({ message }: TechTabProps) {
         <section className="rounded-lg border border-border bg-surface">
           <div className="border-b border-border px-4 py-2.5">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              MIME Parse Warnings ({warnings.length})
+              {t("message.tech.parseWarningsHeading", { count: warnings.length })}
             </h3>
           </div>
           {warnings.length === 0 ? (
             <p className="px-4 py-3 text-xs text-muted-foreground">
-              No parse warnings recorded for this message.
+              {t("message.tech.noParseWarnings")}
             </p>
           ) : (
             <ul className="divide-y divide-border text-xs">

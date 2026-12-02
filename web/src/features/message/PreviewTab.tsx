@@ -3,6 +3,7 @@ import { Image, ImageOff, Monitor, Moon, RotateCw, Smartphone, Sun, Tablet } fro
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { MessageDetail } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 import { useSingleKeyShortcutsPreference } from "@/lib/preferences";
 import { metaQueryOptions } from "@/lib/queries";
 import { type KeyShortcutBinding, useKeyShortcuts } from "@/lib/shortcuts";
@@ -26,21 +27,14 @@ const DEVICE_DIMENSIONS: Record<
   mobile: { width: 375, height: 667 },
 };
 
-const ZOOM_OPTIONS: ReadonlyArray<{ value: ZoomOption; label: string }> = [
-  { value: "fit", label: "Fit" },
-  { value: 50, label: "50%" },
-  { value: 75, label: "75%" },
-  { value: 100, label: "100%" },
-  { value: 125, label: "125%" },
-  { value: 150, label: "150%" },
-  { value: 200, label: "200%" },
-];
+const ZOOM_VALUES: ReadonlyArray<ZoomOption> = ["fit", 50, 75, 100, 125, 150, 200];
 
 export interface PreviewTabProps {
   message: MessageDetail;
 }
 
 export function PreviewTab({ message }: PreviewTabProps) {
+  const { t, tp } = useI18n();
   const { data: meta } = useQuery(metaQueryOptions());
   const [singleKeyEnabled] = useSingleKeyShortcutsPreference();
   const [device, setDevice] = usePersistentState<DeviceKind>(
@@ -90,7 +84,7 @@ export function PreviewTab({ message }: PreviewTabProps) {
   if (!message.render_url) {
     return (
       <div className="flex h-full items-center justify-center p-6 text-sm text-muted-foreground">
-        This message does not have an HTML part.
+        {t("message.noHtmlPart")}
       </div>
     );
   }
@@ -98,11 +92,12 @@ export function PreviewTab({ message }: PreviewTabProps) {
   const iframeSrc =
     allowRemoteToggle && loadRemoteImages ? `${message.render_url}?images=1` : message.render_url;
 
-  const subject = message.subject.trim() || "(no subject)";
+  const subject = message.subject.trim() || t("common.noSubject");
   const baseDims = device === "desktop" ? null : DEVICE_DIMENSIONS[device];
   const frameWidth = baseDims ? (rotated ? baseDims.height : baseDims.width) : null;
   const frameHeight = baseDims ? (rotated ? baseDims.width : baseDims.height) : null;
   const scale = zoom === "fit" ? 1 : zoom / 100;
+  const iframeTitle = t("message.preview.iframeTitle", { subject });
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
@@ -110,15 +105,15 @@ export function PreviewTab({ message }: PreviewTabProps) {
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3 text-xs">
         <div className="flex flex-wrap items-center gap-1.5">
           <fieldset
-            aria-label="Preview device size"
+            aria-label={t("message.preview.deviceSizeAria")}
             className="inline-flex items-center gap-0.5 rounded-md bg-muted p-0.5"
           >
-            <legend className="sr-only">Preview device size</legend>
+            <legend className="sr-only">{t("message.preview.deviceSizeAria")}</legend>
             {(
               [
-                { value: "desktop", label: "Desktop", Icon: Monitor },
-                { value: "tablet", label: "Tablet", Icon: Tablet },
-                { value: "mobile", label: "Mobile", Icon: Smartphone },
+                { value: "desktop", label: t("message.preview.deviceDesktop"), Icon: Monitor },
+                { value: "tablet", label: t("message.preview.deviceTablet"), Icon: Tablet },
+                { value: "mobile", label: t("message.preview.deviceMobile"), Icon: Smartphone },
               ] as const
             ).map(({ value, label, Icon }) => (
               <button
@@ -150,9 +145,9 @@ export function PreviewTab({ message }: PreviewTabProps) {
             <Button
               variant={rotated ? "secondary" : "ghost"}
               size="xs"
-              aria-label="Rotate device"
+              aria-label={t("message.preview.rotateDeviceAria")}
               aria-pressed={rotated}
-              title="Rotate viewport"
+              title={t("message.preview.rotateViewportTitle")}
               onClick={() => setRotated((prev) => !prev)}
             >
               <RotateCw className="size-3" aria-hidden="true" />
@@ -163,9 +158,9 @@ export function PreviewTab({ message }: PreviewTabProps) {
           ) : null}
 
           <label className="inline-flex items-center gap-1 text-muted-foreground">
-            <span className="sr-only">Zoom level</span>
+            <span className="sr-only">{t("message.preview.zoomLevelLabel")}</span>
             <select
-              aria-label="Preview zoom"
+              aria-label={t("message.preview.zoomAria")}
               value={String(zoom)}
               onChange={(e) => {
                 const raw = e.target.value;
@@ -173,9 +168,9 @@ export function PreviewTab({ message }: PreviewTabProps) {
               }}
               className="h-7 cursor-pointer rounded-md border border-input bg-surface px-2 text-xs text-foreground"
             >
-              {ZOOM_OPTIONS.map((opt) => (
-                <option key={String(opt.value)} value={String(opt.value)}>
-                  {opt.label}
+              {ZOOM_VALUES.map((opt) => (
+                <option key={String(opt)} value={String(opt)}>
+                  {opt === "fit" ? t("message.preview.zoomFit") : `${opt}%`}
                 </option>
               ))}
             </select>
@@ -186,14 +181,14 @@ export function PreviewTab({ message }: PreviewTabProps) {
             size="xs"
             aria-pressed={emailDarkMode}
             onClick={() => setEmailDarkMode((prev) => !prev)}
-            title="Toggle email dark color-scheme"
+            title={t("message.preview.emailDarkTitle")}
           >
             {emailDarkMode ? (
               <Moon className="size-3" aria-hidden="true" />
             ) : (
               <Sun className="size-3" aria-hidden="true" />
             )}
-            <span>Email dark</span>
+            <span>{t("message.preview.emailDark")}</span>
           </Button>
         </div>
 
@@ -206,8 +201,8 @@ export function PreviewTab({ message }: PreviewTabProps) {
                 <ImageOff className="size-3.5" aria-hidden="true" />
               )}
               {loadRemoteImages
-                ? `Showing ${message.remote_resource_count} remote ${message.remote_resource_count === 1 ? "image" : "images"}`
-                : `${message.remote_resource_count} remote ${message.remote_resource_count === 1 ? "image" : "images"} blocked`}
+                ? tp("message.preview.remoteImagesShowing", message.remote_resource_count)
+                : tp("message.preview.remoteImagesBlocked", message.remote_resource_count)}
             </span>
             {allowRemoteToggle ? (
               <Button
@@ -215,7 +210,9 @@ export function PreviewTab({ message }: PreviewTabProps) {
                 size="xs"
                 onClick={() => setLoadRemoteImages((prev) => !prev)}
               >
-                {loadRemoteImages ? "Block remote images" : "Load remote images"}
+                {loadRemoteImages
+                  ? t("message.preview.blockRemoteImages")
+                  : t("message.preview.loadRemoteImages")}
               </Button>
             ) : null}
           </div>
@@ -238,7 +235,7 @@ export function PreviewTab({ message }: PreviewTabProps) {
             }
           >
             <iframe
-              title={`Email preview: ${subject}`}
+              title={iframeTitle}
               src={iframeSrc}
               sandbox="allow-popups allow-popups-to-escape-sandbox"
               referrerPolicy="no-referrer"
@@ -265,7 +262,7 @@ export function PreviewTab({ message }: PreviewTabProps) {
               }}
             >
               <iframe
-                title={`Email preview: ${subject}`}
+                title={iframeTitle}
                 src={iframeSrc}
                 sandbox="allow-popups allow-popups-to-escape-sandbox"
                 referrerPolicy="no-referrer"

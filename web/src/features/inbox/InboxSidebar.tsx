@@ -35,11 +35,43 @@ import {
 } from "@/lib/api";
 import { copyToClipboard } from "@/lib/clipboard";
 import { formatCount, PROJECT_COLOR_DOT_CLASS, PROJECT_COLORS } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { authMeQueryOptions, metaQueryOptions, projectsQueryOptions } from "@/lib/queries";
 import { queryKeys } from "@/lib/queryKeys";
 import { cn } from "@/lib/utils";
 import { getSingleProjectSlug } from "@/lib/viewerPreview";
 import type { InboxFilter } from "@/routes/p.$project";
+
+type TranslateFn = ReturnType<typeof useI18n>["t"];
+
+function getProjectColorLabel(color: ProjectColor, t: TranslateFn): string {
+  switch (color) {
+    case "slate":
+      return t("inbox.color.slate");
+    case "red":
+      return t("inbox.color.red");
+    case "orange":
+      return t("inbox.color.orange");
+    case "amber":
+      return t("inbox.color.amber");
+    case "lime":
+      return t("inbox.color.lime");
+    case "green":
+      return t("inbox.color.green");
+    case "teal":
+      return t("inbox.color.teal");
+    case "cyan":
+      return t("inbox.color.cyan");
+    case "blue":
+      return t("inbox.color.blue");
+    case "violet":
+      return t("inbox.color.violet");
+    case "fuchsia":
+      return t("inbox.color.fuchsia");
+    case "pink":
+      return t("inbox.color.pink");
+  }
+}
 
 export interface InboxSidebarProps {
   project: ProjectDetail;
@@ -72,6 +104,7 @@ export function InboxSidebar({
   onCollapse,
   onCloseDrawer,
 }: InboxSidebarProps) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { status: realtimeStatus } = useRealtime();
@@ -105,11 +138,11 @@ export function InboxSidebar({
       setCreateTagOpen(false);
       setNewTagName("");
       setNewTagError(null);
-      toast.success(`Tag "${created.name}" created`);
+      toast.success(t("inbox.sidebar.tagCreated", { name: created.name }));
       await queryClient.invalidateQueries({ queryKey: queryKeys.tags(project.slug) });
     },
     onError: (err) => {
-      handleApiError(err, "Failed to create tag");
+      handleApiError(err, t("inbox.sidebar.tagCreateFailed"));
     },
   });
 
@@ -125,14 +158,14 @@ export function InboxSidebar({
       if (activeTag && activeTag.toLowerCase() === tag.name.toLowerCase()) {
         onSelectTag(undefined);
       }
-      toast.success(`Deleted tag "${tag.name}"`);
+      toast.success(t("inbox.sidebar.tagDeleted", { name: tag.name }));
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.tags(project.slug) }),
         queryClient.invalidateQueries({ queryKey: queryKeys.messages(project.slug) }),
       ]);
     },
     onError: (err) => {
-      handleApiError(err, "Failed to delete tag");
+      handleApiError(err, t("inbox.sidebar.tagDeleteFailed"));
     },
   });
 
@@ -140,7 +173,7 @@ export function InboxSidebar({
     e.preventDefault();
     const trimmed = newTagName.trim();
     if (!isValidTagName(trimmed)) {
-      setNewTagError("Tag name must be 1–40 characters (letters, numbers, _, ., -).");
+      setNewTagError(t("inbox.sidebar.tagNameInvalid"));
       return;
     }
     setNewTagError(null);
@@ -201,7 +234,7 @@ export function InboxSidebar({
 
   return (
     <aside
-      aria-label="Project sidebar"
+      aria-label={t("inbox.sidebar.ariaLabel")}
       data-chrome
       className="flex h-full flex-col justify-between bg-sidebar text-[13px] text-sidebar-foreground"
     >
@@ -228,8 +261,8 @@ export function InboxSidebar({
               <Button
                 variant="chrome"
                 size="icon"
-                aria-label="Collapse sidebar"
-                title="Collapse sidebar"
+                aria-label={t("inbox.sidebar.collapse")}
+                title={t("inbox.sidebar.collapse")}
                 onClick={onCollapse}
                 className="size-9"
               >
@@ -245,7 +278,7 @@ export function InboxSidebar({
             >
               <div className="relative mb-1.5">
                 <label htmlFor={switcherSearchId} className="sr-only">
-                  Switch project
+                  {t("inbox.sidebar.switchProject")}
                 </label>
                 <Search
                   className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground"
@@ -254,14 +287,18 @@ export function InboxSidebar({
                 <Input
                   id={switcherSearchId}
                   autoFocus
-                  placeholder="Switch project..."
+                  placeholder={t("inbox.sidebar.switchProjectPlaceholder")}
                   value={switcherFilter}
                   onChange={(e) => setSwitcherFilter(e.target.value)}
                   className="h-7 pl-7 text-xs"
                 />
               </div>
 
-              <div role="listbox" aria-label="Projects" className="max-h-56 overflow-y-auto">
+              <div
+                role="listbox"
+                aria-label={t("inbox.sidebar.projectsAria")}
+                className="max-h-56 overflow-y-auto"
+              >
                 {filteredProjects.map((item) => {
                   const active = item.slug === project.slug;
                   const itemDot =
@@ -309,7 +346,9 @@ export function InboxSidebar({
                   );
                 })}
                 {filteredProjects.length === 0 ? (
-                  <p className="px-2 py-2 text-xs text-muted-foreground">No matching projects</p>
+                  <p className="px-2 py-2 text-xs text-muted-foreground">
+                    {t("inbox.sidebar.noMatchingProjects")}
+                  </p>
                 ) : null}
               </div>
 
@@ -324,7 +363,7 @@ export function InboxSidebar({
                     className="flex items-center gap-1.5 rounded-sm px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
                   >
                     <ArrowLeft className="size-3" aria-hidden="true" />
-                    <span>All projects</span>
+                    <span>{t("inbox.sidebar.allProjects")}</span>
                   </Link>
                 </div>
               ) : null}
@@ -332,7 +371,10 @@ export function InboxSidebar({
           ) : null}
         </div>
 
-        <nav aria-label="Mailbox filters" className="mt-4 flex flex-col gap-0.5">
+        <nav
+          aria-label={t("inbox.sidebar.mailboxFiltersAria")}
+          className="mt-4 flex flex-col gap-0.5"
+        >
           <button
             type="button"
             aria-current={
@@ -353,7 +395,7 @@ export function InboxSidebar({
           >
             <span className="flex items-center gap-2.5">
               <Inbox className="size-4" aria-hidden="true" />
-              <span>Inbox</span>
+              <span>{t("inbox.filter.inbox")}</span>
             </span>
             <span className="text-xs tabular-nums">{formatCount(project.message_count)}</span>
           </button>
@@ -378,7 +420,7 @@ export function InboxSidebar({
           >
             <span className="flex items-center gap-2.5">
               <MailOpen className="size-4" aria-hidden="true" />
-              <span>Unread</span>
+              <span>{t("inbox.filter.unread")}</span>
             </span>
             {project.unread_count > 0 ? (
               <span className="inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-sidebar-accent px-1.5 text-[11px] font-semibold tabular-nums text-sidebar-accent-foreground">
@@ -390,15 +432,15 @@ export function InboxSidebar({
           </button>
         </nav>
 
-        <section aria-label="Tags" className="mt-5">
+        <section aria-label={t("inbox.sidebar.tags")} className="mt-5">
           <div className="mb-1 flex items-center justify-between px-2.5">
-            <h2 className="text-xs font-medium text-sidebar-muted">Tags</h2>
+            <h2 className="text-xs font-medium text-sidebar-muted">{t("inbox.sidebar.tags")}</h2>
             {canManageTags ? (
               <Button
                 variant="chrome"
                 size="icon"
-                aria-label="New tag"
-                title="Create tag"
+                aria-label={t("inbox.sidebar.newTag")}
+                title={t("inbox.sidebar.createTag")}
                 onClick={() => {
                   setNewTagName("");
                   setNewTagError(null);
@@ -412,7 +454,7 @@ export function InboxSidebar({
           </div>
 
           {tags.length === 0 ? (
-            <p className="px-2.5 py-1 text-xs text-sidebar-muted">No tags yet</p>
+            <p className="px-2.5 py-1 text-xs text-sidebar-muted">{t("inbox.sidebar.noTags")}</p>
           ) : (
             <ul className="flex flex-col gap-0.5">
               {tags.map((tag) => {
@@ -457,8 +499,8 @@ export function InboxSidebar({
                     {canManageTags ? (
                       <button
                         type="button"
-                        aria-label={`Delete tag ${tag.name}`}
-                        title={`Delete tag ${tag.name}`}
+                        aria-label={t("inbox.sidebar.deleteTagAria", { name: tag.name })}
+                        title={t("inbox.sidebar.deleteTagAria", { name: tag.name })}
                         onClick={() => setDeletingTag(tag)}
                         className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-sm text-sidebar-muted opacity-0 transition-opacity hover:bg-sidebar-hover hover:text-sidebar-foreground focus-visible:opacity-100 group-hover:opacity-100"
                       >
@@ -473,13 +515,17 @@ export function InboxSidebar({
         </section>
 
         {showServerCredentials ? (
-          <section aria-label="Credentials" className="mt-5">
+          <section aria-label={t("inbox.sidebar.credentials")} className="mt-5">
             <div className="mb-1 flex items-center justify-between px-2.5">
-              <h2 className="text-xs font-medium text-sidebar-muted">Credentials</h2>
+              <h2 className="text-xs font-medium text-sidebar-muted">
+                {t("inbox.sidebar.credentials")}
+              </h2>
             </div>
 
             {credentials.length === 0 ? (
-              <p className="px-2.5 py-1 text-xs text-sidebar-muted">No credentials yet</p>
+              <p className="px-2.5 py-1 text-xs text-sidebar-muted">
+                {t("inbox.sidebar.noCredentials")}
+              </p>
             ) : (
               <ul className="flex flex-col gap-0.5">
                 {credentials.map((cred) => {
@@ -509,7 +555,9 @@ export function InboxSidebar({
                           <span className="truncate">{cred.label}</span>
                         </span>
                         {cred.disabled ? (
-                          <span className="shrink-0 text-[11px] text-sidebar-muted">Disabled</span>
+                          <span className="shrink-0 text-[11px] text-sidebar-muted">
+                            {t("inbox.sidebar.credentialDisabled")}
+                          </span>
                         ) : null}
                       </button>
                     </li>
@@ -538,7 +586,7 @@ export function InboxSidebar({
               className="flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] text-sidebar-foreground transition-colors duration-150 hover:bg-sidebar-hover"
             >
               <Settings className="size-4 text-sidebar-muted" aria-hidden="true" />
-              <span>Settings</span>
+              <span>{t("inbox.sidebar.settings")}</span>
             </Link>
           ) : null}
           {showBackToProjects ? (
@@ -548,7 +596,7 @@ export function InboxSidebar({
               className="flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] text-sidebar-foreground transition-colors duration-150 hover:bg-sidebar-hover"
             >
               <ArrowLeft className="size-4 text-sidebar-muted" aria-hidden="true" />
-              <span>Back to all projects</span>
+              <span>{t("inbox.sidebar.backToAllProjects")}</span>
             </Link>
           ) : null}
         </div>
@@ -557,16 +605,23 @@ export function InboxSidebar({
       <div className="border-t border-sidebar-border">
         {effectiveRole !== "viewer" && (meta?.mode === "local" || meta?.mode === "server") ? (
           <div className="p-3">
-            <p className="text-xs font-medium text-sidebar-muted">SMTP quick copy</p>
+            <p className="text-xs font-medium text-sidebar-muted">
+              {t("inbox.sidebar.smtpQuickCopy")}
+            </p>
             <dl className="mt-2 flex flex-col gap-1.5 text-xs">
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-sidebar-muted">Server</dt>
+                <dt className="text-sidebar-muted">{t("inbox.sidebar.smtpServer")}</dt>
                 <dd className="min-w-0">
                   <button
                     type="button"
-                    onClick={() => void copyToClipboard(`${smtpHost}:${smtpPort}`, "SMTP server")}
+                    onClick={() =>
+                      void copyToClipboard(
+                        `${smtpHost}:${smtpPort}`,
+                        t("inbox.sidebar.copySmtpServerLabel"),
+                      )
+                    }
                     className="inline-flex max-w-full cursor-pointer items-center gap-1 rounded-sm px-1 py-0.5 font-mono text-[11px] text-sidebar-foreground hover:bg-sidebar-hover"
-                    title="Copy host and port"
+                    title={t("inbox.sidebar.copyHostAndPort")}
                   >
                     <span className="truncate">
                       {smtpHost}:{smtpPort}
@@ -577,13 +632,18 @@ export function InboxSidebar({
               </div>
               {quickCopyUser ? (
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="text-sidebar-muted">User</dt>
+                  <dt className="text-sidebar-muted">{t("inbox.sidebar.smtpUser")}</dt>
                   <dd className="min-w-0">
                     <button
                       type="button"
-                      onClick={() => void copyToClipboard(quickCopyUser, "SMTP username")}
+                      onClick={() =>
+                        void copyToClipboard(
+                          quickCopyUser,
+                          t("inbox.sidebar.copySmtpUsernameLabel"),
+                        )
+                      }
                       className="inline-flex max-w-full cursor-pointer items-center gap-1 rounded-sm px-1 py-0.5 font-mono text-[11px] text-sidebar-foreground hover:bg-sidebar-hover"
-                      title="Copy SMTP username"
+                      title={t("inbox.sidebar.copySmtpUsername")}
                     >
                       <span className="truncate">{quickCopyUser}</span>
                       <Copy className="size-3 shrink-0 text-sidebar-muted" aria-hidden="true" />
@@ -599,10 +659,10 @@ export function InboxSidebar({
           className="flex items-center gap-2 border-t border-sidebar-border px-3 py-2 text-xs text-sidebar-muted"
           title={
             realtimeStatus === "connected"
-              ? "Live updates connected"
+              ? t("inbox.realtime.connectedTitle")
               : realtimeStatus === "reconnecting"
-                ? "Reconnecting to live updates"
-                : "Connecting to live updates"
+                ? t("inbox.realtime.reconnectingTitle")
+                : t("inbox.realtime.connectingTitle")
           }
         >
           <span
@@ -618,10 +678,10 @@ export function InboxSidebar({
           />
           <span className="truncate">
             {realtimeStatus === "connected"
-              ? "Live connected"
+              ? t("inbox.realtime.connected")
               : realtimeStatus === "reconnecting"
-                ? "Reconnecting..."
-                : "Connecting..."}
+                ? t("inbox.realtime.reconnecting")
+                : t("inbox.realtime.connecting")}
           </span>
         </div>
       </div>
@@ -629,20 +689,20 @@ export function InboxSidebar({
       <Dialog
         open={createTagOpen}
         onOpenChange={setCreateTagOpen}
-        title="New tag"
-        description={`Create a tag for ${project.name}.`}
+        title={t("inbox.sidebar.newTag")}
+        description={t("inbox.sidebar.newTagDescription", { project: project.name })}
       >
         <form onSubmit={handleCreateTagSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <label htmlFor={newTagInputId} className="text-xs font-medium text-foreground">
-              Tag name
+              {t("inbox.sidebar.tagNameLabel")}
             </label>
             <Input
               id={newTagInputId}
               autoFocus
               required
               maxLength={40}
-              placeholder="e.g. invoice, staging, urgent"
+              placeholder={t("inbox.sidebar.tagNamePlaceholder")}
               value={newTagName}
               onChange={(e) => {
                 setNewTagName(e.target.value);
@@ -655,13 +715,15 @@ export function InboxSidebar({
           </div>
 
           <fieldset className="flex flex-col gap-1.5 border-0 p-0">
-            <legend className="mb-2.5 text-xs font-medium text-foreground">Color</legend>
+            <legend className="mb-2.5 text-xs font-medium text-foreground">
+              {t("inbox.sidebar.tagColorLabel")}
+            </legend>
             <div className="flex flex-wrap gap-2">
               {PROJECT_COLORS.map((color) => (
                 <button
                   key={color}
                   type="button"
-                  aria-label={color}
+                  aria-label={getProjectColorLabel(color, t)}
                   aria-pressed={newTagColor === color}
                   onClick={() => setNewTagColor(color)}
                   className={cn(
@@ -687,7 +749,7 @@ export function InboxSidebar({
               size="sm"
               onClick={() => setCreateTagOpen(false)}
             >
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               type="submit"
@@ -695,7 +757,9 @@ export function InboxSidebar({
               size="sm"
               disabled={createTagMutation.isPending}
             >
-              {createTagMutation.isPending ? "Creating..." : "Create tag"}
+              {createTagMutation.isPending
+                ? t("inbox.sidebar.creatingTag")
+                : t("inbox.sidebar.createTag")}
             </Button>
           </div>
         </form>
@@ -708,9 +772,13 @@ export function InboxSidebar({
             setDeletingTag(null);
           }
         }}
-        title={deletingTag ? `Delete tag "${deletingTag.name}"?` : "Delete tag?"}
-        description="This removes the tag from all messages in this project. The messages themselves are kept."
-        confirmLabel="Delete tag"
+        title={
+          deletingTag
+            ? t("inbox.sidebar.deleteTagConfirmTitle", { name: deletingTag.name })
+            : t("inbox.sidebar.deleteTagConfirmTitleFallback")
+        }
+        description={t("inbox.sidebar.deleteTagConfirmDescription")}
+        confirmLabel={t("inbox.sidebar.deleteTagConfirmButton")}
         destructive
         pending={deleteTagMutation.isPending}
         onConfirm={() => {

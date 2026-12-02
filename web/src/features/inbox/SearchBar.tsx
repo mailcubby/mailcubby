@@ -16,9 +16,96 @@ import {
   removeChipFromQuery,
 } from "@/features/inbox/searchQuery";
 import type { SMTPCredential, TagSummary } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const SEARCH_DEBOUNCE_MS = 180;
+
+type TranslateFn = ReturnType<typeof useI18n>["t"];
+type TranslatePluralFn = ReturnType<typeof useI18n>["tp"];
+
+function localizeSuggestionDescription(
+  suggestion: AutocompleteSuggestion,
+  tags: ReadonlyArray<TagSummary>,
+  credentials: ReadonlyArray<SMTPCredential> | undefined,
+  t: TranslateFn,
+  tp: TranslatePluralFn,
+): string {
+  switch (suggestion.id) {
+    case "op:from:":
+      return t("inbox.search.op.from");
+    case "op:to:":
+      return t("inbox.search.op.to");
+    case "op:subject:":
+      return t("inbox.search.op.subject");
+    case "op:tag:":
+      return t("inbox.search.op.tag");
+    case "op:-tag:":
+      return t("inbox.search.op.excludeTag");
+    case "op:credential:":
+      return t("inbox.search.op.credential");
+    case "op:is:unread":
+    case "is:unread":
+    case "-is:unread":
+      return t("inbox.search.op.isUnread");
+    case "op:is:read":
+    case "is:read":
+    case "-is:read":
+      return t("inbox.search.op.isRead");
+    case "op:has:attachment":
+      return t("inbox.search.op.hasAttachment");
+    case "op:has:html":
+      return t("inbox.search.op.hasHtml");
+    case "op:has:text":
+      return t("inbox.search.op.hasText");
+    case "op:after:":
+      return t("inbox.search.op.after");
+    case "op:before:":
+      return t("inbox.search.op.before");
+    case "has:attachment":
+    case "-has:attachment":
+      return t("inbox.search.val.hasAttachment");
+    case "has:html":
+    case "-has:html":
+      return t("inbox.search.val.hasHtml");
+    case "has:text":
+    case "-has:text":
+      return t("inbox.search.val.hasText");
+    default:
+      break;
+  }
+
+  const normalizedId = suggestion.id.startsWith("-") ? suggestion.id.slice(1) : suggestion.id;
+  if (normalizedId.startsWith("from:")) {
+    return t("inbox.search.val.recentSender");
+  }
+  if (normalizedId.startsWith("to:")) {
+    return t("inbox.search.val.address");
+  }
+  if (normalizedId.startsWith("tag:")) {
+    const tagName = normalizedId.slice("tag:".length);
+    const matchedTag = tags.find((tag) => tag.name === tagName);
+    if (matchedTag) {
+      return tp("inbox.search.val.tagMessageCount", matchedTag.message_count);
+    }
+  }
+  if (normalizedId.startsWith("credential:")) {
+    const credId = Number(normalizedId.slice("credential:".length));
+    const matchedCred = credentials?.find((cred) => cred.id === credId);
+    if (matchedCred) {
+      return matchedCred.disabled ? t("inbox.search.val.disabledCredential") : matchedCred.username;
+    }
+  }
+  if (normalizedId.startsWith("before:") || normalizedId.startsWith("after:")) {
+    if (suggestion.description === "Today (UTC)") {
+      return t("inbox.search.val.todayUtc");
+    }
+    if (suggestion.description === "7 days ago (UTC)") {
+      return t("inbox.search.val.sevenDaysAgoUtc");
+    }
+  }
+  return suggestion.description;
+}
 
 export interface SearchBarProps {
   inputRef: RefObject<HTMLInputElement | null>;
@@ -47,6 +134,7 @@ export function SearchBar({
   onClearCredential,
   onClearAll,
 }: SearchBarProps) {
+  const { t, tp } = useI18n();
   const [draft, setDraft] = useState(value);
   const [cursorPos, setCursorPos] = useState(value.length);
   const [focused, setFocused] = useState(false);
@@ -196,12 +284,12 @@ export function SearchBar({
           ref={inputRef}
           type="text"
           role="combobox"
-          aria-label="Search messages"
+          aria-label={t("inbox.search.ariaLabel")}
           aria-expanded={dropdownOpen}
           aria-controls={listboxId}
           aria-activedescendant={activeOptionId}
           aria-autocomplete="list"
-          placeholder="Search messages (from:, subject:, has:, tag:)..."
+          placeholder={t("inbox.search.placeholder")}
           value={draft}
           onFocus={(e) => {
             setFocused(true);
@@ -237,8 +325,8 @@ export function SearchBar({
           {hasFilters ? (
             <button
               type="button"
-              aria-label="Clear search"
-              title="Clear search"
+              aria-label={t("inbox.search.clear")}
+              title={t("inbox.search.clear")}
               onClick={() => {
                 setDraft("");
                 setCursorPos(0);
@@ -263,7 +351,7 @@ export function SearchBar({
 
       {chips.length > 0 || activeTag || activeCredentialLabel ? (
         <ul
-          aria-label="Active search filters"
+          aria-label={t("inbox.search.activeFiltersAria")}
           className="mt-1.5 flex list-none flex-wrap items-center gap-1 p-0"
         >
           {activeTag ? (
@@ -274,7 +362,7 @@ export function SearchBar({
               <span>tag:{activeTag}</span>
               <button
                 type="button"
-                aria-label={`Remove tag filter ${activeTag}`}
+                aria-label={t("inbox.search.removeTagFilterAria", { tag: activeTag })}
                 onClick={onClearTag}
                 className="cursor-pointer rounded-xs text-muted-foreground hover:text-foreground"
               >
@@ -290,7 +378,9 @@ export function SearchBar({
               <span>credential:{activeCredentialLabel}</span>
               <button
                 type="button"
-                aria-label={`Remove credential filter ${activeCredentialLabel}`}
+                aria-label={t("inbox.search.removeCredentialFilterAria", {
+                  credential: activeCredentialLabel,
+                })}
                 onClick={onClearCredential}
                 className="cursor-pointer rounded-xs text-muted-foreground hover:text-foreground"
               >
@@ -307,7 +397,7 @@ export function SearchBar({
               <span>{chip.raw}</span>
               <button
                 type="button"
-                aria-label={`Remove filter ${chip.raw}`}
+                aria-label={t("inbox.search.removeFilterAria", { filter: chip.raw })}
                 onClick={() => {
                   const next = removeChipFromQuery(draft, chip);
                   setDraft(next);
@@ -327,11 +417,12 @@ export function SearchBar({
         <div
           id={listboxId}
           role="listbox"
-          aria-label="Search operator suggestions"
+          aria-label={t("inbox.search.suggestionsAria")}
           className="absolute right-2.5 left-2.5 z-30 mt-1 max-h-60 overflow-y-auto rounded-md border border-border bg-surface p-1 shadow-lg"
         >
           {autocomplete.suggestions.map((suggestion, idx) => {
             const selected = idx === activeIndex;
+            const description = localizeSuggestionDescription(suggestion, tags, credentials, t, tp);
             return (
               <button
                 key={suggestion.id}
@@ -351,9 +442,7 @@ export function SearchBar({
                 )}
               >
                 <span className="truncate font-mono font-medium">{suggestion.label}</span>
-                <span className="shrink-0 text-[11px] text-muted-foreground">
-                  {suggestion.description}
-                </span>
+                <span className="shrink-0 text-[11px] text-muted-foreground">{description}</span>
               </button>
             );
           })}

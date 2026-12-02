@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** AUTHOR_URL and COMPANY_URL are the author credit links shown on public pages and in About. */
@@ -9,13 +10,14 @@ const LINK_CLASS = "underline underline-offset-2 hover:text-foreground";
 
 /** MadeBy renders the "Made by Fábio Ferreira at NOOP" credit with plain, followable links. */
 export function MadeBy({ className }: { className?: string }) {
+  const { t } = useI18n();
   return (
     <span className={className}>
-      Made by{" "}
+      {t("madeBy.madeBy")}{" "}
       <a href={AUTHOR_URL} target="_blank" rel="noopener" className={LINK_CLASS}>
         Fábio Ferreira
       </a>{" "}
-      at{" "}
+      {t("madeBy.at")}{" "}
       <a href={COMPANY_URL} target="_blank" rel="noopener" className={LINK_CLASS}>
         NOOP
       </a>
@@ -35,6 +37,7 @@ export function PublicFooter({
   poweredBy?: boolean;
   className?: string;
 }) {
+  const { t } = useI18n();
   return (
     <footer
       className={cn(
@@ -45,7 +48,7 @@ export function PublicFooter({
       {poweredBy ? (
         <>
           <span>
-            Powered by{" "}
+            {t("madeBy.poweredBy")}{" "}
             <a href={SOURCE_URL} target="_blank" rel="noopener" className={LINK_CLASS}>
               Mailcubby
             </a>

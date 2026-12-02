@@ -1,55 +1,76 @@
 import type { Address, ProjectColor } from "@/lib/api";
+import { getLocale, type SupportedLocale, t, tp } from "@/lib/i18n";
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 3_600_000;
 
-const timeFormatter24 = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
+interface LocaleFormatters {
+  time24: Intl.DateTimeFormat;
+  time12: Intl.DateTimeFormat;
+  monthDay: Intl.DateTimeFormat;
+  monthDayYear: Intl.DateTimeFormat;
+  exactLocal24: Intl.DateTimeFormat;
+  exactLocal12: Intl.DateTimeFormat;
+  exactUtc: Intl.DateTimeFormat;
+  number: Intl.NumberFormat;
+  byte: Intl.NumberFormat;
+}
 
-const timeFormatter12 = new Intl.DateTimeFormat("en-US", {
-  hour: "numeric",
-  minute: "2-digit",
-  hour12: true,
-});
+const formattersCache = new Map<SupportedLocale, LocaleFormatters>();
 
-const monthDayFormatter = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-});
-
-const monthDayYearFormatter = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
-
-const exactLocalFormatter24 = new Intl.DateTimeFormat(undefined, {
-  dateStyle: "medium",
-  timeStyle: "medium",
-  hour12: false,
-});
-
-const exactLocalFormatter12 = new Intl.DateTimeFormat(undefined, {
-  dateStyle: "medium",
-  timeStyle: "medium",
-  hour12: true,
-});
-
-const exactUtcFormatter = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "medium",
-  timeZone: "UTC",
-  hour12: false,
-});
-
-const numberFormatter = new Intl.NumberFormat();
-
-const byteFormatter = new Intl.NumberFormat(undefined, {
-  maximumFractionDigits: 1,
-});
+function getFormatters(locale: SupportedLocale = getLocale()): LocaleFormatters {
+  let cached = formattersCache.get(locale);
+  if (cached) {
+    return cached;
+  }
+  // Keep "12 Nov" / "14:03" formatting conventions for English while adapting all
+  // other locales to their native Intl conventions.
+  const dateLocale = locale === "en" ? "en-GB" : locale;
+  const time12Locale = locale === "en" ? "en-US" : locale;
+  cached = {
+    time24: new Intl.DateTimeFormat(dateLocale, {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }),
+    time12: new Intl.DateTimeFormat(time12Locale, {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    }),
+    monthDay: new Intl.DateTimeFormat(dateLocale, {
+      day: "numeric",
+      month: "short",
+    }),
+    monthDayYear: new Intl.DateTimeFormat(dateLocale, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    }),
+    exactLocal24: new Intl.DateTimeFormat(dateLocale, {
+      dateStyle: "medium",
+      timeStyle: "medium",
+      hour12: false,
+    }),
+    exactLocal12: new Intl.DateTimeFormat(time12Locale, {
+      dateStyle: "medium",
+      timeStyle: "medium",
+      hour12: true,
+    }),
+    exactUtc: new Intl.DateTimeFormat(dateLocale, {
+      dateStyle: "medium",
+      timeStyle: "medium",
+      timeZone: "UTC",
+      hour12: false,
+    }),
+    number: new Intl.NumberFormat(locale === "en" ? "en-US" : locale),
+    byte: new Intl.NumberFormat(locale === "en" ? "en-US" : locale, {
+      maximumFractionDigits: 1,
+    }),
+  };
+  formattersCache.set(locale, cached);
+  return cached;
+}
 
 function toDate(value: string | number | Date): Date {
   return value instanceof Date ? value : new Date(value);
@@ -74,15 +95,16 @@ export function formatRelativeTime(
     return "";
   }
 
+  const fmt = getFormatters();
   const diffMs = now.getTime() - timeMs;
 
   if (diffMs < 45_000 && diffMs >= -60_000) {
-    return "now";
+    return t("format.now");
   }
 
   if (diffMs >= 45_000 && diffMs < HOUR_MS) {
     const mins = Math.max(1, Math.floor(diffMs / MINUTE_MS));
-    return `${mins}m`;
+    return t("format.minutesShort", { count: mins });
   }
 
   const dateDay = startOfLocalDay(date);
@@ -91,18 +113,20 @@ export function formatRelativeTime(
 
   if (diffMs >= HOUR_MS && diffMs < 24 * HOUR_MS && dayDiff === 0) {
     const hours = Math.floor(diffMs / HOUR_MS);
-    return `${hours}h`;
+    return t("format.hoursShort", { count: hours });
   }
 
   if (dayDiff === 1) {
-    return `Yesterday ${(hour24 ? timeFormatter24 : timeFormatter12).format(date)}`;
+    return t("format.yesterday", {
+      time: (hour24 ? fmt.time24 : fmt.time12).format(date),
+    });
   }
 
   if (date.getFullYear() === now.getFullYear()) {
-    return monthDayFormatter.format(date);
+    return fmt.monthDay.format(date);
   }
 
-  return monthDayYearFormatter.format(date);
+  return fmt.monthDayYear.format(date);
 }
 
 export function formatExactTimestamp(
@@ -117,8 +141,9 @@ export function formatExactTimestamp(
   if (Number.isNaN(date.getTime())) {
     return { local: "", utc: "", combined: "" };
   }
-  const local = (hour24 ? exactLocalFormatter24 : exactLocalFormatter12).format(date);
-  const utc = `${exactUtcFormatter.format(date)} UTC`;
+  const fmt = getFormatters();
+  const local = (hour24 ? fmt.exactLocal24 : fmt.exactLocal12).format(date);
+  const utc = `${fmt.exactUtc.format(date)} UTC`;
   return {
     local,
     utc,
@@ -141,30 +166,30 @@ export function formatBytes(bytes: number): string {
   if (unitIndex === 0) {
     return `${Math.round(value)} ${unit}`;
   }
-  return `${byteFormatter.format(value)} ${unit}`;
+  return `${getFormatters().byte.format(value)} ${unit}`;
 }
 
 export function formatCount(count: number): string {
-  return numberFormatter.format(count);
+  return getFormatters().number.format(count);
 }
 
 export function formatRetentionAge(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds <= 0) {
-    return "Unlimited";
+    return t("format.unlimited");
   }
   if (seconds % 86_400 === 0) {
     const days = seconds / 86_400;
-    return `${formatCount(days)} ${days === 1 ? "day" : "days"}`;
+    return tp("format.day", days, { count: formatCount(days) });
   }
   if (seconds % 3_600 === 0) {
     const hours = seconds / 3_600;
-    return `${formatCount(hours)} ${hours === 1 ? "hour" : "hours"}`;
+    return tp("format.hour", hours, { count: formatCount(hours) });
   }
   if (seconds % 60 === 0) {
     const minutes = seconds / 60;
-    return `${formatCount(minutes)} ${minutes === 1 ? "minute" : "minutes"}`;
+    return tp("format.minute", minutes, { count: formatCount(minutes) });
   }
-  return `${formatCount(seconds)} ${seconds === 1 ? "second" : "seconds"}`;
+  return tp("format.second", seconds, { count: formatCount(seconds) });
 }
 
 export function formatUptime(seconds: number): string {
@@ -196,11 +221,11 @@ export function formatAddress(addr: Address): string {
   if (addr.name && addr.address) {
     return `${addr.name} <${addr.address}>`;
   }
-  return addr.address || addr.name || "(unknown)";
+  return addr.address || addr.name || t("common.unknown");
 }
 
 export function getSenderLabel(addr: Address): string {
-  return addr.name.trim() || addr.address.trim() || "(no sender)";
+  return addr.name.trim() || addr.address.trim() || t("common.noSender");
 }
 
 /**

@@ -3,6 +3,7 @@ import { useId, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { generateIntegrationSnippets, type SnippetInput } from "@/features/settings/snippets";
 import { copyToClipboard } from "@/lib/clipboard";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export interface IntegrationSnippetsPanelProps {
@@ -25,6 +26,7 @@ export function IntegrationSnippetsPanel({
   revealingPassword = false,
   className,
 }: IntegrationSnippetsPanelProps) {
+  const { t } = useI18n();
   const [activeId, setActiveId] = useState("laravel");
   const tabsId = useId();
 
@@ -40,7 +42,7 @@ export function IntegrationSnippetsPanel({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-1.5">
         <div
           role="tablist"
-          aria-label="Integration snippets"
+          aria-label={t("settings.snippets.tablistAria")}
           className="flex flex-wrap items-center gap-1"
         >
           {snippets.map((snippet) => {
@@ -79,12 +81,16 @@ export function IntegrationSnippetsPanel({
               {passwordRevealed ? (
                 <>
                   <EyeOff className="size-3" aria-hidden="true" />
-                  <span>Mask password</span>
+                  <span>{t("settings.snippets.maskPassword")}</span>
                 </>
               ) : (
                 <>
                   <Eye className="size-3" aria-hidden="true" />
-                  <span>{revealingPassword ? "Revealing..." : "Reveal password"}</span>
+                  <span>
+                    {revealingPassword
+                      ? t("settings.snippets.revealing")
+                      : t("settings.snippets.revealPassword")}
+                  </span>
                 </>
               )}
             </Button>
@@ -95,11 +101,14 @@ export function IntegrationSnippetsPanel({
             variant="outline"
             size="xs"
             onClick={() =>
-              void copyToClipboard(activeSnippet.code, `${activeSnippet.label} snippet`)
+              void copyToClipboard(
+                activeSnippet.code,
+                t("settings.snippets.copyLabel", { label: activeSnippet.label }),
+              )
             }
           >
             <Copy className="size-3" aria-hidden="true" />
-            <span>Copy snippet</span>
+            <span>{t("settings.snippets.copySnippet")}</span>
           </Button>
         </div>
       </div>
@@ -112,7 +121,7 @@ export function IntegrationSnippetsPanel({
         {activeSnippet.table ? (
           <div className="border-b border-border bg-background/40 p-4">
             <div className="mb-2 text-[11px] font-medium text-muted-foreground">
-              WP Mail SMTP plugin settings
+              {t("settings.snippets.wpMailSmtpSettings")}
             </div>
             <dl className="grid grid-cols-1 gap-x-6 gap-y-1.5 text-xs sm:grid-cols-2">
               {activeSnippet.table.map((row) => (
@@ -128,7 +137,7 @@ export function IntegrationSnippetsPanel({
                         type="button"
                         variant="ghost"
                         size="icon"
-                        aria-label={`Copy ${row.label}`}
+                        aria-label={t("settings.snippets.copyRowAria", { label: row.label })}
                         onClick={() => void copyToClipboard(row.value, row.label)}
                         className="size-5 shrink-0"
                       >

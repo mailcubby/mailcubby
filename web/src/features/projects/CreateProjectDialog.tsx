@@ -7,8 +7,24 @@ import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ApiError, api, getApiErrorMessage, type ProjectColor, unwrap } from "@/lib/api";
 import { PROJECT_COLOR_DOT_CLASS, PROJECT_COLORS } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { queryKeys } from "@/lib/queryKeys";
 import { cn } from "@/lib/utils";
+
+const PROJECT_COLOR_KEYS = {
+  slate: "projects.color.slate",
+  red: "projects.color.red",
+  orange: "projects.color.orange",
+  amber: "projects.color.amber",
+  lime: "projects.color.lime",
+  green: "projects.color.green",
+  teal: "projects.color.teal",
+  cyan: "projects.color.cyan",
+  blue: "projects.color.blue",
+  violet: "projects.color.violet",
+  fuchsia: "projects.color.fuchsia",
+  pink: "projects.color.pink",
+} as const satisfies Record<ProjectColor, string>;
 
 export interface CreateProjectDialogProps {
   open: boolean;
@@ -16,6 +32,7 @@ export interface CreateProjectDialogProps {
 }
 
 export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogProps) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const nameId = useId();
@@ -43,7 +60,7 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.projects() });
       void queryClient.invalidateQueries({ queryKey: queryKeys.adminProjects() });
-      toast.success(`Created project "${created.name}"`);
+      toast.success(t("projects.create.createdToast", { name: created.name }));
       setName("");
       setSlug("");
       setColor("blue");
@@ -59,14 +76,14 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
           return;
         }
       }
-      setFieldError(getApiErrorMessage(err, "Could not create project"));
+      setFieldError(getApiErrorMessage(err, t("projects.create.errorFallback")));
     },
   });
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      setFieldError("Project name is required");
+      setFieldError(t("projects.create.nameRequired"));
       return;
     }
     setFieldError(null);
@@ -82,20 +99,20 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
         }
         onOpenChange(next);
       }}
-      title="New project"
-      description="Create an isolated inbox for an application or environment."
+      title={t("projects.create.title")}
+      description={t("projects.create.description")}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
           <label htmlFor={nameId} className="text-xs font-medium text-foreground">
-            Name
+            {t("projects.create.nameLabel")}
           </label>
           <Input
             id={nameId}
             autoFocus
             required
             maxLength={80}
-            placeholder="Shop Staging"
+            placeholder={t("projects.create.namePlaceholder")}
             value={name}
             onChange={(e) => setName(e.target.value)}
             aria-invalid={fieldError ? "true" : undefined}
@@ -105,24 +122,26 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
 
         <div className="flex flex-col gap-1.5">
           <label htmlFor={slugId} className="text-xs font-medium text-foreground">
-            Slug <span className="font-normal text-muted-foreground">(optional)</span>
+            {t("projects.create.slugLabel")}{" "}
+            <span className="font-normal text-muted-foreground">
+              {t("projects.create.optional")}
+            </span>
           </label>
           <Input
             id={slugId}
             maxLength={63}
-            placeholder="shop-staging"
+            placeholder={t("projects.create.slugPlaceholder")}
             className="font-mono"
             value={slug}
             onChange={(e) => setSlug(e.target.value)}
           />
-          <p className="text-xs text-muted-foreground">
-            Used in URLs and as the SMTP username in local mode. Auto-generated from name if left
-            blank.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("projects.create.slugHint")}</p>
         </div>
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2.5 text-xs font-medium text-foreground">Color</legend>
+          <legend className="mb-2.5 text-xs font-medium text-foreground">
+            {t("projects.create.colorLabel")}
+          </legend>
           <div className="flex flex-wrap gap-2">
             {PROJECT_COLORS.map((token) => {
               const selected = color === token;
@@ -130,7 +149,7 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
                 <button
                   key={token}
                   type="button"
-                  aria-label={token}
+                  aria-label={t(PROJECT_COLOR_KEYS[token])}
                   aria-pressed={selected}
                   onClick={() => setColor(token)}
                   className={cn(
@@ -158,10 +177,12 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
 
         <div className="flex items-center justify-end gap-2 pt-1">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button type="submit" variant="primary" disabled={createMutation.isPending}>
-            {createMutation.isPending ? "Creating..." : "Create project"}
+            {createMutation.isPending
+              ? t("projects.create.submitting")
+              : t("projects.create.submit")}
           </Button>
         </div>
       </form>

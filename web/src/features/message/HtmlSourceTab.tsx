@@ -10,6 +10,7 @@ import {
 } from "@/features/message/shiki";
 import { api, getApiErrorMessage, unwrap } from "@/lib/api";
 import { copyToClipboard } from "@/lib/clipboard";
+import { useI18n } from "@/lib/i18n";
 import { queryKeys } from "@/lib/queryKeys";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -21,6 +22,7 @@ export interface HtmlSourceTabProps {
 }
 
 export function HtmlSourceTab({ projectSlug, messageId, hasHtml }: HtmlSourceTabProps) {
+  const { t, tp } = useI18n();
   const { resolvedTheme } = useTheme();
   const [wrap, setWrap] = useState(true);
   const [lines, setLines] = useState<HighlightLine[] | null>(null);
@@ -60,7 +62,7 @@ export function HtmlSourceTab({ projectSlug, messageId, hasHtml }: HtmlSourceTab
   if (!hasHtml) {
     return (
       <div className="flex h-full items-center justify-center p-6 text-sm text-muted-foreground">
-        This message does not have an HTML part.
+        {t("message.noHtmlPart")}
       </div>
     );
   }
@@ -78,7 +80,7 @@ export function HtmlSourceTab({ projectSlug, messageId, hasHtml }: HtmlSourceTab
   if (error) {
     return (
       <div role="alert" className="p-4 text-sm text-destructive">
-        Failed to load HTML source: {getApiErrorMessage(error)}
+        {t("message.source.loadError", { error: getApiErrorMessage(error) })}
       </div>
     );
   }
@@ -89,13 +91,15 @@ export function HtmlSourceTab({ projectSlug, messageId, hasHtml }: HtmlSourceTab
     rawText
       .split(/\r?\n/)
       .map((line) => [{ offset: 0, content: line, color: undefined, fontStyle: undefined }]);
+  const lineCountLabel = tp("message.lineCount", renderedLines.length);
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
       <div className="flex items-center justify-between gap-2 border-b border-border bg-surface px-3 py-1.5 text-xs">
         <span className="text-muted-foreground tabular-nums">
-          {renderedLines.length} {renderedLines.length === 1 ? "line" : "lines"}
-          {rawText.length > MAX_HIGHLIGHT_BYTES ? " · plain text (over 512 KB)" : ""}
+          {rawText.length > MAX_HIGHLIGHT_BYTES
+            ? t("message.source.plainTextOverLimit", { lines: lineCountLabel })
+            : lineCountLabel}
         </span>
         <div className="flex items-center gap-1.5">
           <Button
@@ -105,15 +109,15 @@ export function HtmlSourceTab({ projectSlug, messageId, hasHtml }: HtmlSourceTab
             onClick={() => setWrap((prev) => !prev)}
           >
             <WrapText className="size-3" aria-hidden="true" />
-            <span>Wrap</span>
+            <span>{t("message.source.wrap")}</span>
           </Button>
           <Button
             variant="outline"
             size="xs"
-            onClick={() => void copyToClipboard(rawText, "HTML source")}
+            onClick={() => void copyToClipboard(rawText, t("message.source.copyLabel"))}
           >
             <Copy className="size-3" aria-hidden="true" />
-            <span>Copy HTML</span>
+            <span>{t("message.source.copyButton")}</span>
           </Button>
         </div>
       </div>

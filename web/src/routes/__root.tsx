@@ -4,12 +4,14 @@ import { useEffect, useMemo } from "react";
 import { AppCommandProvider, useAppCommands } from "@/components/AppCommandContext";
 import { AppHeader, ThemeToggle } from "@/components/AppHeader";
 import { CommandPalette } from "@/components/CommandPalette";
+import { LanguageSelect } from "@/components/LanguageSelect";
 import { RealtimeProvider } from "@/components/RealtimeProvider";
 import { ShortcutsHelpDialog } from "@/components/ShortcutsHelpDialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/toaster";
 import { CreateProjectDialog } from "@/features/projects/CreateProjectDialog";
 import { ApiError } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 import { useSingleKeyShortcutsPreference } from "@/lib/preferences";
 import { authMeQueryOptions, metaQueryOptions } from "@/lib/queries";
 import { type KeyShortcutBinding, useKeyShortcuts } from "@/lib/shortcuts";
@@ -113,6 +115,7 @@ function RootShell() {
  * list (the listbox, or the list section when the list is empty).
  */
 function SkipToMessageList() {
+  const { t } = useI18n();
   return (
     <button
       type="button"
@@ -124,7 +127,7 @@ function SkipToMessageList() {
       }}
       className="sr-only cursor-pointer rounded-md bg-sidebar-accent text-[13px] font-medium text-sidebar-accent-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-60 focus:px-3 focus:py-1.5"
     >
-      Skip to message list
+      {t("header.skipToMessageList")}
     </button>
   );
 }
@@ -132,7 +135,8 @@ function SkipToMessageList() {
 function AuthPublicShell() {
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
-      <header className="flex h-11 shrink-0 items-center justify-end px-4">
+      <header className="flex h-11 shrink-0 items-center justify-end gap-2 px-4">
+        <LanguageSelect />
         <ThemeToggle />
       </header>
       <div className="flex-1">

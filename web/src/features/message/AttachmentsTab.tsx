@@ -5,6 +5,7 @@ import { Button, buttonClassName } from "@/components/ui/button";
 import { attachmentUrl, getAttachmentIcon, isPdfMime } from "@/features/message/attachments";
 import type { AttachmentSummary } from "@/lib/api";
 import { formatBytes, isRasterImageMime } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 
 export interface AttachmentsTabProps {
   projectSlug: string;
@@ -21,14 +22,16 @@ export function AttachmentsTab({
   inlinePdfEnabled = false,
   onPreviewPdf,
 }: AttachmentsTabProps) {
+  const { t } = useI18n();
+
   if (attachments.length === 0) {
     return (
       <div className="flex h-full items-center justify-center">
         <EmptyState
           icon={Paperclip}
           headingLevel={3}
-          title="No attachments"
-          description="This message has no attached or inline files."
+          title={t("message.attachments.emptyTitle")}
+          description={t("message.attachments.emptyDescription")}
         />
       </div>
     );
@@ -72,7 +75,7 @@ export function AttachmentsTab({
                     <span className="truncate font-mono text-[11px]">{att.content_type}</span>
                     <Badge variant="outline">{att.disposition}</Badge>
                     {att.referenced_by_html ? (
-                      <Badge variant="neutral">shown in preview</Badge>
+                      <Badge variant="neutral">{t("message.attachments.shownInPreview")}</Badge>
                     ) : null}
                     {att.content_id ? (
                       <span className="truncate font-mono text-[11px]">cid:{att.content_id}</span>
@@ -86,18 +89,18 @@ export function AttachmentsTab({
                   <Button
                     variant="outline"
                     size="sm"
-                    aria-label={`Preview ${filename}`}
+                    aria-label={t("message.attachments.previewTitle", { filename })}
                     onClick={() => onPreviewPdf(att)}
                     className="gap-1.5"
                   >
                     <Eye className="size-3.5" aria-hidden="true" />
-                    <span>Preview</span>
+                    <span>{t("message.attachments.preview")}</span>
                   </Button>
                 ) : null}
                 <a
                   href={baseUrl}
                   download={filename}
-                  aria-label={`Download ${filename}`}
+                  aria-label={t("message.attachments.downloadTitle", { filename })}
                   className={buttonClassName({
                     variant: "outline",
                     size: "sm",
@@ -105,7 +108,7 @@ export function AttachmentsTab({
                   })}
                 >
                   <Download className="size-3.5" aria-hidden="true" />
-                  <span>Download</span>
+                  <span>{t("message.attachments.download")}</span>
                 </a>
               </div>
             </li>

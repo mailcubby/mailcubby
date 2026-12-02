@@ -1,6 +1,7 @@
 import createClient from "openapi-fetch";
 import { toast } from "sonner";
 import type { components, paths } from "@/api/schema";
+import { t } from "@/lib/i18n";
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -167,7 +168,7 @@ function toApiError(response: Response, error: unknown): ApiError {
     const message =
       typeof body.message === "string"
         ? body.message
-        : response.statusText || `Request failed (${response.status})`;
+        : response.statusText || t("api.requestFailedWithStatus", { status: response.status });
     const details =
       body.details && typeof body.details === "object"
         ? (body.details as Record<string, string>)
@@ -183,7 +184,7 @@ function toApiError(response: Response, error: unknown): ApiError {
   return new ApiError(
     response.status,
     "http_error",
-    response.statusText || `Request failed (${response.status})`,
+    response.statusText || t("api.requestFailedWithStatus", { status: response.status }),
     undefined,
     parseRetryAfterSeconds(response),
   );
@@ -202,14 +203,14 @@ export function unwrapVoid(result: { error?: unknown; response: Response }): voi
   }
 }
 
-export function getApiErrorMessage(error: unknown, fallback = "Something went wrong"): string {
+export function getApiErrorMessage(error: unknown, fallback?: string): string {
   if (error instanceof ApiError) {
     return error.message;
   }
   if (error instanceof Error && error.message) {
     return error.message;
   }
-  return fallback;
+  return fallback ?? t("api.somethingWentWrong");
 }
 
 /**
@@ -270,9 +271,9 @@ export function handleUnauthorizedRedirect(error: unknown): boolean {
   return false;
 }
 
-export function handleApiError(error: unknown, fallback = "Request failed"): void {
+export function handleApiError(error: unknown, fallback?: string): void {
   if (handleUnauthorizedRedirect(error)) {
     return;
   }
-  toast.error(getApiErrorMessage(error, fallback));
+  toast.error(getApiErrorMessage(error, fallback ?? t("api.requestFailed")));
 }

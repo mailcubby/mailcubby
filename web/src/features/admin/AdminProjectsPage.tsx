@@ -25,11 +25,13 @@ import {
   formatRelativeTime,
   PROJECT_COLOR_DOT_CLASS,
 } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { useClock24hPreference } from "@/lib/preferences";
 import { adminProjectsQueryOptions, authMeQueryOptions, metaQueryOptions } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 export function AdminProjectsPage() {
+  const { t, tp } = useI18n();
   const { openCreateProject } = useAppCommands();
   const [clock24h] = useClock24hPreference();
   const { data: meta } = useQuery(metaQueryOptions());
@@ -63,12 +65,12 @@ export function AdminProjectsPage() {
   return (
     <AdminLayout
       section="projects"
-      title="Projects"
-      description="All projects across the instance with owners, message counts, and storage usage."
+      title={t("admin.nav.projects")}
+      description={t("admin.projects.pageDescription")}
       actions={
         <Button variant="primary" size="sm" onClick={openCreateProject}>
           <Plus className="size-3.5" aria-hidden="true" />
-          <span>New project</span>
+          <span>{t("admin.projects.newProject")}</span>
         </Button>
       }
     >
@@ -76,7 +78,7 @@ export function AdminProjectsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="relative w-full max-w-xs">
             <label htmlFor={filterId} className="sr-only">
-              Filter projects
+              {t("admin.projects.filterLabel")}
             </label>
             <Search
               className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
@@ -85,15 +87,16 @@ export function AdminProjectsPage() {
             <Input
               id={filterId}
               type="search"
-              placeholder="Filter by name, slug, or owner..."
+              placeholder={t("admin.projects.filterPlaceholder")}
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
               className="pl-8"
             />
           </div>
           <span className="text-xs text-muted-foreground tabular-nums">
-            {formatCount(filteredProjects.length)}{" "}
-            {filteredProjects.length === 1 ? "project" : "projects"}
+            {tp("admin.projects.count", filteredProjects.length, {
+              count: formatCount(filteredProjects.length),
+            })}
           </span>
         </div>
 
@@ -105,23 +108,27 @@ export function AdminProjectsPage() {
             </div>
           ) : projectsQuery.error ? (
             <div role="alert" className="p-5 text-xs text-destructive">
-              Failed to load projects: {getApiErrorMessage(projectsQuery.error)}
+              {t("admin.projects.loadError", {
+                message: getApiErrorMessage(projectsQuery.error),
+              })}
             </div>
           ) : filteredProjects.length === 0 ? (
             <div className="p-6 text-center text-xs text-muted-foreground">
-              {filter.trim() ? `No projects match "${filter}".` : "No projects exist yet."}
+              {filter.trim()
+                ? t("admin.projects.emptyNoMatch", { query: filter })
+                : t("admin.projects.emptyNone")}
             </div>
           ) : (
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Project</TableHead>
-                    <TableHead>Owners</TableHead>
-                    <TableHead className="text-right">Messages</TableHead>
-                    <TableHead className="text-right">Storage</TableHead>
-                    <TableHead>Last message</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead>{t("admin.projects.colProject")}</TableHead>
+                    <TableHead>{t("admin.projects.colOwners")}</TableHead>
+                    <TableHead className="text-right">{t("admin.projects.colMessages")}</TableHead>
+                    <TableHead className="text-right">{t("admin.projects.colStorage")}</TableHead>
+                    <TableHead>{t("admin.projects.colLastMessage")}</TableHead>
+                    <TableHead className="text-right">{t("admin.common.actions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -156,7 +163,9 @@ export function AdminProjectsPage() {
 
                         <TableCell className="text-xs">
                           {project.owners.length === 0 ? (
-                            <span className="text-muted-foreground">No explicit owners</span>
+                            <span className="text-muted-foreground">
+                              {t("admin.projects.noExplicitOwners")}
+                            </span>
                           ) : (
                             <div className="flex flex-wrap gap-1">
                               {project.owners.map((owner) => (
@@ -174,7 +183,9 @@ export function AdminProjectsPage() {
                           </span>
                           {project.unread_count > 0 ? (
                             <Badge variant="primary" className="ml-1.5">
-                              {formatCount(project.unread_count)} unread
+                              {t("palette.unreadBadge", {
+                                count: formatCount(project.unread_count),
+                              })}
                             </Badge>
                           ) : null}
                         </TableCell>
@@ -187,7 +198,7 @@ export function AdminProjectsPage() {
                           className="text-xs text-muted-foreground tabular-nums"
                           title={lastExact}
                         >
-                          {lastRel ?? "No mail"}
+                          {lastRel ?? t("admin.projects.noMail")}
                         </TableCell>
 
                         <TableCell className="text-right">
@@ -198,16 +209,18 @@ export function AdminProjectsPage() {
                               className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-foreground hover:bg-muted"
                             >
                               <ExternalLink className="size-3" aria-hidden="true" />
-                              <span>Open</span>
+                              <span>{t("admin.projects.open")}</span>
                             </Link>
                             <Link
                               to="/p/$project/settings/general"
                               params={{ project: project.slug }}
-                              aria-label={`Settings for ${project.name}`}
+                              aria-label={t("admin.projects.settingsAria", {
+                                project: project.name,
+                              })}
                               className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
                             >
                               <Settings className="size-3" aria-hidden="true" />
-                              <span className="hidden lg:inline">Settings</span>
+                              <span className="hidden lg:inline">{t("admin.nav.settings")}</span>
                             </Link>
                           </div>
                         </TableCell>

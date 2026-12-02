@@ -4,6 +4,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { attachmentPdfRenderUrl, attachmentUrl } from "@/features/message/attachments";
 import type { AttachmentSummary } from "@/lib/api";
 import { formatBytes } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 
 export interface PdfPreviewDialogProps {
   open: boolean;
@@ -28,13 +29,14 @@ export function PdfPreviewDialog({
   messageId,
   attachment,
 }: PdfPreviewDialogProps) {
+  const { t } = useI18n();
   const filename = attachment
     ? attachment.filename || `attachment-${attachment.id}`
-    : "PDF preview";
+    : t("message.pdf.titleFallback");
   const renderUrl = attachment ? attachmentPdfRenderUrl(projectSlug, messageId, attachment.id) : "";
   const downloadUrl = attachment ? attachmentUrl(projectSlug, messageId, attachment.id) : "";
   const description = attachment
-    ? `${formatBytes(attachment.size_bytes)} · PDF preview`
+    ? t("message.pdf.description", { size: formatBytes(attachment.size_bytes) })
     : undefined;
 
   return (
@@ -57,7 +59,7 @@ export function PdfPreviewDialog({
               className={buttonClassName({ variant: "outline", size: "xs" })}
             >
               <ExternalLink className="size-3.5" aria-hidden="true" />
-              <span>Open in new tab</span>
+              <span>{t("message.openInNewTab")}</span>
             </a>
             <a
               href={downloadUrl}
@@ -65,7 +67,7 @@ export function PdfPreviewDialog({
               className={buttonClassName({ variant: "primary", size: "xs" })}
             >
               <Download className="size-3.5" aria-hidden="true" />
-              <span>Download</span>
+              <span>{t("message.attachments.download")}</span>
             </a>
           </div>
         ) : null
@@ -75,14 +77,12 @@ export function PdfPreviewDialog({
         <>
           <iframe
             src={renderUrl}
-            title={`PDF preview: ${filename}`}
+            title={t("message.pdf.iframeTitle", { filename })}
             referrerPolicy="no-referrer"
             className="min-h-0 w-full flex-1 border-0 bg-muted"
           />
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-surface px-5 py-2.5 text-xs text-muted-foreground">
-            <span>
-              If your browser cannot display PDFs inline, open it in a new tab or download it.
-            </span>
+            <span>{t("message.pdf.fallbackNotice")}</span>
             <div className="flex shrink-0 items-center gap-3">
               <a
                 href={renderUrl}
@@ -90,14 +90,14 @@ export function PdfPreviewDialog({
                 rel="noopener noreferrer"
                 className="font-medium text-foreground underline underline-offset-2 transition-colors hover:text-accent"
               >
-                Open in new tab
+                {t("message.openInNewTab")}
               </a>
               <a
                 href={downloadUrl}
                 download={filename}
                 className="font-medium text-foreground underline underline-offset-2 transition-colors hover:text-accent"
               >
-                Download
+                {t("message.attachments.download")}
               </a>
             </div>
           </div>

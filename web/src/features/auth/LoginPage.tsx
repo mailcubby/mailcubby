@@ -8,18 +8,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/features/auth/PasswordInput";
 import { ApiError, api, sanitizeReturnTo, unwrap } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 import { authMeQueryOptions, metaQueryOptions } from "@/lib/queries";
 
 export interface LoginPageProps {
   returnTo: string | undefined;
 }
 
-function formatRateLimitMessage(retryAfterSeconds: number | undefined): string {
-  const minutes = retryAfterSeconds ? Math.max(1, Math.ceil(retryAfterSeconds / 60)) : 15;
-  return `Too many attempts, try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+function getRateLimitMinutes(retryAfterSeconds: number | undefined): number {
+  return retryAfterSeconds ? Math.max(1, Math.ceil(retryAfterSeconds / 60)) : 15;
 }
 
 export function LoginPage({ returnTo }: LoginPageProps) {
+  const { t, tp } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: meta } = useQuery(metaQueryOptions());
@@ -34,8 +35,8 @@ export function LoginPage({ returnTo }: LoginPageProps) {
   const instanceName = meta?.instance_name || "Mailcubby";
 
   useEffect(() => {
-    document.title = `Sign in · ${instanceName}`;
-  }, [instanceName]);
+    document.title = t("auth.login.pageTitle", { instance: instanceName });
+  }, [instanceName, t]);
 
   const loginMutation = useMutation({
     mutationFn: async (vars: { email: string; password: string }) =>
@@ -57,18 +58,18 @@ export function LoginPage({ returnTo }: LoginPageProps) {
     onError: (err) => {
       if (err instanceof ApiError) {
         if (err.status === 429) {
-          setErrorMessage(formatRateLimitMessage(err.retryAfterSeconds));
+          setErrorMessage(tp("auth.rateLimited", getRateLimitMinutes(err.retryAfterSeconds)));
           return;
         }
         if (err.status === 401) {
-          setErrorMessage("Email or password is incorrect");
+          setErrorMessage(t("auth.login.invalidCredentials"));
           passwordRef.current?.focus();
           return;
         }
         setErrorMessage(err.message);
         return;
       }
-      setErrorMessage("Unable to sign in. Please try again.");
+      setErrorMessage(t("auth.login.unableToSignIn"));
     },
   });
 
@@ -76,12 +77,12 @@ export function LoginPage({ returnTo }: LoginPageProps) {
     e.preventDefault();
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
-      setErrorMessage("Enter your email address.");
+      setErrorMessage(t("auth.login.emailRequired"));
       emailRef.current?.focus();
       return;
     }
     if (!password) {
-      setErrorMessage("Enter your password.");
+      setErrorMessage(t("auth.login.passwordRequired"));
       passwordRef.current?.focus();
       return;
     }
@@ -98,14 +99,14 @@ export function LoginPage({ returnTo }: LoginPageProps) {
             <h1 className="text-base font-semibold tracking-tight text-foreground">
               {instanceName}
             </h1>
-            <p className="mt-0.5 text-xs text-muted-foreground">Sign in to your account</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">{t("auth.login.subtitle")}</p>
           </div>
         </div>
 
         <form onSubmit={handleSubmit} method="post" className="flex flex-col gap-4" noValidate>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="email" className="text-xs font-medium text-foreground">
-              Email
+              {t("auth.emailLabel")}
             </label>
             <Input
               ref={emailRef}
@@ -125,13 +126,13 @@ export function LoginPage({ returnTo }: LoginPageProps) {
                 }
               }}
               aria-invalid={errorMessage ? "true" : undefined}
-              placeholder="you@example.com"
+              placeholder={t("auth.login.emailPlaceholder")}
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="password" className="text-xs font-medium text-foreground">
-              Password
+              {t("auth.passwordLabel")}
             </label>
             <PasswordInput
               ref={passwordRef}
@@ -167,7 +168,7 @@ export function LoginPage({ returnTo }: LoginPageProps) {
             disabled={loginMutation.isPending}
             className="mt-1 w-full"
           >
-            {loginMutation.isPending ? "Signing in..." : "Sign in"}
+            {loginMutation.isPending ? t("auth.login.submitting") : t("auth.signIn")}
           </Button>
         </form>
       </div>

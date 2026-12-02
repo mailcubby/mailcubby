@@ -19,6 +19,7 @@ import {
   type SettingSource,
   unwrap,
 } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 import { adminSettingsQueryOptions, authMeQueryOptions, metaQueryOptions } from "@/lib/queries";
 import { queryKeys } from "@/lib/queryKeys";
 import {
@@ -32,14 +33,16 @@ import {
 } from "@/lib/retentionUnits";
 
 function SourceBadge({ source }: { source: SettingSource }) {
+  const { t } = useI18n();
   return source === "override" ? (
-    <Badge variant="accent">Overridden</Badge>
+    <Badge variant="accent">{t("admin.settings.sourceOverridden")}</Badge>
   ) : (
-    <Badge variant="outline">From env</Badge>
+    <Badge variant="outline">{t("admin.settings.sourceFromEnv")}</Badge>
   );
 }
 
 function AdminSettingsForm({ data }: { data: AdminSettingsResponse }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
 
   const nameId = useId();
@@ -82,7 +85,7 @@ function AdminSettingsForm({ data }: { data: AdminSettingsResponse }) {
         queryClient.invalidateQueries({ queryKey: queryKeys.meta() }),
         queryClient.invalidateQueries({ queryKey: queryKeys.projects() }),
       ]);
-      toast.success("Instance settings saved");
+      toast.success(t("admin.settings.savedToast"));
     },
     onError: (err) => {
       if (err instanceof ApiError && err.details) {
@@ -92,9 +95,9 @@ function AdminSettingsForm({ data }: { data: AdminSettingsResponse }) {
           return;
         }
       }
-      const msg = getApiErrorMessage(err, "Failed to update settings");
+      const msg = getApiErrorMessage(err, t("admin.settings.updateError"));
       setFormError(msg);
-      handleApiError(err, "Failed to update settings");
+      handleApiError(err, t("admin.settings.updateError"));
     },
   });
 
@@ -113,19 +116,19 @@ function AdminSettingsForm({ data }: { data: AdminSettingsResponse }) {
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!trimmedName || trimmedName.length > 80) {
-      setFormError("Instance name must be between 1 and 80 characters.");
+      setFormError(t("admin.settings.instanceNameError"));
       return;
     }
     if (parsedAge === null) {
-      setFormError("Default max age must be a non-negative number (0 = unlimited).");
+      setFormError(t("admin.settings.maxAgeError"));
       return;
     }
     if (parsedMessages === null) {
-      setFormError("Default max messages must be a non-negative integer (0 = unlimited).");
+      setFormError(t("admin.settings.maxMessagesError"));
       return;
     }
     if (parsedBytes === null) {
-      setFormError("Default max storage size must be a non-negative number (0 = unlimited).");
+      setFormError(t("admin.settings.maxBytesError"));
       return;
     }
 
@@ -160,11 +163,11 @@ function AdminSettingsForm({ data }: { data: AdminSettingsResponse }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-[15px] leading-[22px] font-semibold text-foreground">
-              Instance identity
+              {t("admin.settings.identityTitle")}
             </h2>
             <p className="mt-0.5 text-[13px] text-muted-foreground">
-              Shown in the header, page titles, and login screen. Database overrides take precedence
-              over <code className="font-mono text-foreground">MAILCUBBY_INSTANCE_NAME</code>.
+              {t("admin.settings.identityDescriptionPrefix")}{" "}
+              <code className="font-mono text-foreground">MAILCUBBY_INSTANCE_NAME</code>.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -178,7 +181,7 @@ function AdminSettingsForm({ data }: { data: AdminSettingsResponse }) {
                 onClick={() => resetFieldToEnv("instance_name")}
               >
                 <RotateCcw className="size-3" aria-hidden="true" />
-                <span>Reset to env</span>
+                <span>{t("admin.settings.resetToEnv")}</span>
               </Button>
             ) : null}
           </div>
@@ -186,7 +189,7 @@ function AdminSettingsForm({ data }: { data: AdminSettingsResponse }) {
 
         <div className="mt-4 max-w-md">
           <label htmlFor={nameId} className="block text-xs font-medium text-foreground">
-            Instance name
+            {t("admin.settings.instanceNameLabel")}
           </label>
           <Input
             id={nameId}
@@ -207,11 +210,12 @@ function AdminSettingsForm({ data }: { data: AdminSettingsResponse }) {
       <Card className="p-5">
         <div>
           <h2 className="text-[15px] leading-[22px] font-semibold text-foreground">
-            Default retention policies
+            {t("admin.settings.retentionTitle")}
           </h2>
           <p className="mt-0.5 text-[13px] text-muted-foreground">
-            Applied to every project that inherits instance defaults. Set a limit to{" "}
-            <code className="font-mono text-foreground">0</code> to disable it by default.
+            {t("admin.settings.retentionDescriptionPrefix")}{" "}
+            <code className="font-mono text-foreground">0</code>{" "}
+            {t("admin.settings.retentionDescriptionSuffix")}
           </p>
         </div>
 
@@ -220,12 +224,12 @@ function AdminSettingsForm({ data }: { data: AdminSettingsResponse }) {
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <label htmlFor={ageId} className="text-xs font-medium text-foreground">
-                  Default max age
+                  {t("admin.settings.maxAgeLabel")}
                 </label>
                 <SourceBadge source={data.source.retention_max_age} />
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                Messages older than this are swept automatically (
+                {t("admin.settings.maxAgeDescriptionPrefix")}
                 <code className="font-mono">MAILCUBBY_RETENTION_MAX_AGE</code>).
               </p>
             </div>
@@ -245,28 +249,28 @@ function AdminSettingsForm({ data }: { data: AdminSettingsResponse }) {
                 className="w-24 tabular-nums"
               />
               <label htmlFor={ageUnitId} className="sr-only">
-                Default max age unit
+                {t("admin.settings.maxAgeUnitAria")}
               </label>
               <NativeSelect
                 id={ageUnitId}
                 value={ageUnit}
                 onChange={(e) => setAgeUnit(e.target.value as AgeUnit)}
               >
-                <option value="days">days</option>
-                <option value="hours">hours</option>
+                <option value="days">{t("settings.retention.unitDays")}</option>
+                <option value="hours">{t("settings.retention.unitHours")}</option>
               </NativeSelect>
               {data.source.retention_max_age === "override" ? (
                 <Button
                   type="button"
                   variant="ghost"
                   size="xs"
-                  aria-label="Reset max age to environment default"
-                  title="Reset max age to environment default"
+                  aria-label={t("admin.settings.resetMaxAgeAria")}
+                  title={t("admin.settings.resetMaxAgeAria")}
                   disabled={updateMutation.isPending}
                   onClick={() => resetFieldToEnv("retention_max_age")}
                 >
                   <RotateCcw className="size-3" aria-hidden="true" />
-                  <span className="sr-only sm:not-sr-only">Reset</span>
+                  <span className="sr-only sm:not-sr-only">{t("settings.common.reset")}</span>
                 </Button>
               ) : null}
             </div>
@@ -276,12 +280,12 @@ function AdminSettingsForm({ data }: { data: AdminSettingsResponse }) {
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <label htmlFor={messagesId} className="text-xs font-medium text-foreground">
-                  Default max messages
+                  {t("admin.settings.maxMessagesLabel")}
                 </label>
                 <SourceBadge source={data.source.retention_max_messages} />
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                Maximum messages retained per project (
+                {t("admin.settings.maxMessagesDescriptionPrefix")}
                 <code className="font-mono">MAILCUBBY_RETENTION_MAX_MESSAGES</code>).
               </p>
             </div>
@@ -305,13 +309,13 @@ function AdminSettingsForm({ data }: { data: AdminSettingsResponse }) {
                   type="button"
                   variant="ghost"
                   size="xs"
-                  aria-label="Reset max messages to environment default"
-                  title="Reset max messages to environment default"
+                  aria-label={t("admin.settings.resetMaxMessagesAria")}
+                  title={t("admin.settings.resetMaxMessagesAria")}
                   disabled={updateMutation.isPending}
                   onClick={() => resetFieldToEnv("retention_max_messages")}
                 >
                   <RotateCcw className="size-3" aria-hidden="true" />
-                  <span className="sr-only sm:not-sr-only">Reset</span>
+                  <span className="sr-only sm:not-sr-only">{t("settings.common.reset")}</span>
                 </Button>
               ) : null}
             </div>
@@ -321,12 +325,12 @@ function AdminSettingsForm({ data }: { data: AdminSettingsResponse }) {
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <label htmlFor={bytesId} className="text-xs font-medium text-foreground">
-                  Default max storage size
+                  {t("admin.settings.maxStorageLabel")}
                 </label>
                 <SourceBadge source={data.source.retention_max_bytes} />
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                Maximum raw message bytes per project (
+                {t("admin.settings.maxStorageDescriptionPrefix")}
                 <code className="font-mono">MAILCUBBY_RETENTION_MAX_BYTES</code>).
               </p>
             </div>
@@ -346,7 +350,7 @@ function AdminSettingsForm({ data }: { data: AdminSettingsResponse }) {
                 className="w-24 tabular-nums"
               />
               <label htmlFor={bytesUnitId} className="sr-only">
-                Default max storage size unit
+                {t("admin.settings.maxStorageUnitAria")}
               </label>
               <NativeSelect
                 id={bytesUnitId}
@@ -362,13 +366,13 @@ function AdminSettingsForm({ data }: { data: AdminSettingsResponse }) {
                   type="button"
                   variant="ghost"
                   size="xs"
-                  aria-label="Reset max size to environment default"
-                  title="Reset max size to environment default"
+                  aria-label={t("admin.settings.resetMaxSizeAria")}
+                  title={t("admin.settings.resetMaxSizeAria")}
                   disabled={updateMutation.isPending}
                   onClick={() => resetFieldToEnv("retention_max_bytes")}
                 >
                   <RotateCcw className="size-3" aria-hidden="true" />
-                  <span className="sr-only sm:not-sr-only">Reset</span>
+                  <span className="sr-only sm:not-sr-only">{t("settings.common.reset")}</span>
                 </Button>
               ) : null}
             </div>
@@ -399,7 +403,7 @@ function AdminSettingsForm({ data }: { data: AdminSettingsResponse }) {
               setFormError(null);
             }}
           >
-            Reset
+            {t("settings.common.reset")}
           </Button>
           <Button
             type="submit"
@@ -407,7 +411,9 @@ function AdminSettingsForm({ data }: { data: AdminSettingsResponse }) {
             size="sm"
             disabled={!hasChanges || updateMutation.isPending}
           >
-            {updateMutation.isPending ? "Saving..." : "Save settings"}
+            {updateMutation.isPending
+              ? t("settings.common.saving")
+              : t("admin.settings.saveSettings")}
           </Button>
         </CardFooter>
       </Card>
@@ -416,6 +422,7 @@ function AdminSettingsForm({ data }: { data: AdminSettingsResponse }) {
 }
 
 export function AdminSettingsPage() {
+  const { t } = useI18n();
   const { data: meta } = useQuery(metaQueryOptions());
   const { data: me } = useQuery(authMeQueryOptions());
   const isAdmin = Boolean(meta?.mode === "server" && me?.user.is_admin);
@@ -428,8 +435,8 @@ export function AdminSettingsPage() {
   return (
     <AdminLayout
       section="settings"
-      title="Instance settings"
-      description="Configure instance identity and default retention limits across all projects."
+      title={t("admin.settings.pageTitle")}
+      description={t("admin.settings.pageDescription")}
     >
       {settingsQuery.isPending ? (
         <div className="flex flex-col gap-4">
@@ -441,7 +448,7 @@ export function AdminSettingsPage() {
           role="alert"
           className="rounded-lg border border-destructive/30 bg-destructive-subtle p-5 text-[13px] text-destructive"
         >
-          Failed to load instance settings: {getApiErrorMessage(settingsQuery.error)}
+          {t("admin.settings.loadError", { message: getApiErrorMessage(settingsQuery.error) })}
         </div>
       ) : (
         <AdminSettingsForm data={settingsQuery.data} />

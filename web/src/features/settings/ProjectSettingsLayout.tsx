@@ -26,6 +26,7 @@ import { buttonClassName } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ProjectDetail } from "@/lib/api";
 import { PROJECT_COLOR_DOT_CLASS } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { metaQueryOptions, projectQueryOptions } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -57,6 +58,7 @@ export function ProjectSettingsLayout({
   actions,
   children,
 }: ProjectSettingsLayoutProps) {
+  const { t } = useI18n();
   const { data: meta } = useQuery(metaQueryOptions());
   const { data: project, isPending, error, refetch } = useQuery(projectQueryOptions(projectSlug));
 
@@ -65,11 +67,15 @@ export function ProjectSettingsLayout({
 
   useEffect(() => {
     if (project) {
-      document.title = `${title} · ${project.name} · ${instanceName}`;
+      document.title = t("settings.layout.pageTitleWithProject", {
+        title,
+        project: project.name,
+        instance: instanceName,
+      });
     } else {
-      document.title = `${title} · ${instanceName}`;
+      document.title = t("settings.layout.pageTitle", { title, instance: instanceName });
     }
-  }, [project, title, instanceName]);
+  }, [project, title, instanceName, t]);
 
   if (error) {
     return (
@@ -101,12 +107,12 @@ export function ProjectSettingsLayout({
         <EmptyState
           icon={Lock}
           headingLevel={1}
-          title="Settings unavailable"
-          description="Project settings are not available for viewers."
+          title={t("settings.layout.unavailableTitle")}
+          description={t("settings.layout.unavailableDescription")}
           action={
             <Link to="/p/$project" params={{ project: project.slug }} className={buttonClassName()}>
               <ArrowLeft className="size-3.5" aria-hidden="true" />
-              <span>Back to {project.name}</span>
+              <span>{t("settings.layout.backToProject", { project: project.name })}</span>
             </Link>
           }
         />
@@ -134,21 +140,21 @@ export function ProjectSettingsLayout({
   if (isOwner) {
     navItems.push({
       id: "general",
-      label: "General",
+      label: t("settings.nav.general"),
       to: "/p/$project/settings/general",
       Icon: Settings2,
     });
   }
   navItems.push({
     id: "smtp",
-    label: "SMTP",
+    label: t("settings.nav.smtp"),
     to: "/p/$project/settings/smtp",
     Icon: KeyRound,
   });
   if (isServer) {
     navItems.push({
       id: "members",
-      label: "Members & invites",
+      label: t("settings.nav.members"),
       to: "/p/$project/settings/members",
       Icon: Users,
     });
@@ -156,27 +162,27 @@ export function ProjectSettingsLayout({
   if (isOwner) {
     navItems.push({
       id: "retention",
-      label: "Retention",
+      label: t("settings.nav.retention"),
       to: "/p/$project/settings/retention",
       Icon: Archive,
     });
     navItems.push({
       id: "routing",
-      label: "Routing & client view",
+      label: t("settings.nav.routing"),
       to: "/p/$project/settings/routing",
       Icon: RouteIcon,
     });
   }
   navItems.push({
     id: "api",
-    label: "API",
+    label: t("settings.nav.api"),
     to: "/p/$project/settings/api",
     Icon: Code2,
   });
   if (isServer && isOwner) {
     navItems.push({
       id: "audit",
-      label: "Audit log",
+      label: t("settings.nav.audit"),
       to: "/p/$project/settings/audit",
       Icon: ScrollText,
     });
@@ -191,7 +197,7 @@ export function ProjectSettingsLayout({
           className={settingsBackLinkClassName}
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
-          <span>Back to {project.name}</span>
+          <span>{t("settings.layout.backToProject", { project: project.name })}</span>
         </Link>
       }
       leading={
@@ -202,7 +208,7 @@ export function ProjectSettingsLayout({
       description={typeof description === "function" ? description(project) : description}
       actions={actions?.(project)}
       nav={
-        <nav aria-label="Project settings sections" className={settingsNavClassName}>
+        <nav aria-label={t("settings.layout.sectionsAria")} className={settingsNavClassName}>
           {navItems.map(({ id, label, to, Icon }) => {
             const active = section === id;
             return (

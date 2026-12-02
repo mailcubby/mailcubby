@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { api, getApiErrorMessage, unwrap } from "@/lib/api";
 import { copyToClipboard } from "@/lib/clipboard";
 import { formatBytes } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { queryKeys } from "@/lib/queryKeys";
 
 export interface RawTabProps {
@@ -16,6 +17,7 @@ export interface RawTabProps {
 }
 
 export function RawTab({ projectSlug, messageId, sizeBytes }: RawTabProps) {
+  const { t, tp } = useI18n();
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   const {
@@ -57,7 +59,7 @@ export function RawTab({ projectSlug, messageId, sizeBytes }: RawTabProps) {
   if (error) {
     return (
       <div role="alert" className="p-4 text-sm text-destructive">
-        Failed to load raw source: {getApiErrorMessage(error)}
+        {t("message.raw.loadError", { error: getApiErrorMessage(error) })}
       </div>
     );
   }
@@ -68,16 +70,19 @@ export function RawTab({ projectSlug, messageId, sizeBytes }: RawTabProps) {
     <div className="flex h-full min-h-0 flex-col bg-background">
       <div className="flex items-center justify-between gap-2 border-b border-border bg-surface px-3 py-1.5 text-xs">
         <span className="text-muted-foreground tabular-nums">
-          {lines.length} {lines.length === 1 ? "line" : "lines"} · {formatBytes(sizeBytes)}
+          {t("message.raw.stats", {
+            lines: tp("message.lineCount", lines.length),
+            size: formatBytes(sizeBytes),
+          })}
         </span>
         <div className="flex items-center gap-1.5">
           <Button
             variant="outline"
             size="xs"
-            onClick={() => void copyToClipboard(rawText, "raw source")}
+            onClick={() => void copyToClipboard(rawText, t("message.raw.copyLabel"))}
           >
             <Copy className="size-3" aria-hidden="true" />
-            <span>Copy raw</span>
+            <span>{t("message.raw.copyButton")}</span>
           </Button>
           <a
             href={emlHref}
@@ -85,7 +90,7 @@ export function RawTab({ projectSlug, messageId, sizeBytes }: RawTabProps) {
             className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-surface px-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
           >
             <Download className="size-3" aria-hidden="true" />
-            <span>Download .eml</span>
+            <span>{t("message.downloadEml")}</span>
           </a>
         </div>
       </div>

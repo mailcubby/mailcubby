@@ -3,6 +3,7 @@ import { type ReactNode, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import type { MessageDetail } from "@/lib/api";
 import { copyToClipboard } from "@/lib/clipboard";
+import { useI18n } from "@/lib/i18n";
 
 const URL_REGEX = /(https?:\/\/[^\s<>()[\]"']+)/g;
 
@@ -53,12 +54,13 @@ export interface TextTabProps {
 }
 
 export function TextTab({ message }: TextTabProps) {
+  const { t } = useI18n();
   const linked = useMemo(() => renderLinkedText(message.text), [message.text]);
 
   if (!message.text) {
     return (
       <div className="flex h-full items-center justify-center p-6 text-sm text-muted-foreground">
-        No plain text content available.
+        {t("message.text.empty")}
       </div>
     );
   }
@@ -70,22 +72,22 @@ export function TextTab({ message }: TextTabProps) {
           {message.text_generated ? (
             <span className="inline-flex items-center gap-1 text-foreground">
               <Info className="size-3.5 text-accent" aria-hidden="true" />
-              Generated from HTML
+              {t("message.text.generatedFromHtml")}
             </span>
           ) : (
-            <span>Plain text part</span>
+            <span>{t("message.text.plainTextPart")}</span>
           )}
           {message.text_truncated ? (
-            <span className="text-destructive">Truncated at 1 MiB</span>
+            <span className="text-destructive">{t("message.text.truncated")}</span>
           ) : null}
         </div>
         <Button
           variant="outline"
           size="xs"
-          onClick={() => void copyToClipboard(message.text, "text body")}
+          onClick={() => void copyToClipboard(message.text, t("message.text.copyLabel"))}
         >
           <Copy className="size-3" aria-hidden="true" />
-          <span>Copy text</span>
+          <span>{t("message.text.copyButton")}</span>
         </Button>
       </div>
 

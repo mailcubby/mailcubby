@@ -25,6 +25,7 @@ import {
   getSenderInitials,
   PROJECT_COLOR_DOT_CLASS,
 } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { useClock24hPreference } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
 
@@ -48,6 +49,7 @@ export interface MessageHeaderProps {
 }
 
 function AddressList({ label, addresses }: { label: string; addresses: ReadonlyArray<Address> }) {
+  const { t } = useI18n();
   const [expanded, setExpanded] = useState(false);
 
   if (addresses.length === 0) {
@@ -71,8 +73,8 @@ function AddressList({ label, addresses }: { label: string; addresses: ReadonlyA
             <button
               key={key}
               type="button"
-              onClick={() => void copyToClipboard(copyValue, "address")}
-              title={`Copy ${copyValue}`}
+              onClick={() => void copyToClipboard(copyValue, t("message.header.copyAddressLabel"))}
+              title={t("message.header.copyValueTitle", { value: copyValue })}
               className="max-w-full cursor-pointer truncate rounded-sm px-1 py-0.5 text-left text-foreground hover:bg-muted"
             >
               {text}
@@ -111,6 +113,7 @@ export function MessageHeader({
   tagEditorOpen,
   onTagEditorOpenChange,
 }: MessageHeaderProps) {
+  const { t } = useI18n();
   const [clock24h] = useClock24hPreference();
 
   const isViewer = projectRole === "viewer";
@@ -128,14 +131,14 @@ export function MessageHeader({
 
   const handleToggleTag = (tagName: string) => {
     const targetLower = tagName.toLowerCase();
-    const exists = message.tags.some((t) => t.toLowerCase() === targetLower);
+    const exists = message.tags.some((tag) => tag.toLowerCase() === targetLower);
     const next = exists
-      ? message.tags.filter((t) => t.toLowerCase() !== targetLower)
+      ? message.tags.filter((tag) => tag.toLowerCase() !== targetLower)
       : [...message.tags, tagName];
     onUpdateTags(next);
   };
 
-  const subject = message.subject.trim() || "(no subject)";
+  const subject = message.subject.trim() || t("common.noSubject");
   const relative = formatRelativeTime(message.received_at, new Date(), clock24h);
   const exact = formatExactTimestamp(message.received_at, clock24h).combined;
   const emlHref = `/api/v1/projects/${encodeURIComponent(projectSlug)}/messages/${encodeURIComponent(message.id)}/eml`;
@@ -147,8 +150,8 @@ export function MessageHeader({
         <div className="min-w-48 flex-1">
           <button
             type="button"
-            onClick={() => void copyToClipboard(subject, "subject")}
-            title="Click to copy subject"
+            onClick={() => void copyToClipboard(subject, t("message.header.copySubjectLabel"))}
+            title={t("message.header.copySubjectTitle")}
             className="group inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-sm text-left hover:text-accent"
           >
             <h2 className="truncate text-lg leading-[26px] font-semibold tracking-[-0.01em] text-foreground group-hover:text-accent">
@@ -165,8 +168,8 @@ export function MessageHeader({
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Previous message"
-            title="Previous message (k)"
+            aria-label={t("message.header.previousMessage")}
+            title={t("message.header.previousMessageTitle")}
             disabled={!hasPrevious}
             onClick={onPrevious}
             className="size-7"
@@ -176,8 +179,8 @@ export function MessageHeader({
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Next message"
-            title="Next message (j)"
+            aria-label={t("message.header.nextMessage")}
+            title={t("message.header.nextMessageTitle")}
             disabled={!hasNext}
             onClick={onNext}
             className="size-7"
@@ -191,8 +194,14 @@ export function MessageHeader({
             <Button
               variant="ghost"
               size="icon"
-              aria-label={message.seen ? "Mark unread" : "Mark read"}
-              title={message.seen ? "Mark unread (u)" : "Mark read (u)"}
+              aria-label={
+                message.seen ? t("message.header.markUnread") : t("message.header.markRead")
+              }
+              title={
+                message.seen
+                  ? t("message.header.markUnreadTitle")
+                  : t("message.header.markReadTitle")
+              }
               disabled={isUpdatingSeen}
               onClick={onToggleSeen}
               className="size-7"
@@ -209,8 +218,8 @@ export function MessageHeader({
             <a
               href={emlHref}
               download
-              aria-label="Download .eml"
-              title="Download .eml"
+              aria-label={t("message.downloadEml")}
+              title={t("message.downloadEml")}
               className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <Download className="size-3.5" aria-hidden="true" />
@@ -220,9 +229,11 @@ export function MessageHeader({
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Copy link to message"
-            title="Copy link to message"
-            onClick={() => void copyToClipboard(window.location.href, "message link")}
+            aria-label={t("message.header.copyLink")}
+            title={t("message.header.copyLink")}
+            onClick={() =>
+              void copyToClipboard(window.location.href, t("message.header.copyLinkLabel"))
+            }
             className="size-7"
           >
             <Link2 className="size-3.5" aria-hidden="true" />
@@ -233,8 +244,8 @@ export function MessageHeader({
               href={message.render_url}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Open preview in new window"
-              title="Open preview in new window"
+              aria-label={t("message.header.openPreviewWindow")}
+              title={t("message.header.openPreviewWindow")}
               className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <ExternalLink className="size-3.5" aria-hidden="true" />
@@ -245,8 +256,8 @@ export function MessageHeader({
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Delete message"
-              title="Delete message (e)"
+              aria-label={t("message.header.deleteMessage")}
+              title={t("message.header.deleteMessageTitle")}
               onClick={onDelete}
               className="size-7 text-muted-foreground hover:text-destructive"
             >
@@ -265,21 +276,28 @@ export function MessageHeader({
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <div className="flex flex-wrap items-baseline gap-x-1.5 text-[13px]">
-            <span className="w-9 shrink-0 text-xs text-muted-foreground">From</span>
+            <span className="w-9 shrink-0 text-xs text-muted-foreground">
+              {t("message.header.from")}
+            </span>
             <button
               type="button"
               onClick={() =>
-                void copyToClipboard(message.from.address || message.from.name, "sender address")
+                void copyToClipboard(
+                  message.from.address || message.from.name,
+                  t("message.header.copySenderLabel"),
+                )
               }
-              title={`Copy ${message.from.address || message.from.name}`}
+              title={t("message.header.copyValueTitle", {
+                value: message.from.address || message.from.name,
+              })}
               className="max-w-full cursor-pointer truncate rounded-sm px-1 py-0.5 text-left font-medium text-foreground hover:bg-muted"
             >
               {formatAddress(message.from)}
             </button>
           </div>
-          <AddressList label="To" addresses={message.to} />
-          <AddressList label="Cc" addresses={message.cc} />
-          <AddressList label="Bcc" addresses={message.bcc} />
+          <AddressList label={t("message.header.to")} addresses={message.to} />
+          <AddressList label={t("message.header.cc")} addresses={message.cc} />
+          <AddressList label={t("message.header.bcc")} addresses={message.bcc} />
         </div>
 
         <div className="flex shrink-0 flex-col items-end gap-1 text-xs text-muted-foreground tabular-nums">
@@ -291,9 +309,9 @@ export function MessageHeader({
       {(!isViewer && message.credential_label) || message.tags.length > 0 || canEditTags ? (
         <div className="flex flex-wrap items-center gap-1.5">
           {!isViewer && message.credential_label ? (
-            <Badge variant="neutral" title="SMTP credential that sent this message">
+            <Badge variant="neutral" title={t("message.header.credentialTitle")}>
               <KeyRound className="size-3 shrink-0" aria-hidden="true" />
-              via {message.credential_label}
+              {t("message.header.viaCredential", { label: message.credential_label })}
             </Badge>
           ) : null}
           {message.tags.map((tag) => {
@@ -305,7 +323,7 @@ export function MessageHeader({
                 {canEditTags ? (
                   <button
                     type="button"
-                    aria-label={`Remove tag ${tag}`}
+                    aria-label={t("message.header.removeTagAria", { tag })}
                     disabled={isUpdatingTags}
                     onClick={() => handleToggleTag(tag)}
                     className="inline-flex size-3.5 cursor-pointer items-center justify-center rounded-xs text-muted-foreground hover:text-foreground"
@@ -325,8 +343,10 @@ export function MessageHeader({
               selectedTags={message.tags}
               disabled={isUpdatingTags}
               onToggleTag={handleToggleTag}
-              triggerLabel={message.tags.length > 0 ? "Edit tags" : "Add tag"}
-              triggerTitle="Edit tags (t)"
+              triggerLabel={
+                message.tags.length > 0 ? t("message.header.editTags") : t("message.header.addTag")
+              }
+              triggerTitle={t("message.header.editTagsTitle")}
               triggerClassName="h-6 rounded-full border-dashed px-2.5"
             />
           ) : null}

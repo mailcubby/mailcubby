@@ -18,6 +18,7 @@ import {
   unwrap,
 } from "@/lib/api";
 import { formatBytes, formatCount, formatRetentionAge } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { queryKeys } from "@/lib/queryKeys";
 import {
   type AgeUnit,
@@ -58,6 +59,7 @@ function UsageBar({
   currentText: string;
   limitText: string;
 }) {
+  const { t } = useI18n();
   const hasLimit = limit > 0;
   const rawPct = hasLimit ? Math.round((current / limit) * 100) : 0;
   const clampedPct = Math.min(100, Math.max(0, rawPct));
@@ -69,7 +71,7 @@ function UsageBar({
         {hasLimit ? (
           <span className="text-xs font-medium text-foreground tabular-nums">{rawPct}%</span>
         ) : (
-          <span className="text-xs text-muted-foreground">Unlimited</span>
+          <span className="text-xs text-muted-foreground">{t("format.unlimited")}</span>
         )}
       </div>
       <div className="mt-1.5 text-sm font-semibold text-foreground tabular-nums">
@@ -78,7 +80,7 @@ function UsageBar({
       {hasLimit ? (
         <div
           role="progressbar"
-          aria-label={`${label} retention usage`}
+          aria-label={t("settings.retention.usageBarAria", { label })}
           aria-valuemin={0}
           aria-valuemax={limit}
           aria-valuenow={current}
@@ -98,6 +100,7 @@ function UsageBar({
 }
 
 function RetentionSettingsForm({ project }: { project: ProjectDetail }) {
+  const { t, tp } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -187,7 +190,7 @@ function RetentionSettingsForm({ project }: { project: ProjectDetail }) {
       setFormError(null);
       queryClient.setQueryData(queryKeys.project(project.slug), updated);
       await queryClient.invalidateQueries({ queryKey: queryKeys.projects() });
-      toast.success("Retention settings saved");
+      toast.success(t("settings.retention.savedToast"));
     },
     onError: (err) => {
       if (err instanceof ApiError && err.details) {
@@ -197,8 +200,8 @@ function RetentionSettingsForm({ project }: { project: ProjectDetail }) {
           return;
         }
       }
-      setFormError(getApiErrorMessage(err, "Failed to update retention settings"));
-      handleApiError(err, "Failed to update retention settings");
+      setFormError(getApiErrorMessage(err, t("settings.retention.updateError")));
+      handleApiError(err, t("settings.retention.updateError"));
     },
   });
 
@@ -222,15 +225,15 @@ function RetentionSettingsForm({ project }: { project: ProjectDetail }) {
   const handleSave = (e: FormEvent) => {
     e.preventDefault();
     if (!inheritAge && nextAgeVal === null) {
-      setFormError("Max age must be a non-negative number (0 = unlimited).");
+      setFormError(t("settings.retention.maxAgeError"));
       return;
     }
     if (!inheritMessages && nextMessagesVal === null) {
-      setFormError("Max messages must be a non-negative integer (0 = unlimited).");
+      setFormError(t("settings.retention.maxMessagesError"));
       return;
     }
     if (!inheritBytes && nextBytesVal === null) {
-      setFormError("Max storage size must be a non-negative number (0 = unlimited).");
+      setFormError(t("settings.retention.maxBytesError"));
       return;
     }
     setFormError(null);
@@ -258,30 +261,36 @@ function RetentionSettingsForm({ project }: { project: ProjectDetail }) {
   const defaultAgeLabel = formatRetentionAge(defaults.retention_max_age);
   const defaultMessagesLabel =
     defaults.retention_max_messages > 0
-      ? `${formatCount(defaults.retention_max_messages)} messages`
-      : "Unlimited";
+      ? tp("settings.retention.messagesCount", defaults.retention_max_messages, {
+          count: formatCount(defaults.retention_max_messages),
+        })
+      : t("format.unlimited");
   const defaultBytesLabel =
-    defaults.retention_max_bytes > 0 ? formatBytes(defaults.retention_max_bytes) : "Unlimited";
+    defaults.retention_max_bytes > 0
+      ? formatBytes(defaults.retention_max_bytes)
+      : t("format.unlimited");
 
   return (
     <>
       <Card aria-labelledby="usage-heading">
         <CardHeader
           titleId="usage-heading"
-          title="Current usage"
-          description="Oldest messages are pruned automatically whenever any active limit is exceeded."
+          title={t("settings.retention.usageTitle")}
+          description={t("settings.retention.usageDescription")}
         />
         <CardContent>
           <div className="grid gap-4 sm:grid-cols-2">
             <UsageBar
-              label="Messages"
+              label={t("settings.retention.usageMessagesLabel")}
               current={project.message_count}
               limit={effectiveMessages}
               currentText={formatCount(project.message_count)}
-              limitText={`${formatCount(effectiveMessages)} messages`}
+              limitText={tp("settings.retention.messagesCount", effectiveMessages, {
+                count: formatCount(effectiveMessages),
+              })}
             />
             <UsageBar
-              label="Storage"
+              label={t("settings.retention.usageStorageLabel")}
               current={project.size_bytes}
               limit={effectiveBytes}
               currentText={formatBytes(project.size_bytes)}
@@ -290,11 +299,11 @@ function RetentionSettingsForm({ project }: { project: ProjectDetail }) {
           </div>
 
           <p className="mt-3 text-xs text-muted-foreground">
-            Age policy:{" "}
+            {t("settings.retention.agePolicyPrefix")}{" "}
             <span className="font-medium text-foreground">
               {effectiveAge > 0
-                ? `Keep messages for ${formatRetentionAge(effectiveAge)}`
-                : "No age limit"}
+                ? t("settings.retention.keepForAge", { age: formatRetentionAge(effectiveAge) })
+                : t("settings.retention.noAgeLimit")}
             </span>
           </p>
         </CardContent>
@@ -303,11 +312,12 @@ function RetentionSettingsForm({ project }: { project: ProjectDetail }) {
       <Card aria-labelledby="limits-heading">
         <CardHeader
           titleId="limits-heading"
-          title="Retention limits"
+          title={t("settings.retention.limitsTitle")}
           description={
             <>
-              Inherit instance defaults or set per-project overrides. Enter{" "}
-              <code className="font-mono text-foreground">0</code> to disable a specific limit.
+              {t("settings.retention.limitsDescriptionPrefix")}{" "}
+              <code className="font-mono text-foreground">0</code>{" "}
+              {t("settings.retention.limitsDescriptionSuffix")}
             </>
           }
         />
@@ -317,9 +327,11 @@ function RetentionSettingsForm({ project }: { project: ProjectDetail }) {
             <div className="flex flex-col gap-3 pb-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="text-[13px] font-medium text-foreground">Max age</div>
+                  <div className="text-[13px] font-medium text-foreground">
+                    {t("settings.retention.maxAgeLabel")}
+                  </div>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    Remove messages older than this threshold.
+                    {t("settings.retention.maxAgeDescription")}
                   </p>
                 </div>
                 <label
@@ -342,13 +354,13 @@ function RetentionSettingsForm({ project }: { project: ProjectDetail }) {
                     }}
                     className="size-3.5 rounded-sm border border-border accent-accent"
                   />
-                  <span>Inherit instance default ({defaultAgeLabel})</span>
+                  <span>{t("settings.retention.inheritDefault", { value: defaultAgeLabel })}</span>
                 </label>
               </div>
               {!inheritAge ? (
                 <div className="flex items-center gap-2">
                   <label htmlFor={ageValId} className="sr-only">
-                    Max age
+                    {t("settings.retention.maxAgeLabel")}
                   </label>
                   <Input
                     id={ageValId}
@@ -365,17 +377,19 @@ function RetentionSettingsForm({ project }: { project: ProjectDetail }) {
                     className="w-28 tabular-nums"
                   />
                   <label htmlFor={ageUnitId} className="sr-only">
-                    Max age unit
+                    {t("settings.retention.maxAgeUnitAria")}
                   </label>
                   <NativeSelect
                     id={ageUnitId}
                     value={ageUnit}
                     onChange={(e) => setAgeUnit(e.target.value as AgeUnit)}
                   >
-                    <option value="days">days</option>
-                    <option value="hours">hours</option>
+                    <option value="days">{t("settings.retention.unitDays")}</option>
+                    <option value="hours">{t("settings.retention.unitHours")}</option>
                   </NativeSelect>
-                  <span className="text-xs text-muted-foreground">0 = unlimited</span>
+                  <span className="text-xs text-muted-foreground">
+                    {t("settings.retention.zeroUnlimited")}
+                  </span>
                 </div>
               ) : null}
             </div>
@@ -383,9 +397,11 @@ function RetentionSettingsForm({ project }: { project: ProjectDetail }) {
             <div className="flex flex-col gap-3 py-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="text-[13px] font-medium text-foreground">Max messages</div>
+                  <div className="text-[13px] font-medium text-foreground">
+                    {t("settings.retention.maxMessagesLabel")}
+                  </div>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    Keep at most this many newest messages in the project.
+                    {t("settings.retention.maxMessagesDescription")}
                   </p>
                 </div>
                 <label
@@ -406,13 +422,15 @@ function RetentionSettingsForm({ project }: { project: ProjectDetail }) {
                     }}
                     className="size-3.5 rounded-sm border border-border accent-accent"
                   />
-                  <span>Inherit instance default ({defaultMessagesLabel})</span>
+                  <span>
+                    {t("settings.retention.inheritDefault", { value: defaultMessagesLabel })}
+                  </span>
                 </label>
               </div>
               {!inheritMessages ? (
                 <div className="flex items-center gap-2">
                   <label htmlFor={messagesValId} className="sr-only">
-                    Max messages
+                    {t("settings.retention.maxMessagesLabel")}
                   </label>
                   <Input
                     id={messagesValId}
@@ -428,7 +446,9 @@ function RetentionSettingsForm({ project }: { project: ProjectDetail }) {
                     }}
                     className="w-32 tabular-nums"
                   />
-                  <span className="text-xs text-muted-foreground">messages (0 = unlimited)</span>
+                  <span className="text-xs text-muted-foreground">
+                    {t("settings.retention.messagesZeroUnlimited")}
+                  </span>
                 </div>
               ) : null}
             </div>
@@ -436,9 +456,11 @@ function RetentionSettingsForm({ project }: { project: ProjectDetail }) {
             <div className="flex flex-col gap-3 pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="text-[13px] font-medium text-foreground">Max storage size</div>
+                  <div className="text-[13px] font-medium text-foreground">
+                    {t("settings.retention.maxStorageLabel")}
+                  </div>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    Cap total raw message bytes retained in the project.
+                    {t("settings.retention.maxStorageDescription")}
                   </p>
                 </div>
                 <label
@@ -461,13 +483,15 @@ function RetentionSettingsForm({ project }: { project: ProjectDetail }) {
                     }}
                     className="size-3.5 rounded-sm border border-border accent-accent"
                   />
-                  <span>Inherit instance default ({defaultBytesLabel})</span>
+                  <span>
+                    {t("settings.retention.inheritDefault", { value: defaultBytesLabel })}
+                  </span>
                 </label>
               </div>
               {!inheritBytes ? (
                 <div className="flex items-center gap-2">
                   <label htmlFor={bytesValId} className="sr-only">
-                    Max storage size
+                    {t("settings.retention.maxStorageLabel")}
                   </label>
                   <Input
                     id={bytesValId}
@@ -484,7 +508,7 @@ function RetentionSettingsForm({ project }: { project: ProjectDetail }) {
                     className="w-28 tabular-nums"
                   />
                   <label htmlFor={bytesUnitId} className="sr-only">
-                    Max storage size unit
+                    {t("settings.retention.maxStorageUnitAria")}
                   </label>
                   <NativeSelect
                     id={bytesUnitId}
@@ -495,7 +519,9 @@ function RetentionSettingsForm({ project }: { project: ProjectDetail }) {
                     <option value="MB">MB</option>
                     <option value="GB">GB</option>
                   </NativeSelect>
-                  <span className="text-xs text-muted-foreground">0 = unlimited</span>
+                  <span className="text-xs text-muted-foreground">
+                    {t("settings.retention.zeroUnlimited")}
+                  </span>
                 </div>
               ) : null}
             </div>
@@ -515,7 +541,7 @@ function RetentionSettingsForm({ project }: { project: ProjectDetail }) {
               disabled={!hasChanges || updateMutation.isPending}
               onClick={handleReset}
             >
-              Reset
+              {t("settings.common.reset")}
             </Button>
             <Button
               type="submit"
@@ -523,7 +549,9 @@ function RetentionSettingsForm({ project }: { project: ProjectDetail }) {
               size="sm"
               disabled={!hasChanges || updateMutation.isPending}
             >
-              {updateMutation.isPending ? "Saving..." : "Save changes"}
+              {updateMutation.isPending
+                ? t("settings.common.saving")
+                : t("settings.common.saveChanges")}
             </Button>
           </CardFooter>
         </form>
@@ -533,12 +561,13 @@ function RetentionSettingsForm({ project }: { project: ProjectDetail }) {
 }
 
 export function RetentionSettingsSection({ projectSlug }: { projectSlug: string }) {
+  const { t } = useI18n();
   return (
     <ProjectSettingsLayout
       projectSlug={projectSlug}
       section="retention"
-      title="Retention"
-      description="Control how long messages are kept and view project storage usage against limits."
+      title={t("settings.nav.retention")}
+      description={t("settings.retention.pageDescription")}
     >
       {(project) => <RetentionSettingsForm project={project} />}
     </ProjectSettingsLayout>

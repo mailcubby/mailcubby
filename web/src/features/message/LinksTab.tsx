@@ -43,6 +43,7 @@ import {
 } from "@/lib/api";
 import { copyToClipboard } from "@/lib/clipboard";
 import { formatCount } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { messageLinksQueryOptions } from "@/lib/queries";
 import { queryKeys } from "@/lib/queryKeys";
 
@@ -61,6 +62,7 @@ export function LinksTab({
   linkCheckEnabled,
   mode,
 }: LinksTabProps) {
+  const { t, tp } = useI18n();
   const queryClient = useQueryClient();
   const idPrefix = useId();
   const headingId = `${idPrefix}-heading`;
@@ -122,10 +124,10 @@ export function LinksTab({
           }
           return next;
         });
-        setLiveAnnouncement("Checking link...");
+        setLiveAnnouncement(t("message.links.announceCheckingSingle"));
       } else {
         setCheckingAll(true);
-        setLiveAnnouncement("Checking all links...");
+        setLiveAnnouncement(t("message.links.announceCheckingAll"));
       }
 
       try {
@@ -153,8 +155,10 @@ export function LinksTab({
         if (err instanceof ApiError && err.code === "feature_disabled") {
           void queryClient.invalidateQueries({ queryKey: queryKeys.meta() });
         }
-        handleApiError(err, "Could not check links");
-        setLiveAnnouncement(`Link check failed: ${getApiErrorMessage(err)}.`);
+        handleApiError(err, t("message.links.checkErrorFallback"));
+        setLiveAnnouncement(
+          t("message.links.announceCheckFailed", { error: getApiErrorMessage(err) }),
+        );
       } finally {
         if (mountedRef.current) {
           if (isSingle && urls) {
@@ -171,7 +175,7 @@ export function LinksTab({
         }
       }
     },
-    [canActiveCheck, projectSlug, messageId, queryClient],
+    [canActiveCheck, projectSlug, messageId, queryClient, t],
   );
 
   if (isPending) {
@@ -191,11 +195,11 @@ export function LinksTab({
         <EmptyState
           icon={AlertCircle}
           headingLevel={3}
-          title="Could not load links"
+          title={t("message.links.loadErrorTitle")}
           description={getApiErrorMessage(error)}
           action={
             <Button variant="outline" size="xs" onClick={() => void refetch()}>
-              Retry
+              {t("common.retry")}
             </Button>
           }
         />
@@ -220,10 +224,7 @@ export function LinksTab({
             className="flex items-start gap-2.5 rounded-lg border border-warning/30 bg-warning-subtle px-3.5 py-2.5 text-xs text-warning-foreground"
           >
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
-            <p>
-              This message exceeded the offline link extraction limit. Only the first{" "}
-              {formatCount(data.links.length)} unique links are shown.
-            </p>
+            <p>{t("message.links.truncatedNotice", { count: formatCount(data.links.length) })}</p>
           </div>
         ) : null}
 
@@ -235,8 +236,8 @@ export function LinksTab({
             <Info className="mt-0.5 size-4 shrink-0 text-info" aria-hidden="true" />
             <p>
               {mode === "server"
-                ? "Active link checking is disabled on this server. Set MAILCUBBY_LINK_CHECK_ENABLED=true to enable outbound link checks."
-                : "Active link checking is disabled by configuration (MAILCUBBY_LINK_CHECK_ENABLED=false). Offline link extraction remains available."}
+                ? t("message.links.disabledServer")
+                : t("message.links.disabledLocal")}
             </p>
           </div>
         ) : null}
@@ -246,8 +247,8 @@ export function LinksTab({
             <EmptyState
               icon={Link2}
               headingLevel={3}
-              title="No links found"
-              description="No links were extracted from this message's HTML, plain text, or headers."
+              title={t("message.links.emptyTitle")}
+              description={t("message.links.emptyDescription")}
             />
           </section>
         ) : (
@@ -262,11 +263,13 @@ export function LinksTab({
                     id={headingId}
                     className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
                   >
-                    Extracted Links
+                    {t("message.links.extractedHeading")}
                   </h3>
                   <span className="text-xs text-muted-foreground tabular-nums">
-                    {formatCount(data.total)} {data.total === 1 ? "link" : "links"} ·{" "}
-                    {formatCount(data.checkable_count)} checkable
+                    {tp("message.links.countCheckable", data.total, {
+                      count: formatCount(data.total),
+                      checkable: formatCount(data.checkable_count),
+                    })}
                   </span>
                 </div>
 
@@ -282,7 +285,9 @@ export function LinksTab({
                     ) : (
                       <RefreshCw className="size-3.5" aria-hidden="true" />
                     )}
-                    <span>{checkingAll ? "Checking…" : "Check all links"}</span>
+                    <span>
+                      {checkingAll ? t("message.links.checking") : t("message.links.checkAll")}
+                    </span>
                   </Button>
                 ) : null}
               </div>
@@ -293,48 +298,47 @@ export function LinksTab({
                     className="mt-0.5 size-3.5 shrink-0 text-warning"
                     aria-hidden="true"
                   />
-                  <p>
-                    Active checks send HTTP requests from Mailcubby and may trigger single-use links
-                    (password resets, magic links, or one-click unsubscribe). Use a row&apos;s Check
-                    button to skip sensitive links.
-                  </p>
+                  <p>{t("message.links.activeCheckWarning")}</p>
                 </div>
               ) : null}
 
               {showCheckedSummary ? (
                 <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
                   <span className="text-xs text-muted-foreground tabular-nums">
-                    Checked {formatCount(summary.total)}:
+                    {t("message.links.checkedLabel", { count: formatCount(summary.total) })}
                   </span>
                   {summary.ok > 0 ? (
                     <Badge variant="success" dot>
-                      {formatCount(summary.ok)} OK
+                      {t("message.links.summaryOk", { count: formatCount(summary.ok) })}
                     </Badge>
                   ) : null}
                   {summary.redirect > 0 ? (
                     <Badge variant="info" dot>
-                      {formatCount(summary.redirect)}{" "}
-                      {summary.redirect === 1 ? "redirect" : "redirects"}
+                      {tp("message.links.summaryRedirect", summary.redirect, {
+                        count: formatCount(summary.redirect),
+                      })}
                     </Badge>
                   ) : null}
                   {summary.broken > 0 ? (
                     <Badge variant="destructive" dot>
-                      {formatCount(summary.broken)} broken
+                      {t("message.links.summaryBroken", { count: formatCount(summary.broken) })}
                     </Badge>
                   ) : null}
                   {summary.blocked > 0 ? (
                     <Badge variant="warning" dot>
-                      {formatCount(summary.blocked)} blocked
+                      {t("message.links.summaryBlocked", { count: formatCount(summary.blocked) })}
                     </Badge>
                   ) : null}
                   {summary.error > 0 ? (
                     <Badge variant="destructive" dot>
-                      {formatCount(summary.error)} {summary.error === 1 ? "error" : "errors"}
+                      {tp("message.links.summaryError", summary.error, {
+                        count: formatCount(summary.error),
+                      })}
                     </Badge>
                   ) : null}
                   {summary.skipped > 0 ? (
                     <Badge variant="neutral" dot>
-                      {formatCount(summary.skipped)} skipped
+                      {t("message.links.summarySkipped", { count: formatCount(summary.skipped) })}
                     </Badge>
                   ) : null}
                 </div>
@@ -343,16 +347,24 @@ export function LinksTab({
 
             <div className="overflow-x-auto rounded-lg border border-border bg-surface">
               <Table>
-                <caption className="sr-only">Extracted links from this message</caption>
+                <caption className="sr-only">{t("message.links.tableCaption")}</caption>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="border-t-0">Link</TableHead>
-                    <TableHead className="w-32 border-t-0">Source</TableHead>
-                    <TableHead className="w-20 border-t-0 text-right">Count</TableHead>
+                    <TableHead className="border-t-0">{t("message.links.colLink")}</TableHead>
+                    <TableHead className="w-32 border-t-0">
+                      {t("message.links.colSource")}
+                    </TableHead>
+                    <TableHead className="w-20 border-t-0 text-right">
+                      {t("message.links.colCount")}
+                    </TableHead>
                     {showStatusColumn ? (
-                      <TableHead className="w-52 border-t-0">Status</TableHead>
+                      <TableHead className="w-52 border-t-0">
+                        {t("message.links.colStatus")}
+                      </TableHead>
                     ) : null}
-                    <TableHead className="w-36 border-t-0 text-right">Actions</TableHead>
+                    <TableHead className="w-36 border-t-0 text-right">
+                      {t("message.links.colActions")}
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -376,7 +388,7 @@ export function LinksTab({
                               </span>
                             ) : (
                               <span className="text-xs italic text-muted-foreground">
-                                (missing href)
+                                {t("message.links.missingHref")}
                               </span>
                             )}
                             {link.text ? (
@@ -421,7 +433,7 @@ export function LinksTab({
                           {formatCount(link.count)}×
                           <span className="sr-only">
                             {" "}
-                            {link.count === 1 ? "occurrence" : "occurrences"}
+                            {tp("message.occurrenceWord", link.count)}
                           </span>
                         </TableCell>
 
@@ -429,7 +441,7 @@ export function LinksTab({
                           <TableCell className="align-top">
                             {isRowChecking ? (
                               <Badge variant="neutral" dot>
-                                Checking…
+                                {t("message.links.checking")}
                               </Badge>
                             ) : statusMeta && result ? (
                               <div className="flex flex-col items-start gap-1">
@@ -450,15 +462,20 @@ export function LinksTab({
                                 ) : null}
                                 {result.duration_ms > 0 || result.cached ? (
                                   <span className="text-[11px] text-muted-foreground tabular-nums">
-                                    {formatDurationMs(result.duration_ms)}
-                                    {result.cached ? " · cached" : ""}
+                                    {result.cached
+                                      ? t("message.links.durationCached", {
+                                          duration: formatDurationMs(result.duration_ms),
+                                        })
+                                      : formatDurationMs(result.duration_ms)}
                                   </span>
                                 ) : null}
                               </div>
                             ) : link.checkable ? (
-                              <span className="text-xs text-muted-foreground">Not checked</span>
+                              <span className="text-xs text-muted-foreground">
+                                {t("message.links.notChecked")}
+                              </span>
                             ) : (
-                              <Badge variant="outline">Not checkable</Badge>
+                              <Badge variant="outline">{t("message.links.notCheckable")}</Badge>
                             )}
                           </TableCell>
                         ) : null}
@@ -470,13 +487,19 @@ export function LinksTab({
                                 variant="outline"
                                 size="xs"
                                 disabled={isAnyCheckRunning}
-                                aria-label={`${result ? "Recheck" : "Check"} ${link.url}`}
+                                aria-label={
+                                  result
+                                    ? t("message.links.recheckUrlAria", { url: link.url })
+                                    : t("message.links.checkUrlAria", { url: link.url })
+                                }
                                 onClick={() => void runActiveCheck([link.url])}
                               >
                                 {isRowChecking ? (
                                   <Loader2 className="size-3 animate-spin" aria-hidden="true" />
                                 ) : null}
-                                <span>{result ? "Recheck" : "Check"}</span>
+                                <span>
+                                  {result ? t("message.links.recheck") : t("message.links.check")}
+                                </span>
                               </Button>
                             ) : null}
 
@@ -485,12 +508,18 @@ export function LinksTab({
                               size="icon"
                               disabled={!link.url}
                               aria-label={
-                                link.url ? `Copy URL ${link.url}` : "Copy URL unavailable"
+                                link.url
+                                  ? t("message.links.copyUrlAria", { url: link.url })
+                                  : t("message.links.copyUrlUnavailableAria")
                               }
-                              title={link.url ? "Copy URL" : "No URL to copy"}
+                              title={
+                                link.url
+                                  ? t("message.links.copyUrl")
+                                  : t("message.links.noUrlToCopy")
+                              }
                               onClick={() => {
                                 if (link.url) {
-                                  void copyToClipboard(link.url, "Link URL");
+                                  void copyToClipboard(link.url, t("message.links.copyUrlLabel"));
                                 }
                               }}
                               className="size-7"
@@ -503,8 +532,8 @@ export function LinksTab({
                                 href={link.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                aria-label={`Open ${link.url} in new tab`}
-                                title="Open in new tab"
+                                aria-label={t("message.links.openNewTabAria", { url: link.url })}
+                                title={t("message.openInNewTab")}
                                 className={buttonClassName({
                                   variant: "ghost",
                                   size: "icon",
@@ -520,13 +549,15 @@ export function LinksTab({
                                 disabled
                                 aria-label={
                                   hasCredentialsWarning
-                                    ? "Open in new tab unavailable for link with embedded credentials"
-                                    : `Open in new tab unavailable for ${link.scheme || "missing"} link`
+                                    ? t("message.links.openUnavailableCredentialsAria")
+                                    : t("message.links.openUnavailableSchemeAria", {
+                                        scheme: link.scheme || t("message.links.missingScheme"),
+                                      })
                                 }
                                 title={
                                   hasCredentialsWarning
-                                    ? "Links with embedded credentials cannot be opened in a new tab"
-                                    : "Only HTTP(S) links can be opened in a new tab"
+                                    ? t("message.links.openUnavailableCredentialsTitle")
+                                    : t("message.links.openUnavailableSchemeTitle")
                                 }
                                 className="size-7"
                               >

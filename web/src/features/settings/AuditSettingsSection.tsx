@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { NativeSelect } from "@/components/ui/select";
 import { ProjectSettingsLayout } from "@/features/settings/ProjectSettingsLayout";
 import { api, getApiErrorMessage, type ProjectDetail, unwrap } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 import { metaQueryOptions } from "@/lib/queries";
 import { queryKeys } from "@/lib/queryKeys";
 
@@ -16,13 +17,14 @@ export interface AuditSettingsSectionProps {
 }
 
 export function AuditSettingsSection({ projectSlug }: AuditSettingsSectionProps) {
+  const { t } = useI18n();
   const { data: meta } = useQuery(metaQueryOptions());
   return (
     <ProjectSettingsLayout
       projectSlug={projectSlug}
       section="audit"
-      title="Audit log"
-      description="Security and management events recorded for this project."
+      title={t("settings.nav.audit")}
+      description={t("settings.audit.pageDescription")}
       actions={(project) =>
         meta?.mode === "server" && project.role === "owner" ? (
           <AuditRefreshButton projectSlug={project.slug} />
@@ -36,6 +38,7 @@ export function AuditSettingsSection({ projectSlug }: AuditSettingsSectionProps)
 
 /** AuditRefreshButton sits in the page header, like Refresh on Admin > Audit log and Stats. */
 function AuditRefreshButton({ projectSlug }: { projectSlug: string }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   // Every action filter of this project's audit log shares this key prefix.
   const auditKey = queryKeys.projectAudit(projectSlug).slice(0, 3);
@@ -49,12 +52,13 @@ function AuditRefreshButton({ projectSlug }: { projectSlug: string }) {
       onClick={() => void queryClient.refetchQueries({ queryKey: auditKey, type: "active" })}
     >
       <RefreshCw className="size-3.5" aria-hidden="true" />
-      <span>Refresh</span>
+      <span>{t("settings.common.refresh")}</span>
     </Button>
   );
 }
 
 function AuditSettingsContent({ project }: { project: ProjectDetail }) {
+  const { t } = useI18n();
   const { data: meta } = useQuery(metaQueryOptions());
   const isServer = meta?.mode === "server";
   const isOwner = project.role === "owner";
@@ -88,11 +92,11 @@ function AuditSettingsContent({ project }: { project: ProjectDetail }) {
       <Card>
         <EmptyState
           icon={Lock}
-          title="Audit log unavailable"
+          title={t("settings.audit.unavailableTitle")}
           description={
             isServer
-              ? "Only project owners and instance administrators can view the project audit log."
-              : "Audit logs are available in server mode."
+              ? t("settings.audit.unavailableOwnerOnly")
+              : t("settings.audit.unavailableServerMode")
           }
         />
       </Card>
@@ -109,14 +113,14 @@ function AuditSettingsContent({ project }: { project: ProjectDetail }) {
             htmlFor="project-audit-action"
             className="block text-xs font-medium text-muted-foreground"
           >
-            Action
+            {t("audit.action")}
           </label>
           <NativeSelect
             id="project-audit-action"
             value={actionFilter}
             onChange={(e) => setActionFilter(e.target.value)}
           >
-            <option value="">All actions</option>
+            <option value="">{t("settings.audit.allActions")}</option>
             {PROJECT_AUDIT_ACTIONS.map((action) => (
               <option key={action} value={action}>
                 {action}
@@ -127,7 +131,7 @@ function AuditSettingsContent({ project }: { project: ProjectDetail }) {
 
         {actionFilter ? (
           <Button type="button" variant="ghost" size="sm" onClick={() => setActionFilter("")}>
-            Clear filter
+            {t("settings.audit.clearFilter")}
           </Button>
         ) : null}
       </div>
@@ -137,7 +141,7 @@ function AuditSettingsContent({ project }: { project: ProjectDetail }) {
           role="alert"
           className="rounded-lg border border-destructive/30 bg-destructive-subtle px-5 py-3 text-[13px] text-destructive"
         >
-          {getApiErrorMessage(auditQuery.error, "Failed to load project audit log.")}
+          {getApiErrorMessage(auditQuery.error, t("settings.audit.loadError"))}
         </div>
       ) : (
         <AuditLogTable

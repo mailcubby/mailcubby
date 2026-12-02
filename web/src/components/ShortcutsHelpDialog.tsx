@@ -1,55 +1,56 @@
 import { Link } from "@tanstack/react-router";
 import { Dialog } from "@/components/ui/dialog";
+import { type TranslationKey, useI18n } from "@/lib/i18n";
 import { useSingleKeyShortcutsPreference } from "@/lib/preferences";
 
 interface ShortcutGroup {
-  title: string;
+  titleKey: TranslationKey;
   items: ReadonlyArray<{
     keys: ReadonlyArray<string>;
-    description: string;
+    descriptionKey: TranslationKey;
   }>;
 }
 
 const SHORTCUT_GROUPS: ReadonlyArray<ShortcutGroup> = [
   {
-    title: "Navigation",
+    titleKey: "shortcuts.navigation.title",
     items: [
-      { keys: ["j", "k"], description: "Next / previous message or project" },
-      { keys: ["Enter", "o"], description: "Open focused message / focus reading pane" },
-      { keys: ["Esc"], description: "Close dialog, clear selection, or return to list" },
-      { keys: ["["], description: "Toggle sidebar" },
-      { keys: ["g", "p"], description: "Go to Projects" },
-      { keys: ["g", "s"], description: "Go to Project settings" },
-      { keys: ["g", "a"], description: "Go to Preferences" },
+      { keys: ["j", "k"], descriptionKey: "shortcuts.navigation.nextPrev" },
+      { keys: ["Enter", "o"], descriptionKey: "shortcuts.navigation.openMessage" },
+      { keys: ["Esc"], descriptionKey: "shortcuts.navigation.closeOrReturn" },
+      { keys: ["["], descriptionKey: "shortcuts.navigation.toggleSidebar" },
+      { keys: ["g", "p"], descriptionKey: "shortcuts.navigation.goProjects" },
+      { keys: ["g", "s"], descriptionKey: "shortcuts.navigation.goProjectSettings" },
+      { keys: ["g", "a"], descriptionKey: "shortcuts.navigation.goPreferences" },
     ],
   },
   {
-    title: "Message actions",
+    titleKey: "shortcuts.messageActions.title",
     items: [
-      { keys: ["e", "#", "Del"], description: "Delete message (with undo)" },
-      { keys: ["u"], description: "Toggle read / unread" },
-      { keys: ["t"], description: "Edit tags on message or selection" },
-      { keys: ["x"], description: "Select message" },
-      { keys: ["Shift+j", "Shift+k"], description: "Extend selection down / up" },
+      { keys: ["e", "#", "Del"], descriptionKey: "shortcuts.messageActions.delete" },
+      { keys: ["u"], descriptionKey: "shortcuts.messageActions.toggleRead" },
+      { keys: ["t"], descriptionKey: "shortcuts.messageActions.editTags" },
+      { keys: ["x"], descriptionKey: "shortcuts.messageActions.select" },
+      { keys: ["Shift+j", "Shift+k"], descriptionKey: "shortcuts.messageActions.extendSelection" },
     ],
   },
   {
-    title: "Message views",
+    titleKey: "shortcuts.messageViews.title",
     items: [
-      { keys: ["1–7"], description: "Switch message tab (Preview through Tech)" },
-      { keys: ["8"], description: "Switch to Links tab" },
-      { keys: ["9"], description: "Switch to HTML check tab" },
-      { keys: ["d"], description: "Cycle preview device (Desktop, Tablet, Mobile)" },
-      { keys: ["i"], description: "Toggle remote images" },
+      { keys: ["1–7"], descriptionKey: "shortcuts.messageViews.switchTab" },
+      { keys: ["8"], descriptionKey: "shortcuts.messageViews.linksTab" },
+      { keys: ["9"], descriptionKey: "shortcuts.messageViews.htmlCheckTab" },
+      { keys: ["d"], descriptionKey: "shortcuts.messageViews.cycleDevice" },
+      { keys: ["i"], descriptionKey: "shortcuts.messageViews.toggleImages" },
     ],
   },
   {
-    title: "Global",
+    titleKey: "shortcuts.global.title",
     items: [
-      { keys: ["⌘/Ctrl", "K"], description: "Open command palette" },
-      { keys: ["/"], description: "Focus search" },
-      { keys: ["n"], description: "New project (on Projects home)" },
-      { keys: ["?"], description: "Open keyboard shortcuts help" },
+      { keys: ["⌘/Ctrl", "K"], descriptionKey: "shortcuts.global.commandPalette" },
+      { keys: ["/"], descriptionKey: "shortcuts.global.focusSearch" },
+      { keys: ["n"], descriptionKey: "shortcuts.global.newProject" },
+      { keys: ["?"], descriptionKey: "shortcuts.global.help" },
     ],
   },
 ];
@@ -61,51 +62,55 @@ export interface ShortcutsHelpDialogProps {
 
 export function ShortcutsHelpDialog({ open, onOpenChange }: ShortcutsHelpDialogProps) {
   const [singleKeyEnabled] = useSingleKeyShortcutsPreference();
+  const { t } = useI18n();
 
   return (
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Keyboard shortcuts"
-      description="Single-key shortcuts pause automatically while typing in inputs."
+      title={t("shortcuts.title")}
+      description={t("shortcuts.description")}
       className="w-[min(94vw,42rem)]"
     >
       <div className="flex flex-col gap-5">
         <div className="grid gap-5 sm:grid-cols-2">
-          {SHORTCUT_GROUPS.map((group) => (
-            <section key={group.title} aria-label={group.title} className="flex flex-col gap-2">
-              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                {group.title}
-              </h3>
-              <dl className="flex flex-col gap-1.5 text-xs">
-                {group.items.map((item) => (
-                  <div
-                    key={item.description}
-                    className="flex items-center justify-between gap-3 py-0.5"
-                  >
-                    <dt className="text-foreground">{item.description}</dt>
-                    <dd className="flex shrink-0 items-center gap-1">
-                      {item.keys.map((keyLabel) => (
-                        <kbd
-                          key={keyLabel}
-                          className="inline-flex min-w-5 items-center justify-center rounded-sm border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] font-medium text-foreground"
-                        >
-                          {keyLabel}
-                        </kbd>
-                      ))}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          ))}
+          {SHORTCUT_GROUPS.map((group) => {
+            const groupTitle = t(group.titleKey);
+            return (
+              <section key={group.titleKey} aria-label={groupTitle} className="flex flex-col gap-2">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {groupTitle}
+                </h3>
+                <dl className="flex flex-col gap-1.5 text-xs">
+                  {group.items.map((item) => (
+                    <div
+                      key={item.descriptionKey}
+                      className="flex items-center justify-between gap-3 py-0.5"
+                    >
+                      <dt className="text-foreground">{t(item.descriptionKey)}</dt>
+                      <dd className="flex shrink-0 items-center gap-1">
+                        {item.keys.map((keyLabel) => (
+                          <kbd
+                            key={keyLabel}
+                            className="inline-flex min-w-5 items-center justify-center rounded-sm border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] font-medium text-foreground"
+                          >
+                            {keyLabel}
+                          </kbd>
+                        ))}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            );
+          })}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
           <span>
-            Single-key shortcuts are currently{" "}
+            {t("shortcuts.statusPrefix")}{" "}
             <strong className="font-medium text-foreground">
-              {singleKeyEnabled ? "enabled" : "disabled"}
+              {singleKeyEnabled ? t("shortcuts.enabled") : t("shortcuts.disabled")}
             </strong>
             .
           </span>
@@ -114,7 +119,7 @@ export function ShortcutsHelpDialog({ open, onOpenChange }: ShortcutsHelpDialogP
             onClick={() => onOpenChange(false)}
             className="font-medium text-accent hover:underline"
           >
-            Manage in Preferences
+            {t("shortcuts.manageInPreferences")}
           </Link>
         </div>
       </div>

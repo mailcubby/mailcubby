@@ -19,11 +19,28 @@ import {
   unwrapVoid,
 } from "@/lib/api";
 import { PROJECT_COLOR_DOT_CLASS, PROJECT_COLORS } from "@/lib/format";
+import { type TranslationKey, useI18n } from "@/lib/i18n";
 import { metaQueryOptions } from "@/lib/queries";
 import { queryKeys } from "@/lib/queryKeys";
 import { cn } from "@/lib/utils";
 
+const PROJECT_COLOR_LABEL_KEY: Record<ProjectColor, TranslationKey> = {
+  slate: "settings.general.colors.slate",
+  red: "settings.general.colors.red",
+  orange: "settings.general.colors.orange",
+  amber: "settings.general.colors.amber",
+  lime: "settings.general.colors.lime",
+  green: "settings.general.colors.green",
+  teal: "settings.general.colors.teal",
+  cyan: "settings.general.colors.cyan",
+  blue: "settings.general.colors.blue",
+  violet: "settings.general.colors.violet",
+  fuchsia: "settings.general.colors.fuchsia",
+  pink: "settings.general.colors.pink",
+};
+
 function GeneralSettingsForm({ project }: { project: ProjectDetail }) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: meta } = useQuery(metaQueryOptions());
@@ -76,7 +93,7 @@ function GeneralSettingsForm({ project }: { project: ProjectDetail }) {
         queryClient.invalidateQueries({ queryKey: queryKeys.projects() }),
         queryClient.invalidateQueries({ queryKey: queryKeys.authMe() }),
       ]);
-      toast.success("Project settings saved");
+      toast.success(t("settings.general.savedToast"));
       if (slugChanged) {
         await navigate({
           to: "/p/$project/settings/general",
@@ -93,7 +110,7 @@ function GeneralSettingsForm({ project }: { project: ProjectDetail }) {
           return;
         }
       }
-      setFormError(getApiErrorMessage(err, "Failed to update project"));
+      setFormError(getApiErrorMessage(err, t("settings.general.updateError")));
     },
   });
 
@@ -114,12 +131,12 @@ function GeneralSettingsForm({ project }: { project: ProjectDetail }) {
         queryClient.invalidateQueries({ queryKey: queryKeys.projects() }),
         queryClient.invalidateQueries({ queryKey: queryKeys.authMe() }),
       ]);
-      toast.success(`Deleted project "${project.name}"`);
+      toast.success(t("settings.general.deletedToast", { project: project.name }));
       await navigate({ to: "/", replace: true });
     },
     onError: (err) => {
-      setDeleteError(getApiErrorMessage(err, "Failed to delete project"));
-      handleApiError(err, "Failed to delete project");
+      setDeleteError(getApiErrorMessage(err, t("settings.general.deleteError")));
+      handleApiError(err, t("settings.general.deleteError"));
     },
   });
 
@@ -136,11 +153,11 @@ function GeneralSettingsForm({ project }: { project: ProjectDetail }) {
   const handleSave = (e: FormEvent) => {
     e.preventDefault();
     if (!trimmedName) {
-      setFormError("Project name is required.");
+      setFormError(t("settings.general.nameRequired"));
       return;
     }
     if (!trimmedSlug) {
-      setFormError("Project slug is required.");
+      setFormError(t("settings.general.slugRequired"));
       return;
     }
     setFormError(null);
@@ -150,7 +167,7 @@ function GeneralSettingsForm({ project }: { project: ProjectDetail }) {
   const handleDeleteSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (confirmSlug.trim() !== project.slug) {
-      setDeleteError(`Type "${project.slug}" to confirm deletion.`);
+      setDeleteError(t("settings.general.confirmSlugError", { slug: project.slug }));
       return;
     }
     setDeleteError(null);
@@ -164,15 +181,15 @@ function GeneralSettingsForm({ project }: { project: ProjectDetail }) {
       <Card aria-labelledby="general-heading">
         <CardHeader
           titleId="general-heading"
-          title="General"
-          description="Update the project name, URL slug, and colour badge."
+          title={t("settings.nav.general")}
+          description={t("settings.general.cardDescription")}
         />
 
         <form onSubmit={handleSave}>
           <CardContent className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <label htmlFor={nameId} className="text-xs font-medium text-foreground">
-                Project name
+                {t("settings.general.nameLabel")}
               </label>
               <Input
                 id={nameId}
@@ -190,7 +207,7 @@ function GeneralSettingsForm({ project }: { project: ProjectDetail }) {
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor={slugId} className="text-xs font-medium text-foreground">
-                Slug
+                {t("settings.general.slugLabel")}
               </label>
               <Input
                 id={slugId}
@@ -205,10 +222,7 @@ function GeneralSettingsForm({ project }: { project: ProjectDetail }) {
                   }
                 }}
               />
-              <p className="text-xs text-muted-foreground">
-                Lowercase letters, numbers, and hyphens (1–63 characters). Used in URLs and routing
-                addresses.
-              </p>
+              <p className="text-xs text-muted-foreground">{t("settings.general.slugHint")}</p>
             </div>
 
             {slugChanged ? (
@@ -218,18 +232,16 @@ function GeneralSettingsForm({ project }: { project: ProjectDetail }) {
               >
                 <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
                 <div className="min-w-0 space-y-1">
-                  <p className="font-medium">
-                    Renaming the slug changes URLs and routing addresses
-                  </p>
+                  <p className="font-medium">{t("settings.general.slugWarningTitle")}</p>
                   <p className="text-muted-foreground">
-                    Old slugs are not reserved and existing links to{" "}
-                    <code className="font-mono text-foreground">/p/{project.slug}</code> will stop
-                    working.
+                    {t("settings.general.slugWarningPrefix")}{" "}
+                    <code className="font-mono text-foreground">/p/{project.slug}</code>{" "}
+                    {t("settings.general.slugWarningSuffix")}
                   </p>
                   {inboxDomain ? (
                     <div className="mt-1.5 space-y-0.5 font-mono text-[11px] text-muted-foreground">
                       <p>
-                        Old:{" "}
+                        {t("settings.general.slugOldPrefix")}{" "}
                         <span className="line-through">
                           *@{project.slug}.{inboxDomain}
                         </span>
@@ -239,7 +251,8 @@ function GeneralSettingsForm({ project }: { project: ProjectDetail }) {
                         </span>
                       </p>
                       <p className="text-foreground">
-                        New: *@{trimmedSlug}.{inboxDomain}, {trimmedSlug}@{inboxDomain}
+                        {t("settings.general.slugNewPrefix")} *@{trimmedSlug}.{inboxDomain},{" "}
+                        {trimmedSlug}@{inboxDomain}
                       </p>
                     </div>
                   ) : null}
@@ -248,7 +261,9 @@ function GeneralSettingsForm({ project }: { project: ProjectDetail }) {
             ) : null}
 
             <fieldset className="flex flex-col gap-2 border-0 p-0">
-              <legend className="mb-2.5 text-xs font-medium text-foreground">Color</legend>
+              <legend className="mb-2.5 text-xs font-medium text-foreground">
+                {t("settings.general.colorLabel")}
+              </legend>
               <div className="flex flex-wrap gap-2">
                 {PROJECT_COLORS.map((token) => {
                   const selected = color === token;
@@ -256,7 +271,7 @@ function GeneralSettingsForm({ project }: { project: ProjectDetail }) {
                     <button
                       key={token}
                       type="button"
-                      aria-label={token}
+                      aria-label={t(PROJECT_COLOR_LABEL_KEY[token])}
                       aria-pressed={selected}
                       onClick={() => setColor(token)}
                       className={cn(
@@ -296,7 +311,7 @@ function GeneralSettingsForm({ project }: { project: ProjectDetail }) {
                 setFormError(null);
               }}
             >
-              Reset
+              {t("settings.common.reset")}
             </Button>
             <Button
               type="submit"
@@ -304,7 +319,9 @@ function GeneralSettingsForm({ project }: { project: ProjectDetail }) {
               size="sm"
               disabled={!hasChanges || updateMutation.isPending}
             >
-              {updateMutation.isPending ? "Saving..." : "Save changes"}
+              {updateMutation.isPending
+                ? t("settings.common.saving")
+                : t("settings.common.saveChanges")}
             </Button>
           </CardFooter>
         </form>
@@ -314,13 +331,12 @@ function GeneralSettingsForm({ project }: { project: ProjectDetail }) {
         <CardHeader
           titleId="danger-zone-heading"
           tone="destructive"
-          title="Danger zone"
+          title={t("settings.general.dangerZoneTitle")}
           description={
             <>
-              Permanently delete{" "}
-              <strong className="font-medium text-foreground">{project.name}</strong> and all of its
-              captured messages, attachments, tags, credentials, and memberships. This action cannot
-              be undone.
+              {t("settings.general.dangerZoneDescriptionPrefix")}{" "}
+              <strong className="font-medium text-foreground">{project.name}</strong>{" "}
+              {t("settings.general.dangerZoneDescriptionSuffix")}
             </>
           }
           actions={
@@ -334,7 +350,7 @@ function GeneralSettingsForm({ project }: { project: ProjectDetail }) {
               }}
             >
               <Trash2 className="size-3.5" aria-hidden="true" />
-              <span>Delete project</span>
+              <span>{t("settings.general.deleteButton")}</span>
             </Button>
           }
         />
@@ -349,14 +365,15 @@ function GeneralSettingsForm({ project }: { project: ProjectDetail }) {
             setDeleteError(null);
           }
         }}
-        title={`Delete "${project.name}"?`}
-        description="All messages, attachments, tags, and project credentials will be permanently deleted."
+        title={t("settings.general.deleteDialogTitle", { project: project.name })}
+        description={t("settings.general.deleteDialogDescription")}
       >
         <form onSubmit={handleDeleteSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <label htmlFor={confirmSlugId} className="text-xs font-medium text-foreground">
-              Type <code className="rounded-sm bg-muted px-1 py-0.5 font-mono">{project.slug}</code>{" "}
-              to confirm
+              {t("settings.general.deleteConfirmPrefix")}{" "}
+              <code className="rounded-sm bg-muted px-1 py-0.5 font-mono">{project.slug}</code>{" "}
+              {t("settings.general.deleteConfirmSuffix")}
             </label>
             <Input
               id={confirmSlugId}
@@ -387,7 +404,7 @@ function GeneralSettingsForm({ project }: { project: ProjectDetail }) {
               disabled={deleteMutation.isPending}
               onClick={() => setDeleteOpen(false)}
             >
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               type="submit"
@@ -395,7 +412,9 @@ function GeneralSettingsForm({ project }: { project: ProjectDetail }) {
               size="sm"
               disabled={confirmSlug.trim() !== project.slug || deleteMutation.isPending}
             >
-              {deleteMutation.isPending ? "Deleting..." : "Delete project"}
+              {deleteMutation.isPending
+                ? t("settings.general.deleting")
+                : t("settings.general.deleteButton")}
             </Button>
           </div>
         </form>
@@ -405,12 +424,13 @@ function GeneralSettingsForm({ project }: { project: ProjectDetail }) {
 }
 
 export function GeneralSettingsPage({ projectSlug }: { projectSlug: string }) {
+  const { t } = useI18n();
   return (
     <ProjectSettingsLayout
       projectSlug={projectSlug}
       section="general"
-      title="General settings"
-      description="Configure project identity, slug, and lifecycle."
+      title={t("settings.general.pageTitle")}
+      description={t("settings.general.pageDescription")}
     >
       {(project) => <GeneralSettingsForm project={project} />}
     </ProjectSettingsLayout>

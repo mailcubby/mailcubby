@@ -10,6 +10,7 @@ import type {
   HTMLCheckSummary,
   HTMLCheckSupportStatus,
 } from "@/lib/api";
+import { t } from "@/lib/i18n";
 
 export type ClientFamilyFilter = "all" | HTMLCheckClientFamily;
 
@@ -60,35 +61,53 @@ export function formatPercent(value: number): string {
 }
 
 export function getClientFamilyLabel(family: ClientFamilyFilter): string {
-  return CLIENT_FAMILY_OPTIONS.find((opt) => opt.value === family)?.label ?? "All";
+  switch (family) {
+    case "all":
+      return t("message.htmlCheck.familyAll");
+    case "gmail":
+      return "Gmail";
+    case "outlook":
+      return "Outlook";
+    case "apple-mail":
+      return "Apple Mail";
+    case "yahoo":
+      return "Yahoo";
+    case "other":
+      return t("message.htmlCheck.familyOther");
+    default:
+      return t("message.htmlCheck.familyAll");
+  }
 }
 
-const CATEGORY_LABELS: Record<HTMLCheckFeatureCategory, string> = {
-  html: "HTML",
-  css: "CSS",
-  image: "Image",
-  others: "Other",
-};
-
-const SUPPORT_STATUS_META: Record<
-  HTMLCheckSupportStatus,
-  { label: string; variant: BadgeVariant }
-> = {
-  supported: { label: "Supported", variant: "success" },
-  partial: { label: "Partial", variant: "warning" },
-  unsupported: { label: "Unsupported", variant: "destructive" },
-  unknown: { label: "Unknown", variant: "neutral" },
-};
-
 export function getCategoryLabel(category: HTMLCheckFeatureCategory): string {
-  return CATEGORY_LABELS[category] ?? "Other";
+  switch (category) {
+    case "html":
+      return "HTML";
+    case "css":
+      return "CSS";
+    case "image":
+      return t("message.htmlCheck.categoryImage");
+    case "others":
+      return t("message.htmlCheck.categoryOther");
+    default:
+      return t("message.htmlCheck.categoryOther");
+  }
 }
 
 export function getSupportStatusMeta(status: HTMLCheckSupportStatus): {
   label: string;
   variant: BadgeVariant;
 } {
-  return SUPPORT_STATUS_META[status] ?? { label: "Unknown", variant: "neutral" };
+  switch (status) {
+    case "supported":
+      return { label: t("message.htmlCheck.statusSupported"), variant: "success" };
+    case "partial":
+      return { label: t("message.htmlCheck.statusPartial"), variant: "warning" };
+    case "unsupported":
+      return { label: t("message.htmlCheck.statusUnsupported"), variant: "destructive" };
+    default:
+      return { label: t("message.htmlCheck.statusUnknown"), variant: "neutral" };
+  }
 }
 
 export function isSafeExternalUrl(rawUrl: string): boolean {
