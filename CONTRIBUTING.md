@@ -1,6 +1,6 @@
 # Contributing to Mailcubby
 
-Thanks for your interest. Mailcubby is pre-alpha; expect large changes.
+Thanks for your interest. Mailcubby is in early release (0.x); expect large changes. Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Before you start
 
