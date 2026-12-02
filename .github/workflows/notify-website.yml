@@ -1,0 +1,54 @@
+name: Notify website
+
+# Tells mailcubby/website (Astro Starlight at https://mailcubby.dev/docs/) to
+# re-sync the user docs from this repository.
+#
+# Secret WEBSITE_DISPATCH_TOKEN: a fine-grained personal access token with
+# access to the mailcubby/website repository only and the repository permission
+# "Contents: Read and write" (required by the repository_dispatch API). It needs
+# no access to this repository.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "CHANGELOG.md"
+  release:
+    types: [published]
+  # The Release workflow publishes releases with GITHUB_TOKEN, and events created
+  # by GITHUB_TOKEN do not start other workflows, so `release: published` only
+  # fires for releases published by a person. This catches the automated ones.
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  docs-updated:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch docs-updated
+        uses: peter-evans/repository-dispatch@28959ce8df70de7be546dd1250a005dd32156697 # v4.0.1
+        with:
+          token: ${{ secrets.WEBSITE_DISPATCH_TOKEN }}
+          repository: mailcubby/website
+          event-type: docs-updated
+          client-payload: ${{ format('{{"ref":{0},"sha":{1}}}', toJSON(github.ref), toJSON(github.sha)) }}
+
+  release-published:
+    if: >-
+      github.event_name == 'release' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch release-published
+        uses: peter-evans/repository-dispatch@28959ce8df70de7be546dd1250a005dd32156697 # v4.0.1
+        with:
+          token: ${{ secrets.WEBSITE_DISPATCH_TOKEN }}
+          repository: mailcubby/website
+          event-type: release-published
+          # The Release workflow runs on tag pushes, so head_branch is the tag name.
+          client-payload: ${{ format('{{"tag":{0}}}', toJSON(github.event_name == 'release' && github.event.release.tag_name || github.event.workflow_run.head_branch)) }}
