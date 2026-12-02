@@ -9,6 +9,7 @@ import {
   settingsNavIconClassName,
   settingsNavItemClassName,
 } from "@/components/SettingsShell";
+import { useI18n } from "@/lib/i18n";
 import { metaQueryOptions } from "@/lib/queries";
 import { useSingleProjectSlug } from "@/lib/useSingleProjectSlug";
 
@@ -22,6 +23,7 @@ export interface AccountLayoutProps {
 }
 
 export function AccountLayout({ section, title, description, children }: AccountLayoutProps) {
+  const { t } = useI18n();
   const { data: meta } = useQuery(metaQueryOptions());
   const isServer = meta?.mode === "server";
   const singleProjectSlug = useSingleProjectSlug();
@@ -33,12 +35,12 @@ export function AccountLayout({ section, title, description, children }: Account
     Icon: typeof User;
   }> = isServer
     ? [
-        { id: "profile", label: "Profile", to: "/account/profile", Icon: User },
-        { id: "security", label: "Security", to: "/account/security", Icon: Shield },
-        { id: "tokens", label: "API tokens", to: "/account/tokens", Icon: KeyRound },
+        { id: "profile", label: t("account.nav.profile"), to: "/account/profile", Icon: User },
+        { id: "security", label: t("account.nav.security"), to: "/account/security", Icon: Shield },
+        { id: "tokens", label: t("account.nav.tokens"), to: "/account/tokens", Icon: KeyRound },
         {
           id: "preferences",
-          label: "Preferences",
+          label: t("account.nav.preferences"),
           to: "/account/preferences",
           Icon: SlidersHorizontal,
         },
@@ -46,7 +48,7 @@ export function AccountLayout({ section, title, description, children }: Account
     : [
         {
           id: "preferences",
-          label: "Preferences",
+          label: t("account.nav.preferences"),
           to: "/account/preferences",
           Icon: SlidersHorizontal,
         },
@@ -64,12 +66,12 @@ export function AccountLayout({ section, title, description, children }: Account
             className={settingsBackLinkClassName}
           >
             <ArrowLeft className="size-3.5" aria-hidden="true" />
-            <span>Back to inbox</span>
+            <span>{t("pages.backToInbox")}</span>
           </Link>
         ) : (
           <Link to="/" className={settingsBackLinkClassName}>
             <ArrowLeft className="size-3.5" aria-hidden="true" />
-            <span>Back to projects</span>
+            <span>{t("pages.backToProjects")}</span>
           </Link>
         )
       }
@@ -77,7 +79,7 @@ export function AccountLayout({ section, title, description, children }: Account
       description={description}
       nav={
         isServer ? (
-          <nav aria-label="Account sections" className={settingsNavClassName}>
+          <nav aria-label={t("account.nav.aria")} className={settingsNavClassName}>
             {navItems.map(({ id, label, to, Icon }) => {
               const active = section === id;
               return (

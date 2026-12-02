@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export interface DialogProps {
@@ -36,6 +37,7 @@ export function Dialog({
   bodyClassName,
   closeOnBackdropClick = true,
 }: DialogProps) {
+  const { t } = useI18n();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -138,7 +140,7 @@ export function Dialog({
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Close dialog"
+                aria-label={t("common.closeDialog")}
                 onClick={() => {
                   const dialog = dialogRef.current;
                   if (dialog?.open) {
@@ -179,12 +181,15 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = "Confirm",
-  cancelLabel = "Cancel",
+  confirmLabel,
+  cancelLabel,
   destructive = false,
   pending = false,
   onConfirm,
 }: ConfirmDialogProps) {
+  const { t } = useI18n();
+  const resolvedConfirm = confirmLabel ?? t("common.confirm");
+  const resolvedCancel = cancelLabel ?? t("common.cancel");
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={title} description={description}>
       <div className="flex items-center justify-end gap-2">
@@ -195,7 +200,7 @@ export function ConfirmDialog({
           disabled={pending}
           onClick={() => onOpenChange(false)}
         >
-          {cancelLabel}
+          {resolvedCancel}
         </Button>
         <Button
           variant={destructive ? "destructive" : "primary"}
@@ -203,7 +208,7 @@ export function ConfirmDialog({
           disabled={pending}
           onClick={onConfirm}
         >
-          {pending ? "Working..." : confirmLabel}
+          {pending ? t("common.working") : resolvedConfirm}
         </Button>
       </div>
     </Dialog>

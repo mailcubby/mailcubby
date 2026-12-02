@@ -30,6 +30,14 @@ make e2e       # Playwright end-to-end tests against the built binary, for UI ch
 - New dependencies need a justification in the PR description and an entry in `AGENTS.md` section 3.
 - AI-assisted contributions are welcome; you are responsible for reviewing and understanding every line you submit.
 
+## Translations
+
+UI translation catalogs live in `web/src/lib/i18n/locales/` (`en.json` is the canonical source of truth; currently supported: `en`, `pt-PT`, `pt-BR`, `es`, `fr`, `de`).
+
+- To improve an existing language, edit its JSON file keeping all keys and `{{placeholder}}` tokens intact.
+- To add a new language, copy `en.json` to `<locale>.json`, register it in `web/src/lib/i18n/index.ts` (`SUPPORTED_LOCALES`, `LOCALE_LABELS`, `matchBrowserLocale` and `importLocaleCatalog`), and add it to `web/src/lib/i18n/index.test.ts`.
+- Run `make test-web` (and `make lint`) to verify that every locale matches all keys, plural pairs (`_one`/`_other`) and interpolation placeholders in `en.json`.
+
 ## License
 
 By contributing you certify that you have the right to submit your contribution, and you grant NOOP a perpetual, worldwide, non-exclusive, royalty-free, irrevocable license to use, modify, sublicense and distribute it under the PolyForm Shield License 1.0.0 (see `LICENSE`) or any other terms, including commercial licenses.

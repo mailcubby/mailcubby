@@ -75,7 +75,7 @@ test.describe("Phase 5 search and tags", () => {
     await expect(page.getByRole("heading", { name: "Weekly status report" })).toBeVisible();
 
     await page.keyboard.press("t");
-    const tagInput = page.getByPlaceholder("Find or create tag...");
+    const tagInput = page.getByPlaceholder("Find or create tag…");
     await expect(tagInput).toBeVisible();
     await tagInput.fill("reviewed");
     await page.getByRole("button", { name: /Create “reviewed”/ }).click();

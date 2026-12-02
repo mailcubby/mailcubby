@@ -32,19 +32,21 @@ import {
   unwrap,
 } from "@/lib/api";
 import { copyToClipboard } from "@/lib/clipboard";
+import { formatTlsMode } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { authMeQueryOptions, metaQueryOptions } from "@/lib/queries";
 import { queryKeys } from "@/lib/queryKeys";
 import { cn } from "@/lib/utils";
 
 type WizardStep = 1 | 2 | 3 | 4 | 5;
 
-const STEPS: ReadonlyArray<{ num: WizardStep; label: string }> = [
-  { num: 1, label: "Token" },
-  { num: 2, label: "Admin" },
-  { num: 3, label: "Instance" },
-  { num: 4, label: "Project" },
-  { num: 5, label: "Connect" },
-];
+const STEPS = [
+  { num: 1 as WizardStep, labelKey: "setup.step.token" },
+  { num: 2 as WizardStep, labelKey: "setup.step.admin" },
+  { num: 3 as WizardStep, labelKey: "setup.step.instance" },
+  { num: 4 as WizardStep, labelKey: "setup.step.project" },
+  { num: 5 as WizardStep, labelKey: "setup.step.connect" },
+] as const;
 
 // Ways to find the setup token, shown on step 1 (FR-040: the latest token in the log wins).
 const SETUP_TOKEN_COMMANDS: ReadonlyArray<{ label: string; command: string }> = [
@@ -75,13 +77,16 @@ function slugifyProjectName(name: string): string {
     .slice(0, 63);
 }
 
-function passwordStrengthHint(password: string): { label: string; ok: boolean } {
+function passwordStrengthHint(
+  password: string,
+  t: ReturnType<typeof useI18n>["t"],
+): { label: string; ok: boolean } {
   if (password.length === 0) {
-    return { label: "Minimum 10 characters", ok: false };
+    return { label: t("setup.passwordStrength.min"), ok: false };
   }
   if (password.length < 10) {
     return {
-      label: `Too short (${password.length}/10 characters minimum)`,
+      label: t("setup.passwordStrength.tooShort", { length: password.length }),
       ok: false,
     };
   }
@@ -91,15 +96,16 @@ function passwordStrengthHint(password: string): { label: string; ok: boolean } 
   if (/[0-9]/.test(password)) variety += 1;
   if (/[^a-zA-Z0-9]/.test(password)) variety += 1;
   if (password.length >= 16 && variety >= 3) {
-    return { label: "Strong password", ok: true };
+    return { label: t("setup.passwordStrength.strong"), ok: true };
   }
   if (password.length >= 12 && variety >= 2) {
-    return { label: "Good password", ok: true };
+    return { label: t("setup.passwordStrength.good"), ok: true };
   }
-  return { label: "Meets minimum length — consider a longer passphrase", ok: true };
+  return { label: t("setup.passwordStrength.fair"), ok: true };
 }
 
 export function SetupWizardPage() {
+  const { t, tRich } = useI18n();
   const navigate = useNavigate();
   const currentPathname = useRouterState({ select: (s) => s.location.pathname });
   const queryClient = useQueryClient();
@@ -148,8 +154,8 @@ export function SetupWizardPage() {
   }, [instanceTouched, meta?.instance_name]);
 
   useEffect(() => {
-    document.title = `Setup · ${meta?.instance_name || "Mailcubby"}`;
-  }, [meta?.instance_name]);
+    document.title = t("setup.pageTitle", { instance: meta?.instance_name || "Mailcubby" });
+  }, [meta?.instance_name, t]);
 
   const moveStep = (next: WizardStep) => {
     setFormError(null);
@@ -174,14 +180,14 @@ export function SetupWizardPage() {
       // Fetch /auth/me first to populate the in-memory CSRF token for steps 4 & 5.
       await queryClient.fetchQuery(authMeQueryOptions());
       await queryClient.invalidateQueries({ queryKey: queryKeys.meta() });
-      toast.success("Admin account created");
+      toast.success(t("setup.toast.adminCreated"));
     },
     onError: async (err) => {
       if (err instanceof ApiError) {
         if (err.status === 403) {
           // UI 3.2: a wrong token sends the user back to step 1 with the error.
           setFieldErrors({});
-          setFormError("Invalid setup token. Check the server logs and paste the latest token.");
+          setFormError(t("setup.error.invalidToken"));
           setTokenSubmitAttempted(true);
           setStep(1);
           requestAnimationFrame(() => {
@@ -191,7 +197,7 @@ export function SetupWizardPage() {
         }
         if (err.status === 409) {
           await queryClient.invalidateQueries({ queryKey: queryKeys.meta() });
-          toast.info("Setup has already been completed. Sign in to continue.");
+          toast.info(t("setup.toast.alreadyCompleted"));
           await navigate({ to: "/login", search: { returnTo: undefined } });
           return;
         }
@@ -221,7 +227,7 @@ export function SetupWizardPage() {
         setFormError(err.message);
         return;
       }
-      setFormError("Failed to complete setup. Please try again.");
+      setFormError(t("setup.error.completeFailed"));
     },
   });
 
@@ -269,7 +275,7 @@ export function SetupWizardPage() {
         queryClient.invalidateQueries({ queryKey: queryKeys.projects() }),
         queryClient.invalidateQueries({ queryKey: queryKeys.authMe() }),
       ]);
-      toast.success(`Project "${result.project.name}" created`);
+      toast.success(t("setup.toast.projectCreated", { name: result.project.name }));
       moveStep(5);
     },
     onError: (err) => {
@@ -280,7 +286,7 @@ export function SetupWizardPage() {
           return;
         }
       }
-      setProjectError(getApiErrorMessage(err, "Failed to create project"));
+      setProjectError(getApiErrorMessage(err, t("setup.error.createProjectFailed")));
     },
   });
 
@@ -292,10 +298,10 @@ export function SetupWizardPage() {
         }),
       ),
     onSuccess: () => {
-      toast.success("Test email sent");
+      toast.success(t("setup.toast.testEmailSent"));
     },
     onError: (err) => {
-      handleApiError(err, "Failed to send test email");
+      handleApiError(err, t("setup.error.sendTestFailed"));
     },
   });
 
@@ -320,8 +326,8 @@ export function SetupWizardPage() {
         if (msg?.id) {
           setFirstMessage({
             id: msg.id,
-            subject: msg.subject || "(no subject)",
-            from: msg.from?.name || msg.from?.address || "Unknown sender",
+            subject: msg.subject || t("common.noSubject"),
+            from: msg.from?.name || msg.from?.address || t("setup.step5.unknownSender"),
           });
         }
       } catch {
@@ -334,13 +340,13 @@ export function SetupWizardPage() {
       source.removeEventListener("message.created", handleMessageCreated as EventListener);
       source.close();
     };
-  }, [step, createdOnboarding]);
+  }, [step, createdOnboarding, t]);
 
   const handleStep1Submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setTokenSubmitAttempted(true);
     if (!setupToken.trim()) {
-      setFormError("Paste the setup token from your Mailcubby server logs.");
+      setFormError(t("setup.error.tokenRequired"));
       tokenInputRef.current?.focus();
       return;
     }
@@ -354,13 +360,13 @@ export function SetupWizardPage() {
     const trimmedEmail = adminEmail.trim();
 
     if (trimmedName.length < 1 || trimmedName.length > 80) {
-      errs.name = "Name must be between 1 and 80 characters.";
+      errs.name = t("setup.error.nameLength");
     }
     if (!trimmedEmail.includes("@") || !trimmedEmail.includes(".")) {
-      errs.email = "Enter a valid email address.";
+      errs.email = t("setup.error.emailInvalid");
     }
     if (adminPassword.length < 10 || adminPassword.length > 256) {
-      errs.password = "Password must be between 10 and 256 characters.";
+      errs.password = t("auth.passwordLengthError");
     }
 
     if (Object.keys(errs).length > 0) {
@@ -382,7 +388,7 @@ export function SetupWizardPage() {
     e.preventDefault();
     const trimmedInstance = instanceName.trim();
     if (trimmedInstance.length > 80) {
-      setFieldErrors({ instance_name: "Instance name must be at most 80 characters." });
+      setFieldErrors({ instance_name: t("setup.error.instanceNameLength") });
       instanceInputRef.current?.focus();
       return;
     }
@@ -404,7 +410,7 @@ export function SetupWizardPage() {
     const trimmedName = projectName.trim();
     const trimmedSlug = projectSlug.trim();
     if (trimmedName.length < 1 || trimmedName.length > 80) {
-      setProjectError("Project name must be between 1 and 80 characters.");
+      setProjectError(t("setup.error.projectNameLength"));
       projectNameInputRef.current?.focus();
       return;
     }
@@ -424,7 +430,7 @@ export function SetupWizardPage() {
     configuredBaseURL.replace(/\/+$/, "").toLowerCase() === currentOrigin.toLowerCase();
   const tlsMode = meta?.smtp.tls_mode ?? "none";
   const tlsEnabled = tlsMode === "starttls" || tlsMode === "tls";
-  const strength = passwordStrengthHint(adminPassword);
+  const strength = passwordStrengthHint(adminPassword, t);
 
   return (
     <main className="flex min-h-full flex-col items-center justify-center gap-4 px-4 py-10">
@@ -435,13 +441,13 @@ export function SetupWizardPage() {
           <BrandMark />
           <div>
             <h1 className="text-base font-semibold tracking-tight text-foreground">
-              Set up {meta?.instance_name || "Mailcubby"}
+              {t("setup.heading", { instance: meta?.instance_name || "Mailcubby" })}
             </h1>
-            <p className="text-xs text-muted-foreground">First-run configuration for server mode</p>
+            <p className="text-xs text-muted-foreground">{t("setup.subtitle")}</p>
           </div>
         </div>
 
-        <nav aria-label="Setup progress" className="mb-6">
+        <nav aria-label={t("setup.progressAria")} className="mb-6">
           <ol className="grid grid-cols-5 gap-1.5">
             {STEPS.map((item) => {
               const done = step > item.num;
@@ -472,8 +478,8 @@ export function SetupWizardPage() {
                     {done ? <Check className="size-3" aria-hidden="true" /> : item.num}
                   </span>
                   <span className="hidden whitespace-nowrap sm:inline">
-                    {item.label}
-                    {done ? <span className="sr-only"> (done)</span> : null}
+                    {t(item.labelKey)}
+                    {done ? <span className="sr-only">{t("setup.stepDoneSr")}</span> : null}
                   </span>
                 </li>
               );
@@ -489,13 +495,13 @@ export function SetupWizardPage() {
                 tabIndex={-1}
                 className="text-sm font-semibold text-foreground outline-none"
               >
-                Step 1: Setup token
+                {t("setup.step1.title")}
               </h2>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Mailcubby prints a one-time setup token to its logs on startup. Restarting the
-                server generates a new token, so use the latest one.
-              </p>
-              <ul aria-label="Where to find the token" className="mt-2 flex flex-col gap-1.5">
+              <p className="mt-1 text-xs text-muted-foreground">{t("setup.step1.description")}</p>
+              <ul
+                aria-label={t("setup.step1.findTokenAria")}
+                className="mt-2 flex flex-col gap-1.5"
+              >
                 {SETUP_TOKEN_COMMANDS.map((item) => (
                   <li key={item.label} className="flex flex-col gap-0.5">
                     <span className="text-[11px] font-medium text-muted-foreground">
@@ -513,8 +519,13 @@ export function SetupWizardPage() {
                         type="button"
                         variant="ghost"
                         size="icon"
-                        aria-label={`Copy ${item.label} command`}
-                        onClick={() => void copyToClipboard(item.command, `${item.label} command`)}
+                        aria-label={t("setup.step1.copyCommandAria", { target: item.label })}
+                        onClick={() =>
+                          void copyToClipboard(
+                            item.command,
+                            t("setup.step1.commandClipboardLabel", { target: item.label }),
+                          )
+                        }
                         className="size-7 shrink-0"
                       >
                         <Copy className="size-3" aria-hidden="true" />
@@ -523,11 +534,14 @@ export function SetupWizardPage() {
                   </li>
                 ))}
                 <li className="flex flex-col gap-0.5">
-                  <span className="text-[11px] font-medium text-muted-foreground">Binary</span>
+                  <span className="text-[11px] font-medium text-muted-foreground">
+                    {t("setup.step1.binary")}
+                  </span>
                   <span className="text-xs text-foreground">
-                    Look for the <code className="font-mono text-[11px]">setup token:</code> line in
-                    the terminal or log where{" "}
-                    <code className="font-mono text-[11px]">mailcubby serve</code> runs.
+                    {tRich("setup.step1.binaryHint", {
+                      marker: <code className="font-mono text-[11px]">setup token:</code>,
+                      command: <code className="font-mono text-[11px]">mailcubby serve</code>,
+                    })}
                   </span>
                 </li>
               </ul>
@@ -535,7 +549,7 @@ export function SetupWizardPage() {
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="setup-token" className="text-xs font-medium text-foreground">
-                Setup token
+                {t("setup.step1.tokenLabel")}
               </label>
               <Input
                 ref={tokenInputRef}
@@ -558,7 +572,7 @@ export function SetupWizardPage() {
                 aria-describedby={
                   tokenSubmitAttempted && formError ? "setup-token-error" : undefined
                 }
-                placeholder="Paste token from server logs"
+                placeholder={t("setup.step1.tokenPlaceholder")}
                 className="font-mono"
               />
             </div>
@@ -576,7 +590,7 @@ export function SetupWizardPage() {
 
             <div className="flex justify-end pt-1">
               <Button type="submit" variant="primary">
-                <span>Continue to admin account</span>
+                <span>{t("setup.step1.continue")}</span>
                 <ArrowRight className="size-3.5" aria-hidden="true" />
               </Button>
             </div>
@@ -591,17 +605,14 @@ export function SetupWizardPage() {
                 tabIndex={-1}
                 className="text-sm font-semibold text-foreground outline-none"
               >
-                Step 2: Admin account
+                {t("setup.step2.title")}
               </h2>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Create the initial instance administrator. You can invite teammates and clients
-                after setup.
-              </p>
+              <p className="mt-1 text-xs text-muted-foreground">{t("setup.step2.description")}</p>
             </div>
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="admin-name" className="text-xs font-medium text-foreground">
-                Full name
+                {t("setup.step2.fullNameLabel")}
               </label>
               <Input
                 ref={nameInputRef}
@@ -625,7 +636,7 @@ export function SetupWizardPage() {
                 }}
                 aria-invalid={fieldErrors.name ? "true" : undefined}
                 aria-describedby={fieldErrors.name ? "admin-name-error" : undefined}
-                placeholder="Alex Rivera"
+                placeholder={t("setup.step2.fullNamePlaceholder")}
               />
               {fieldErrors.name ? (
                 <p id="admin-name-error" className="text-xs text-destructive">
@@ -636,7 +647,7 @@ export function SetupWizardPage() {
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="admin-email" className="text-xs font-medium text-foreground">
-                Email
+                {t("auth.emailLabel")}
               </label>
               <Input
                 ref={emailInputRef}
@@ -660,7 +671,7 @@ export function SetupWizardPage() {
                 }}
                 aria-invalid={fieldErrors.email ? "true" : undefined}
                 aria-describedby={fieldErrors.email ? "admin-email-error" : undefined}
-                placeholder="admin@example.com"
+                placeholder={t("setup.step2.emailPlaceholder")}
               />
               {fieldErrors.email ? (
                 <p id="admin-email-error" className="text-xs text-destructive">
@@ -671,7 +682,7 @@ export function SetupWizardPage() {
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="admin-password" className="text-xs font-medium text-foreground">
-                Password
+                {t("auth.passwordLabel")}
               </label>
               <PasswordInput
                 ref={passwordInputRef}
@@ -714,10 +725,10 @@ export function SetupWizardPage() {
             <div className="flex items-center justify-between pt-1">
               <Button type="button" variant="outline" onClick={() => moveStep(1)}>
                 <ArrowLeft className="size-3.5" aria-hidden="true" />
-                <span>Back</span>
+                <span>{t("setup.back")}</span>
               </Button>
               <Button type="submit" variant="primary">
-                <span>Continue to instance</span>
+                <span>{t("setup.step2.continue")}</span>
                 <ArrowRight className="size-3.5" aria-hidden="true" />
               </Button>
             </div>
@@ -732,17 +743,14 @@ export function SetupWizardPage() {
                 tabIndex={-1}
                 className="text-sm font-semibold text-foreground outline-none"
               >
-                Step 3: Instance
+                {t("setup.step3.title")}
               </h2>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Name this Mailcubby instance and review the runtime configuration detected by the
-                server.
-              </p>
+              <p className="mt-1 text-xs text-muted-foreground">{t("setup.step3.description")}</p>
             </div>
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="instance-name" className="text-xs font-medium text-foreground">
-                Instance name
+                {t("setup.step3.instanceNameLabel")}
               </label>
               <Input
                 ref={instanceInputRef}
@@ -774,43 +782,60 @@ export function SetupWizardPage() {
             <div className="flex flex-col divide-y divide-border rounded-md border border-border bg-background text-xs">
               <div className="flex items-start justify-between gap-3 px-3 py-2.5">
                 <div className="min-w-0">
-                  <div className="font-medium text-foreground">Public base URL</div>
+                  <div className="font-medium text-foreground">{t("setup.step3.baseUrlLabel")}</div>
                   <div className="truncate font-mono text-[11px] text-muted-foreground">
-                    {configuredBaseURL || "Not configured"}
+                    {configuredBaseURL || t("setup.step3.notConfigured")}
                   </div>
                   {!originMatches && currentOrigin ? (
                     <div className="mt-0.5 text-[11px] text-warning">
-                      Browser origin is {currentOrigin} — Origin checks require these to match.
+                      {t("setup.step3.originMismatchWarning", { origin: currentOrigin })}
                     </div>
                   ) : null}
                 </div>
-                <StatusPill ok={originMatches} label={originMatches ? "Matches" : "Mismatch"} />
+                <StatusPill
+                  ok={originMatches}
+                  label={
+                    originMatches ? t("setup.step3.statusMatches") : t("setup.step3.statusMismatch")
+                  }
+                />
               </div>
 
               <div className="flex items-start justify-between gap-3 px-3 py-2.5">
                 <div className="min-w-0">
-                  <div className="font-medium text-foreground">SMTP endpoint</div>
+                  <div className="font-medium text-foreground">
+                    {t("setup.step3.smtpEndpointLabel")}
+                  </div>
                   <div className="truncate font-mono text-[11px] text-muted-foreground">
-                    {meta ? `${meta.smtp.host}:${meta.smtp.port}` : "Loading..."} · TLS: {tlsMode}
+                    {t("setup.step3.smtpEndpointValue", {
+                      endpoint: meta
+                        ? `${meta.smtp.host}:${meta.smtp.port}`
+                        : t("setup.step3.loading"),
+                      tlsMode,
+                    })}
                   </div>
                   {!tlsEnabled ? (
                     <div className="mt-0.5 text-[11px] text-warning">
-                      TLS is off (insecure AUTH allowed). Configure a certificate for production.
+                      {t("setup.step3.tlsOffWarning")}
                     </div>
                   ) : null}
                 </div>
-                <StatusPill ok={tlsEnabled} label={tlsEnabled ? tlsMode.toUpperCase() : "No TLS"} />
+                <StatusPill
+                  ok={tlsEnabled}
+                  label={tlsEnabled ? tlsMode.toUpperCase() : t("setup.step3.noTls")}
+                />
               </div>
 
               {meta?.inbox_domain ? (
                 <div className="flex items-start justify-between gap-3 px-3 py-2.5">
                   <div className="min-w-0">
-                    <div className="font-medium text-foreground">Inbox domain</div>
+                    <div className="font-medium text-foreground">
+                      {t("setup.step3.inboxDomainLabel")}
+                    </div>
                     <div className="truncate font-mono text-[11px] text-muted-foreground">
                       {meta.inbox_domain}
                     </div>
                   </div>
-                  <StatusPill ok={true} label="Configured" />
+                  <StatusPill ok={true} label={t("setup.step3.statusConfigured")} />
                 </div>
               ) : null}
             </div>
@@ -833,10 +858,10 @@ export function SetupWizardPage() {
                 onClick={() => moveStep(2)}
               >
                 <ArrowLeft className="size-3.5" aria-hidden="true" />
-                <span>Back</span>
+                <span>{t("setup.back")}</span>
               </Button>
               <Button type="submit" variant="primary" disabled={setupMutation.isPending}>
-                {setupMutation.isPending ? "Completing setup..." : "Complete setup"}
+                {setupMutation.isPending ? t("setup.step3.submitting") : t("setup.step3.submit")}
               </Button>
             </div>
           </form>
@@ -850,16 +875,14 @@ export function SetupWizardPage() {
                 tabIndex={-1}
                 className="text-sm font-semibold text-foreground outline-none"
               >
-                Step 4: First project
+                {t("setup.step4.title")}
               </h2>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Create your first project inbox and generate its initial SMTP credential.
-              </p>
+              <p className="mt-1 text-xs text-muted-foreground">{t("setup.step4.description")}</p>
             </div>
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="first-project-name" className="text-xs font-medium text-foreground">
-                Project name
+                {t("setup.step4.projectNameLabel")}
               </label>
               <Input
                 ref={projectNameInputRef}
@@ -869,7 +892,7 @@ export function SetupWizardPage() {
                 autoFocus
                 required
                 maxLength={80}
-                placeholder="Shop Staging"
+                placeholder={t("setup.step4.projectNamePlaceholder")}
                 value={projectName}
                 onChange={(e) => {
                   const next = e.target.value;
@@ -884,14 +907,14 @@ export function SetupWizardPage() {
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="first-project-slug" className="text-xs font-medium text-foreground">
-                Project slug
+                {t("setup.step4.projectSlugLabel")}
               </label>
               <Input
                 id="first-project-slug"
                 name="project_slug"
                 type="text"
                 maxLength={63}
-                placeholder="shop-staging"
+                placeholder={t("setup.step4.projectSlugPlaceholder")}
                 className="font-mono"
                 value={projectSlug}
                 onChange={(e) => {
@@ -901,7 +924,7 @@ export function SetupWizardPage() {
                 }}
               />
               <p className="text-[11px] text-muted-foreground">
-                Used in URLs, SMTP usernames, and recipient routing addresses.
+                {t("setup.step4.projectSlugHint")}
               </p>
             </div>
 
@@ -922,13 +945,13 @@ export function SetupWizardPage() {
                 disabled={createProjectMutation.isPending}
                 onClick={() => void navigate({ to: "/" })}
               >
-                Skip for now
+                {t("setup.step4.skip")}
               </Button>
               <Button type="submit" variant="primary" disabled={createProjectMutation.isPending}>
                 <span>
                   {createProjectMutation.isPending
-                    ? "Creating project..."
-                    : "Create project & continue"}
+                    ? t("setup.step4.submitting")
+                    : t("setup.step4.submit")}
                 </span>
                 <ArrowRight className="size-3.5" aria-hidden="true" />
               </Button>
@@ -944,14 +967,16 @@ export function SetupWizardPage() {
                 tabIndex={-1}
                 className="text-sm font-semibold text-foreground outline-none"
               >
-                Step 5: Connect your app
+                {t("setup.step5.title")}
               </h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                Configure your application with the SMTP credentials for{" "}
-                <span className="font-medium text-foreground">
-                  {createdOnboarding.project.name}
-                </span>{" "}
-                or send a built-in test email to verify delivery.
+                {tRich("setup.step5.description", {
+                  project: (
+                    <span className="font-medium text-foreground">
+                      {createdOnboarding.project.name}
+                    </span>
+                  ),
+                })}
               </p>
             </div>
 
@@ -983,17 +1008,21 @@ export function SetupWizardPage() {
                 <div className="min-w-0">
                   {firstMessage ? (
                     <>
-                      <div className="text-[13px] font-semibold">First message received!</div>
+                      <div className="text-[13px] font-semibold">
+                        {t("setup.step5.firstMessageReceived")}
+                      </div>
                       <div className="truncate text-xs">
-                        {firstMessage.subject} · from {firstMessage.from}
+                        {t("setup.step5.firstMessageMeta", {
+                          subject: firstMessage.subject,
+                          from: firstMessage.from,
+                        })}
                       </div>
                     </>
                   ) : (
                     <>
-                      <div className="text-[13px] font-medium">Waiting for first message...</div>
+                      <div className="text-[13px] font-medium">{t("setup.step5.waitingTitle")}</div>
                       <div className="text-xs text-muted-foreground">
-                        Send an email via SMTP or click &quot;Send test email&quot; to test right
-                        now.
+                        {t("setup.step5.waitingDescription")}
                       </div>
                     </>
                   )}
@@ -1008,20 +1037,36 @@ export function SetupWizardPage() {
                 onClick={() => sendTestMutation.mutate(createdOnboarding.project.slug)}
               >
                 <Send className="size-3.5" aria-hidden="true" />
-                <span>{sendTestMutation.isPending ? "Sending..." : "Send test email"}</span>
+                <span>
+                  {sendTestMutation.isPending
+                    ? t("setup.step5.sendingTest")
+                    : t("setup.step5.sendTest")}
+                </span>
               </Button>
             </div>
 
             <section className="rounded-md border border-border bg-background text-xs">
               <dl className="grid grid-cols-1 divide-y divide-border sm:grid-cols-2 sm:divide-y-0">
                 {[
-                  { label: "Host", value: meta?.smtp.host ?? "localhost" },
-                  { label: "Port", value: String(meta?.smtp.port ?? 587) },
-                  { label: "TLS", value: tlsMode },
-                  { label: "Username", value: createdOnboarding.credential.username },
+                  {
+                    id: "host",
+                    label: t("setup.step5.fieldHost"),
+                    value: meta?.smtp.host ?? "localhost",
+                  },
+                  {
+                    id: "port",
+                    label: t("setup.step5.fieldPort"),
+                    value: String(meta?.smtp.port ?? 587),
+                  },
+                  { id: "tls", label: t("setup.step5.fieldTls"), value: formatTlsMode(tlsMode) },
+                  {
+                    id: "username",
+                    label: t("setup.step5.fieldUsername"),
+                    value: createdOnboarding.credential.username,
+                  },
                 ].map((row) => (
                   <div
-                    key={row.label}
+                    key={row.id}
                     className="flex items-center justify-between gap-2 border-b border-border px-3 py-2 sm:odd:border-r"
                   >
                     <dt className="text-muted-foreground">{row.label}</dt>
@@ -1031,7 +1076,7 @@ export function SetupWizardPage() {
                         type="button"
                         variant="ghost"
                         size="icon"
-                        aria-label={`Copy ${row.label}`}
+                        aria-label={t("setup.step5.copyFieldAria", { field: row.label })}
                         onClick={() => void copyToClipboard(row.value, row.label)}
                         className="size-6 shrink-0"
                       >
@@ -1041,7 +1086,7 @@ export function SetupWizardPage() {
                   </div>
                 ))}
                 <div className="flex items-center justify-between gap-2 px-3 py-2 sm:col-span-2">
-                  <dt className="text-muted-foreground">Password</dt>
+                  <dt className="text-muted-foreground">{t("auth.passwordLabel")}</dt>
                   <dd className="flex min-w-0 items-center gap-1 font-mono text-foreground">
                     <span className="truncate">
                       {passwordRevealed ? createdOnboarding.password : "••••••••••••"}
@@ -1050,7 +1095,9 @@ export function SetupWizardPage() {
                       type="button"
                       variant="ghost"
                       size="icon"
-                      aria-label={passwordRevealed ? "Hide password" : "Reveal password"}
+                      aria-label={
+                        passwordRevealed ? t("auth.password.hide") : t("setup.step5.revealPassword")
+                      }
                       onClick={() => setPasswordRevealed((prev) => !prev)}
                       className="size-6 shrink-0"
                     >
@@ -1064,9 +1111,12 @@ export function SetupWizardPage() {
                       type="button"
                       variant="ghost"
                       size="icon"
-                      aria-label="Copy Password"
+                      aria-label={t("setup.step5.copyPasswordAria")}
                       onClick={() =>
-                        void copyToClipboard(createdOnboarding.password, "SMTP password")
+                        void copyToClipboard(
+                          createdOnboarding.password,
+                          t("setup.step5.smtpPasswordClipboard"),
+                        )
                       }
                       className="size-6 shrink-0"
                     >
@@ -1102,7 +1152,7 @@ export function SetupWizardPage() {
                   })
                 }
               >
-                <span>Go to inbox</span>
+                <span>{t("setup.step5.goToInbox")}</span>
                 <ArrowRight className="size-3.5" aria-hidden="true" />
               </Button>
             </div>

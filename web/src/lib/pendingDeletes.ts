@@ -10,6 +10,7 @@ import {
   type ProjectSummary,
   unwrapVoid,
 } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import { queryKeys } from "@/lib/queryKeys";
 import {
   insertMessageIntoPages,
@@ -200,7 +201,7 @@ async function commitDelete(entry: PendingDeleteEntry): Promise<void> {
     }
     restoreToCachedLists(queryClient, removedFrom, message);
     adjustProjectCounters(queryClient, projectSlug, 1, message.seen ? 0 : 1, message.size_bytes);
-    handleApiError(err, "Failed to delete message");
+    handleApiError(err, t("inbox.delete.failed"));
   }
 }
 
@@ -243,10 +244,10 @@ export function scheduleOptimisticDelete(
   const removedFrom = removeFromCachedLists(queryClient, projectSlug, message.id);
   adjustProjectCounters(queryClient, projectSlug, -1, message.seen ? 0 : -1, -message.size_bytes);
 
-  const toastId = toast("Message deleted", {
+  const toastId = toast(t("inbox.delete.deletedToast"), {
     duration: UNDO_WINDOW_MS,
     action: {
-      label: "Undo",
+      label: t("inbox.delete.undo"),
       onClick: () => {
         if (undoPendingDelete(message.id)) {
           onUndo?.();

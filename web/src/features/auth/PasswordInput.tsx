@@ -1,6 +1,7 @@
 import { Eye, EyeOff } from "lucide-react";
 import { type InputHTMLAttributes, useState } from "react";
 import { Input } from "@/components/ui/input";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export interface PasswordInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
@@ -12,6 +13,7 @@ export interface PasswordInputProps extends Omit<InputHTMLAttributes<HTMLInputEl
  * preserving browser autofill (`autocomplete`) and paste support.
  */
 export function PasswordInput({ className, ref, ...props }: PasswordInputProps) {
+  const { t } = useI18n();
   const [visible, setVisible] = useState(false);
 
   return (
@@ -25,7 +27,7 @@ export function PasswordInput({ className, ref, ...props }: PasswordInputProps) 
       <button
         type="button"
         aria-pressed={visible}
-        aria-label={visible ? "Hide password" : "Show password"}
+        aria-label={visible ? t("auth.password.hide") : t("auth.password.show")}
         onClick={() => setVisible((prev) => !prev)}
         className="absolute right-1.5 inline-flex size-6 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
       >

@@ -10,6 +10,7 @@ import {
   formatRelativeTime,
   PROJECT_COLOR_DOT_CLASS,
 } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export interface ProjectCardProps {
@@ -29,6 +30,7 @@ export function ProjectCard({
   highlighted = false,
   linkRef,
 }: ProjectCardProps) {
+  const { t, tp } = useI18n();
   const dotClass = PROJECT_COLOR_DOT_CLASS[project.color] ?? PROJECT_COLOR_DOT_CLASS.slate;
   const lastRelative = project.last_message_at
     ? formatRelativeTime(project.last_message_at, now, hour24)
@@ -59,16 +61,20 @@ export function ProjectCard({
 
         <div className="flex shrink-0 items-center gap-4 text-xs text-muted-foreground tabular-nums">
           {project.unread_count > 0 ? (
-            <Badge variant="primary" aria-label={`${project.unread_count} unread`}>
-              {formatCount(project.unread_count)} unread
+            <Badge variant="primary" aria-label={tp("projects.card.unread", project.unread_count)}>
+              {tp("projects.card.unread", project.unread_count, {
+                count: formatCount(project.unread_count),
+              })}
             </Badge>
           ) : null}
-          <span className="w-16 text-right">{formatCount(project.message_count)} msg</span>
+          <span className="w-16 text-right">
+            {t("projects.card.msgShort", { count: formatCount(project.message_count) })}
+          </span>
           <span className="hidden w-16 text-right sm:inline">
             {formatBytes(project.size_bytes)}
           </span>
           <span className="hidden w-24 text-right md:inline" title={lastExact}>
-            {lastRelative ?? "No mail"}
+            {lastRelative ?? t("projects.card.noMail")}
           </span>
           <Sparkline values={project.sparkline} className="hidden lg:block" />
         </div>
@@ -98,7 +104,7 @@ export function ProjectCard({
           </div>
         </div>
         {project.unread_count > 0 ? (
-          <Badge variant="primary" aria-label={`${project.unread_count} unread`}>
+          <Badge variant="primary" aria-label={tp("projects.card.unread", project.unread_count)}>
             {formatCount(project.unread_count)}
           </Badge>
         ) : null}
@@ -108,16 +114,19 @@ export function ProjectCard({
         <div className="flex flex-col gap-0.5 text-xs text-muted-foreground tabular-nums">
           <div className="flex items-center gap-2">
             <span className="font-medium text-foreground">
-              {formatCount(project.message_count)}{" "}
-              {project.message_count === 1 ? "message" : "messages"}
+              {tp("projects.card.messageCount", project.message_count, {
+                count: formatCount(project.message_count),
+              })}
             </span>
             <span aria-hidden="true">·</span>
             <span>{formatBytes(project.size_bytes)}</span>
           </div>
           <span title={lastExact}>
             {lastRelative
-              ? `Last message ${lastRelative === "now" ? "just now" : lastRelative}`
-              : "No messages yet"}
+              ? lastRelative === t("format.now")
+                ? t("projects.card.lastMessageJustNow")
+                : t("projects.card.lastMessage", { time: lastRelative })
+              : t("projects.card.noMessagesYet")}
           </span>
         </div>
         <Sparkline values={project.sparkline} />

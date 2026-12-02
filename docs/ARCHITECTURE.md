@@ -292,7 +292,7 @@ The `250` reply is sent only after the transaction commits (FR-010).
 |       |-- features/         inbox/, message/, projects/, settings/, admin/, auth/, account/, setup/
 |       |-- components/ui/    shadcn/ui components (generated, then owned)
 |       |-- components/       shared app components
-|       |-- lib/              api client, sse, query client, shortcuts, format
+|       |-- lib/              api client, sse, query client, shortcuts, format, i18n/ (lazy-loaded locale catalogs)
 |       |-- api/schema.d.ts   generated from internal/api/openapi.yaml
 |       `-- styles/           globals.css (Tailwind v4, theme tokens)
 |-- deploy/

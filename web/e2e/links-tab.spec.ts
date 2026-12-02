@@ -274,7 +274,7 @@ test.describe("Phase 16e: Links tab and active link checking (FR-120)", () => {
     await expect(page).toHaveURL(/tab=links/);
 
     const panel = page.getByRole("tabpanel");
-    await expect(panel.getByRole("heading", { name: "Extracted Links" })).toBeVisible();
+    await expect(panel.getByRole("heading", { name: "Extracted links" })).toBeVisible();
     await expect(panel.getByText(/single-use links/i)).toBeVisible();
     await expect(panel.getByRole("button", { name: "Check all links" })).toBeVisible();
 
@@ -361,7 +361,7 @@ test.describe("Phase 16e: Links tab and active link checking (FR-120)", () => {
       await page.goto(`${srv.httpURL}/p/${slug}/m/${sentMsg.id}?tab=links`);
       const panel = page.getByRole("tabpanel");
 
-      await expect(panel.getByRole("heading", { name: "Extracted Links" })).toBeVisible();
+      await expect(panel.getByRole("heading", { name: "Extracted links" })).toBeVisible();
       await expect(panel.getByRole("status")).toContainText(
         "Active link checking is disabled on this server",
       );
@@ -446,7 +446,7 @@ test.describe("Phase 16e: Links tab and active link checking (FR-120)", () => {
 
       await adminPage.goto(`${srv.httpURL}/p/${slug}/m/${messageId}?tab=links`);
       const panel = adminPage.getByRole("tabpanel");
-      await expect(panel.getByRole("heading", { name: "Extracted Links" })).toBeVisible();
+      await expect(panel.getByRole("heading", { name: "Extracted links" })).toBeVisible();
 
       // Trigger explicit "Check all links" as owner.
       await panel.getByRole("button", { name: "Check all links" }).click();
@@ -520,7 +520,7 @@ test.describe("Phase 16e: Links tab and active link checking (FR-120)", () => {
         await viewerLinksTab.click();
 
         const viewerPanel = viewerPage.getByRole("tabpanel");
-        await expect(viewerPanel.getByRole("heading", { name: "Extracted Links" })).toBeVisible();
+        await expect(viewerPanel.getByRole("heading", { name: "Extracted links" })).toBeVisible();
         await expect(viewerPanel.getByText(`${target.baseUrl}/ok`)).toBeVisible();
         await expect(viewerPanel.getByRole("button", { name: "Check all links" })).toHaveCount(0);
         await expect(viewerPanel.getByRole("button", { name: /^Check https?:/ })).toHaveCount(0);

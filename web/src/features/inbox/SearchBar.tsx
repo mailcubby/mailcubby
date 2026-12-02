@@ -14,11 +14,30 @@ import {
   extractOperatorChips,
   getAutocompleteSuggestions,
   removeChipFromQuery,
+  type SuggestionDescription,
 } from "@/features/inbox/searchQuery";
 import type { SMTPCredential, TagSummary } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const SEARCH_DEBOUNCE_MS = 180;
+
+type TranslateFn = ReturnType<typeof useI18n>["t"];
+type TranslatePluralFn = ReturnType<typeof useI18n>["tp"];
+
+function describeSuggestion(
+  description: SuggestionDescription,
+  t: TranslateFn,
+  tp: TranslatePluralFn,
+): string {
+  if ("key" in description) {
+    return t(description.key);
+  }
+  if ("pluralKey" in description) {
+    return tp(description.pluralKey, description.count);
+  }
+  return description.text;
+}
 
 export interface SearchBarProps {
   inputRef: RefObject<HTMLInputElement | null>;
@@ -47,6 +66,7 @@ export function SearchBar({
   onClearCredential,
   onClearAll,
 }: SearchBarProps) {
+  const { t, tp } = useI18n();
   const [draft, setDraft] = useState(value);
   const [cursorPos, setCursorPos] = useState(value.length);
   const [focused, setFocused] = useState(false);
@@ -196,12 +216,12 @@ export function SearchBar({
           ref={inputRef}
           type="text"
           role="combobox"
-          aria-label="Search messages"
+          aria-label={t("inbox.search.ariaLabel")}
           aria-expanded={dropdownOpen}
           aria-controls={listboxId}
           aria-activedescendant={activeOptionId}
           aria-autocomplete="list"
-          placeholder="Search messages (from:, subject:, has:, tag:)..."
+          placeholder={t("inbox.search.placeholder")}
           value={draft}
           onFocus={(e) => {
             setFocused(true);
@@ -237,8 +257,8 @@ export function SearchBar({
           {hasFilters ? (
             <button
               type="button"
-              aria-label="Clear search"
-              title="Clear search"
+              aria-label={t("inbox.search.clear")}
+              title={t("inbox.search.clear")}
               onClick={() => {
                 setDraft("");
                 setCursorPos(0);
@@ -263,7 +283,7 @@ export function SearchBar({
 
       {chips.length > 0 || activeTag || activeCredentialLabel ? (
         <ul
-          aria-label="Active search filters"
+          aria-label={t("inbox.search.activeFiltersAria")}
           className="mt-1.5 flex list-none flex-wrap items-center gap-1 p-0"
         >
           {activeTag ? (
@@ -274,7 +294,7 @@ export function SearchBar({
               <span>tag:{activeTag}</span>
               <button
                 type="button"
-                aria-label={`Remove tag filter ${activeTag}`}
+                aria-label={t("inbox.search.removeTagFilterAria", { tag: activeTag })}
                 onClick={onClearTag}
                 className="cursor-pointer rounded-xs text-muted-foreground hover:text-foreground"
               >
@@ -290,7 +310,9 @@ export function SearchBar({
               <span>credential:{activeCredentialLabel}</span>
               <button
                 type="button"
-                aria-label={`Remove credential filter ${activeCredentialLabel}`}
+                aria-label={t("inbox.search.removeCredentialFilterAria", {
+                  credential: activeCredentialLabel,
+                })}
                 onClick={onClearCredential}
                 className="cursor-pointer rounded-xs text-muted-foreground hover:text-foreground"
               >
@@ -307,7 +329,7 @@ export function SearchBar({
               <span>{chip.raw}</span>
               <button
                 type="button"
-                aria-label={`Remove filter ${chip.raw}`}
+                aria-label={t("inbox.search.removeFilterAria", { filter: chip.raw })}
                 onClick={() => {
                   const next = removeChipFromQuery(draft, chip);
                   setDraft(next);
@@ -327,11 +349,12 @@ export function SearchBar({
         <div
           id={listboxId}
           role="listbox"
-          aria-label="Search operator suggestions"
+          aria-label={t("inbox.search.suggestionsAria")}
           className="absolute right-2.5 left-2.5 z-30 mt-1 max-h-60 overflow-y-auto rounded-md border border-border bg-surface p-1 shadow-lg"
         >
           {autocomplete.suggestions.map((suggestion, idx) => {
             const selected = idx === activeIndex;
+            const description = describeSuggestion(suggestion.description, t, tp);
             return (
               <button
                 key={suggestion.id}
@@ -351,9 +374,7 @@ export function SearchBar({
                 )}
               >
                 <span className="truncate font-mono font-medium">{suggestion.label}</span>
-                <span className="shrink-0 text-[11px] text-muted-foreground">
-                  {suggestion.description}
-                </span>
+                <span className="shrink-0 text-[11px] text-muted-foreground">{description}</span>
               </button>
             );
           })}

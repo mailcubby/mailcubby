@@ -7,6 +7,7 @@ import { Button, buttonClassName } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { ProjectSettingsLayout } from "@/features/settings/ProjectSettingsLayout";
 import {
+  ANTIGRAVITY_TOKEN_PLACEHOLDER,
   formatMcpEndpointUrl,
   generateApiCurlExamples,
   generateMcpClientSnippets,
@@ -14,10 +15,12 @@ import {
 } from "@/features/settings/snippets";
 import type { ProjectDetail } from "@/lib/api";
 import { copyToClipboard } from "@/lib/clipboard";
+import { useI18n } from "@/lib/i18n";
 import { metaQueryOptions } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 export function ApiSettingsContent({ project }: { project: ProjectDetail }) {
+  const { t, tRich } = useI18n();
   const { data: meta } = useQuery(metaQueryOptions());
   const mode = meta?.mode ?? "local";
   const mcpEnabled = meta?.features.mcp;
@@ -79,22 +82,21 @@ export function ApiSettingsContent({ project }: { project: ProjectDetail }) {
       <Card aria-labelledby="api-access-heading">
         <CardHeader
           titleId="api-access-heading"
-          title="REST API access"
+          title={t("settings.api.restTitle")}
           description={
-            mode === "server" ? (
-              <>
-                Automate end-to-end tests and scripts with personal API tokens. Tokens are created
-                under <span className="font-medium text-foreground">Account &gt; API tokens</span>{" "}
-                and can be restricted to this project with{" "}
-                <code className="font-mono text-foreground">read</code> or{" "}
-                <code className="font-mono text-foreground">write</code> scope.
-              </>
-            ) : (
-              <>
-                Local mode has no authentication — call the REST API endpoints directly without an{" "}
-                <code className="font-mono text-foreground">Authorization</code> header.
-              </>
-            )
+            mode === "server"
+              ? tRich("settings.api.restDescriptionServer", {
+                  accountPath: (
+                    <span className="font-medium text-foreground">
+                      {t("settings.api.restDescriptionServerAccountPath")}
+                    </span>
+                  ),
+                  read: <code className="font-mono text-foreground">read</code>,
+                  write: <code className="font-mono text-foreground">write</code>,
+                })
+              : tRich("settings.api.restDescriptionLocal", {
+                  header: <code className="font-mono text-foreground">Authorization</code>,
+                })
           }
           actions={
             mode === "server" ? (
@@ -104,7 +106,7 @@ export function ApiSettingsContent({ project }: { project: ProjectDetail }) {
                 className={buttonClassName({ variant: "primary" })}
               >
                 <KeyRound className="size-3.5" aria-hidden="true" />
-                <span>Create token for this project</span>
+                <span>{t("settings.api.createTokenForProject")}</span>
               </Link>
             ) : null
           }
@@ -114,16 +116,16 @@ export function ApiSettingsContent({ project }: { project: ProjectDetail }) {
       <Card aria-labelledby="mcp-server-heading">
         <CardHeader
           titleId="mcp-server-heading"
-          title="MCP server (AI agents)"
-          description="Connect AI coding agents over Streamable HTTP to inspect captured messages, wait for emails, extract links, and run HTML compatibility checks."
+          title={t("settings.api.mcpTitle")}
+          description={t("settings.api.mcpDescription")}
           actions={
             mcpEnabled === true ? (
               <Badge variant="success" dot>
-                Enabled
+                {t("settings.common.enabled")}
               </Badge>
             ) : mcpEnabled === false ? (
               <Badge variant="neutral" dot>
-                Disabled
+                {t("settings.common.disabled")}
               </Badge>
             ) : null
           }
@@ -132,18 +134,22 @@ export function ApiSettingsContent({ project }: { project: ProjectDetail }) {
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted px-3.5 py-2.5">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
-              <span className="text-xs font-medium text-muted-foreground">Endpoint</span>
+              <span className="text-xs font-medium text-muted-foreground">
+                {t("settings.api.endpointLabel")}
+              </span>
               <code className="break-all font-mono text-xs text-foreground">{mcpEndpoint}</code>
             </div>
             <Button
               type="button"
               variant="outline"
               size="xs"
-              aria-label="Copy MCP endpoint URL"
-              onClick={() => void copyToClipboard(mcpEndpoint, "MCP endpoint URL")}
+              aria-label={t("settings.api.copyMcpEndpointAria")}
+              onClick={() =>
+                void copyToClipboard(mcpEndpoint, t("settings.api.mcpEndpointCopyLabel"))
+              }
             >
               <Copy className="size-3" aria-hidden="true" />
-              <span>Copy</span>
+              <span>{t("settings.common.copy")}</span>
             </Button>
           </div>
 
@@ -154,20 +160,20 @@ export function ApiSettingsContent({ project }: { project: ProjectDetail }) {
             >
               <Info className="mt-0.5 size-4 shrink-0 text-info" aria-hidden="true" />
               <p>
-                {mode === "server" ? (
-                  <>
-                    The MCP server is disabled on this server. Set{" "}
-                    <code className="font-mono font-medium">MAILCUBBY_MCP_ENABLED=true</code> to
-                    enable read-only MCP access for AI agents.
-                  </>
-                ) : (
-                  <>
-                    The MCP server is disabled by configuration (
-                    <code className="font-mono font-medium">MAILCUBBY_MCP_ENABLED=false</code>). Set{" "}
-                    <code className="font-mono font-medium">MAILCUBBY_MCP_ENABLED=true</code> to
-                    enable read-only MCP access.
-                  </>
-                )}
+                {mode === "server"
+                  ? tRich("settings.api.mcpDisabledServer", {
+                      setting: (
+                        <code className="font-mono font-medium">MAILCUBBY_MCP_ENABLED=true</code>
+                      ),
+                    })
+                  : tRich("settings.api.mcpDisabledLocal", {
+                      current: (
+                        <code className="font-mono font-medium">MAILCUBBY_MCP_ENABLED=false</code>
+                      ),
+                      setting: (
+                        <code className="font-mono font-medium">MAILCUBBY_MCP_ENABLED=true</code>
+                      ),
+                    })}
               </p>
             </div>
           ) : null}
@@ -178,7 +184,7 @@ export function ApiSettingsContent({ project }: { project: ProjectDetail }) {
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
                   <div
                     role="tablist"
-                    aria-label="MCP clients"
+                    aria-label={t("settings.api.mcpClientsAria")}
                     className="flex flex-wrap items-center gap-1"
                   >
                     {mcpSnippets.map((snippet, index) => {
@@ -214,16 +220,18 @@ export function ApiSettingsContent({ project }: { project: ProjectDetail }) {
                     type="button"
                     variant="outline"
                     size="xs"
-                    aria-label={`Copy config for ${activeMcpSnippet.label}`}
+                    aria-label={t("settings.api.copyMcpConfigAria", {
+                      client: activeMcpSnippet.label,
+                    })}
                     onClick={() =>
                       void copyToClipboard(
                         activeMcpSnippet.code,
-                        `${activeMcpSnippet.label} MCP config`,
+                        t("settings.api.mcpConfigCopyLabel", { client: activeMcpSnippet.label }),
                       )
                     }
                   >
                     <Copy className="size-3" aria-hidden="true" />
-                    <span>Copy config</span>
+                    <span>{t("settings.api.copyConfig")}</span>
                   </Button>
                 </div>
 
@@ -234,7 +242,7 @@ export function ApiSettingsContent({ project }: { project: ProjectDetail }) {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted px-4 py-2 text-xs text-muted-foreground">
                     <span>
-                      Config file:{" "}
+                      {t("settings.api.configFilePrefix")}{" "}
                       <code className="font-mono text-foreground">
                         {activeMcpSnippet.configPath}
                       </code>
@@ -248,34 +256,28 @@ export function ApiSettingsContent({ project }: { project: ProjectDetail }) {
                   >
                     <code>{activeMcpSnippet.code}</code>
                   </pre>
-                  {activeMcpSnippet.caveat ? (
+                  {activeMcpSnippet.caveatKey ? (
                     <p className="border-t border-border px-4 py-2 text-xs leading-5 text-muted-foreground">
-                      {activeMcpSnippet.caveat}
+                      {t(activeMcpSnippet.caveatKey, {
+                        placeholder: ANTIGRAVITY_TOKEN_PLACEHOLDER,
+                      })}
                     </p>
                   ) : null}
                 </div>
               </div>
 
               <p className="text-xs leading-5 text-muted-foreground">
-                {mode === "server" ? (
-                  <>
-                    The MCP server is strictly read-only (zero write tools and zero outbound network
-                    requests) and authenticates with personal Bearer API tokens only. Create a{" "}
-                    <code className="font-mono text-foreground">read</code> token—optionally
-                    restricted to this project—using{" "}
-                    <span className="font-medium text-foreground">
-                      Create token for this project
-                    </span>{" "}
-                    above, then export{" "}
-                    <code className="font-mono text-foreground">MAILCUBBY_TOKEN</code> in your
-                    environment.
-                  </>
-                ) : (
-                  <>
-                    The MCP server is strictly read-only (zero write tools and zero outbound network
-                    requests). Local mode requires no authentication from loopback clients.
-                  </>
-                )}
+                {mode === "server"
+                  ? tRich("settings.api.mcpNoteServer", {
+                      read: <code className="font-mono text-foreground">read</code>,
+                      createToken: (
+                        <span className="font-medium text-foreground">
+                          {t("settings.api.createTokenForProject")}
+                        </span>
+                      ),
+                      tokenVar: <code className="font-mono text-foreground">MAILCUBBY_TOKEN</code>,
+                    })
+                  : t("settings.api.mcpNoteLocal")}
               </p>
             </>
           ) : null}
@@ -288,20 +290,22 @@ export function ApiSettingsContent({ project }: { project: ProjectDetail }) {
             id="api-curl-heading"
             className="text-[15px] leading-[22px] font-semibold text-foreground"
           >
-            cURL examples
+            {t("settings.api.curlTitle")}
           </h2>
           <p className="mt-0.5 text-[13px] text-muted-foreground">
-            Common endpoints for <code className="font-mono text-foreground">{project.slug}</code>.
-            Full schema available at{" "}
-            <a
-              href="/api/v1/openapi.yaml"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-mono text-accent underline underline-offset-2"
-            >
-              /api/v1/openapi.yaml
-            </a>
-            .
+            {tRich("settings.api.curlDescription", {
+              slug: <code className="font-mono text-foreground">{project.slug}</code>,
+              schema: (
+                <a
+                  href="/api/v1/openapi.yaml"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-mono text-accent underline underline-offset-2"
+                >
+                  /api/v1/openapi.yaml
+                </a>
+              ),
+            })}
           </p>
         </div>
 
@@ -312,17 +316,22 @@ export function ApiSettingsContent({ project }: { project: ProjectDetail }) {
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3">
               <div>
-                <h3 className="text-[13px] font-semibold text-foreground">{ex.title}</h3>
-                <p className="text-xs text-muted-foreground">{ex.description}</p>
+                <h3 className="text-[13px] font-semibold text-foreground">{t(ex.titleKey)}</h3>
+                <p className="text-xs text-muted-foreground">{t(ex.descriptionKey)}</p>
               </div>
               <Button
                 type="button"
                 variant="outline"
                 size="xs"
-                onClick={() => void copyToClipboard(ex.code, `${ex.title} command`)}
+                onClick={() =>
+                  void copyToClipboard(
+                    ex.code,
+                    t("settings.api.curlCopyLabel", { title: t(ex.titleKey) }),
+                  )
+                }
               >
                 <Copy className="size-3" aria-hidden="true" />
-                <span>Copy</span>
+                <span>{t("settings.common.copy")}</span>
               </Button>
             </div>
             <pre
@@ -340,12 +349,13 @@ export function ApiSettingsContent({ project }: { project: ProjectDetail }) {
 }
 
 export function ApiSettingsSection({ projectSlug }: { projectSlug: string }) {
+  const { t } = useI18n();
   return (
     <ProjectSettingsLayout
       projectSlug={projectSlug}
       section="api"
-      title="API"
-      description="Automate message inspection and assertions using the REST API or the built-in MCP server."
+      title={t("settings.nav.api")}
+      description={t("settings.api.pageDescription")}
     >
       {(project) => <ApiSettingsContent project={project} />}
     </ProjectSettingsLayout>

@@ -56,6 +56,7 @@ import {
   getSenderLabel,
   PROJECT_COLOR_DOT_CLASS,
 } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import {
   useClock24hPreference,
   useDensityPreference,
@@ -141,6 +142,7 @@ export function MessageListPane({
   onSendTestEmail,
   sendingTestEmail = false,
 }: MessageListPaneProps) {
+  const { t, tp } = useI18n();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -255,7 +257,7 @@ export function MessageListPane({
       setLastSelectedIndex(null);
 
       if (vars.action === "delete") {
-        toast.success(`Deleted ${res.affected} ${res.affected === 1 ? "message" : "messages"}`);
+        toast.success(tp("inbox.list.deletedMessages", res.affected));
         if (activeMessageId && vars.ids.includes(activeMessageId)) {
           void navigate({
             to: "/p/$project",
@@ -264,17 +266,13 @@ export function MessageListPane({
           });
         }
       } else if (vars.action === "seen") {
-        toast.success("Marked as read");
+        toast.success(t("inbox.list.markedAsRead"));
       } else if (vars.action === "unseen") {
-        toast.success("Marked as unread");
+        toast.success(t("inbox.list.markedAsUnread"));
       } else if (vars.action === "add_tags") {
-        toast.success(
-          `Added tag to ${res.affected} ${res.affected === 1 ? "message" : "messages"}`,
-        );
+        toast.success(tp("inbox.list.addedTagToMessages", res.affected));
       } else {
-        toast.success(
-          `Removed tag from ${res.affected} ${res.affected === 1 ? "message" : "messages"}`,
-        );
+        toast.success(tp("inbox.list.removedTagFromMessages", res.affected));
       }
       await onMutated();
     },
@@ -294,7 +292,7 @@ export function MessageListPane({
       onDeleteAllOpenChange(false);
       setSelectedIds(new Set());
       setLastSelectedIndex(null);
-      toast.success(`Deleted ${res.affected} ${res.affected === 1 ? "message" : "messages"}`);
+      toast.success(tp("inbox.list.deletedMessages", res.affected));
       if (activeMessageId) {
         void navigate({
           to: "/p/$project",
@@ -569,8 +567,8 @@ export function MessageListPane({
     : activeCredentialLabel
       ? activeCredentialLabel
       : filter === "unread"
-        ? "Unread"
-        : "Inbox";
+        ? t("inbox.filter.unread")
+        : t("inbox.filter.inbox");
   const countDisplay = hasActiveFilter
     ? `${formatCount(messages.length)}${hasNextPage ? "+" : ""}`
     : formatCount(filter === "unread" ? project.unread_count : project.message_count);
@@ -579,7 +577,7 @@ export function MessageListPane({
     <section
       id="message-list"
       tabIndex={-1}
-      aria-label="Message list"
+      aria-label={t("inbox.list.ariaLabel")}
       className="relative flex h-full min-w-0 flex-col bg-surface text-[13px] outline-none"
     >
       <div
@@ -593,14 +591,14 @@ export function MessageListPane({
       {!isViewer && selectedIds.size > 0 ? (
         <div
           role="toolbar"
-          aria-label="Bulk message actions"
+          aria-label={t("inbox.list.bulkActionsAria")}
           className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border bg-accent-subtle px-3"
         >
           <div className="flex items-center gap-2">
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Clear selection"
+              aria-label={t("inbox.list.clearSelection")}
               onClick={() => {
                 setSelectedIds(new Set());
                 setLastSelectedIndex(null);
@@ -610,7 +608,7 @@ export function MessageListPane({
               <X className="size-3.5" aria-hidden="true" />
             </Button>
             <span className="text-xs font-medium text-foreground tabular-nums">
-              {selectedIds.size} selected
+              {tp("inbox.list.selectedCount", selectedIds.size)}
             </span>
             <Button
               variant="ghost"
@@ -623,7 +621,7 @@ export function MessageListPane({
                 }
               }}
             >
-              {allLoadedSelected ? "None" : "Select all"}
+              {allLoadedSelected ? t("inbox.list.selectNone") : t("inbox.list.selectAll")}
             </Button>
           </div>
 
@@ -633,20 +631,20 @@ export function MessageListPane({
               size="xs"
               disabled={bulkMutation.isPending}
               onClick={() => bulkMutation.mutate({ ids: selectedArray, action: "seen" })}
-              title="Mark selected as read"
+              title={t("inbox.list.markSelectedReadTitle")}
             >
               <MailOpen className="size-3.5" aria-hidden="true" />
-              <span className="hidden xl:inline">Mark read</span>
+              <span className="hidden xl:inline">{t("inbox.list.markRead")}</span>
             </Button>
             <Button
               variant="outline"
               size="xs"
               disabled={bulkMutation.isPending}
               onClick={() => bulkMutation.mutate({ ids: selectedArray, action: "unseen" })}
-              title="Mark selected as unread"
+              title={t("inbox.list.markSelectedUnreadTitle")}
             >
               <Mail className="size-3.5" aria-hidden="true" />
-              <span className="hidden xl:inline">Mark unread</span>
+              <span className="hidden xl:inline">{t("inbox.list.markUnread")}</span>
             </Button>
             {!isViewer ? (
               <TagPickerPopover
@@ -656,8 +654,8 @@ export function MessageListPane({
                 projectTags={tags}
                 disabled={bulkMutation.isPending}
                 align="right"
-                triggerLabel="Tag"
-                triggerTitle="Add or remove tag (t)"
+                triggerLabel={t("inbox.list.tagAction")}
+                triggerTitle={t("inbox.list.tagActionTitle")}
                 onBulkApply={(action, tagName) => {
                   bulkMutation.mutate({
                     ids: selectedArray,
@@ -674,7 +672,7 @@ export function MessageListPane({
               onClick={() => setConfirmBulkDelete(true)}
             >
               <Trash2 className="size-3.5" aria-hidden="true" />
-              <span>Delete</span>
+              <span>{t("inbox.list.deleteAction")}</span>
             </Button>
           </div>
         </div>
@@ -685,8 +683,8 @@ export function MessageListPane({
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Open sidebar"
-                title="Open sidebar ([)"
+                aria-label={t("inbox.list.openSidebarAria")}
+                title={t("inbox.list.openSidebarTitle")}
                 onClick={onOpenSidebar}
                 className="size-7"
               >
@@ -704,8 +702,8 @@ export function MessageListPane({
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Select all messages"
-                title="Select all loaded messages"
+                aria-label={t("inbox.list.selectAllMessagesAria")}
+                title={t("inbox.list.selectAllMessagesTitle")}
                 onClick={() => setSelectedIds(new Set(messages.map((m) => m.id)))}
                 className="size-7"
               >
@@ -715,8 +713,8 @@ export function MessageListPane({
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Refresh messages"
-              title="Refresh messages"
+              aria-label={t("inbox.list.refreshMessages")}
+              title={t("inbox.list.refreshMessages")}
               onClick={onRefresh}
               className="size-7"
             >
@@ -730,7 +728,9 @@ export function MessageListPane({
                 onClick={() => onDeleteAllOpenChange(true)}
               >
                 <Trash2 className="size-3.5" aria-hidden="true" />
-                <span>{hasActiveFilter ? "Delete matching" : "Delete all"}</span>
+                <span>
+                  {hasActiveFilter ? t("inbox.list.deleteMatching") : t("inbox.list.deleteAll")}
+                </span>
               </Button>
             ) : null}
           </div>
@@ -762,7 +762,11 @@ export function MessageListPane({
             className="pointer-events-auto inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground shadow-md transition-opacity hover:opacity-95"
           >
             <ArrowUp className="size-3" aria-hidden="true" />
-            <span className="tabular-nums">{formatCount(newSinceScrolled)} new</span>
+            <span className="tabular-nums">
+              {tp("inbox.list.newArrivals", newSinceScrolled, {
+                count: formatCount(newSinceScrolled),
+              })}
+            </span>
           </button>
         </div>
       ) : null}
@@ -794,18 +798,18 @@ export function MessageListPane({
               <EmptyState
                 icon={MailCheck}
                 size="sm"
-                title="No unread messages"
-                description="All messages in this project have been read."
+                title={t("inbox.list.noUnreadTitle")}
+                description={t("inbox.list.noUnreadDescription")}
               />
             ) : hasActiveFilter ? (
               <EmptyState
                 icon={SearchX}
                 size="sm"
-                title="No matching messages"
-                description="Try broadening or clearing your search filters."
+                title={t("inbox.list.noMatchingTitle")}
+                description={t("inbox.list.noMatchingDescription")}
                 action={
                   <Button variant="outline" size="xs" onClick={onClearSearchAll}>
-                    Clear filters
+                    {t("inbox.list.clearFilters")}
                   </Button>
                 }
               />
@@ -815,19 +819,19 @@ export function MessageListPane({
               <EmptyState
                 icon={Inbox}
                 size="sm"
-                title="Waiting for mail"
-                description="New messages appear here as they arrive."
+                title={t("inbox.list.waitingTitle")}
+                description={t("inbox.list.waitingDescription")}
               />
             ) : (
               // Below 768 px there is no reading pane, so the list is the empty state.
               <EmptyState
                 icon={Inbox}
                 size="sm"
-                title="No messages yet"
+                title={t("inbox.empty.noMessagesTitle")}
                 description={
                   isViewer
-                    ? `Emails sent to ${project.name} appear here as they arrive.`
-                    : "Point your app's SMTP client at Mailcubby, or send a sample message now."
+                    ? t("inbox.empty.noMessagesViewerDescription", { project: project.name })
+                    : t("inbox.empty.noMessagesDescription")
                 }
                 action={
                   !isViewer && onSendTestEmail ? (
@@ -838,7 +842,11 @@ export function MessageListPane({
                       onClick={onSendTestEmail}
                     >
                       <Send className="size-3.5" aria-hidden="true" />
-                      <span>{sendingTestEmail ? "Sending..." : "Send test email"}</span>
+                      <span>
+                        {sendingTestEmail
+                          ? t("inbox.empty.sendingTestEmail")
+                          : t("inbox.empty.sendTestEmail")}
+                      </span>
                     </Button>
                   ) : undefined
                 }
@@ -851,7 +859,7 @@ export function MessageListPane({
             tabIndex={0}
             aria-multiselectable="true"
             aria-activedescendant={activeMessageId ? `msg-row-${activeMessageId}` : undefined}
-            aria-label={`${project.name} messages`}
+            aria-label={t("inbox.list.projectMessagesAria", { project: project.name })}
             className="relative w-full focus-visible:-outline-offset-2"
             style={{ height: `${rowVirtualizer.getTotalSize()}px` }}
           >
@@ -864,7 +872,7 @@ export function MessageListPane({
               const isActive = activeMessageId === msg.id;
               const isArrived = highlightedMessageIds.has(msg.id);
               const sender = getSenderLabel(msg.from);
-              const subject = msg.subject.trim() || "(no subject)";
+              const subject = msg.subject.trim() || t("common.noSubject");
               const relTime = formatRelativeTime(msg.received_at, now, clock24h);
               const exactTime = formatExactTimestamp(msg.received_at, clock24h).combined;
               const visibleTags = msg.tags.slice(0, 2);
@@ -940,8 +948,7 @@ export function MessageListPane({
 
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
                     <span className="sr-only">
-                      {msg.seen ? "Read. " : "Unread. "}
-                      From{" "}
+                      {msg.seen ? t("inbox.list.srReadFrom") : t("inbox.list.srUnreadFrom")}{" "}
                     </span>
                     <div className="flex items-baseline justify-between gap-2">
                       <span
@@ -982,8 +989,7 @@ export function MessageListPane({
                               aria-hidden="true"
                             />
                             <span className="sr-only">
-                              {msg.attachment_count}{" "}
-                              {msg.attachment_count === 1 ? "attachment" : "attachments"}
+                              {tp("inbox.list.attachmentCount", msg.attachment_count)}
                             </span>
                           </>
                         ) : null}
@@ -1030,7 +1036,7 @@ export function MessageListPane({
               disabled={isFetchingNextPage}
               onClick={onFetchNextPage}
             >
-              {isFetchingNextPage ? "Loading more..." : "Load more"}
+              {isFetchingNextPage ? t("inbox.list.loadingMore") : t("inbox.list.loadMore")}
             </Button>
           </div>
         ) : null}
@@ -1039,9 +1045,11 @@ export function MessageListPane({
       <ConfirmDialog
         open={confirmBulkDelete}
         onOpenChange={setConfirmBulkDelete}
-        title={`Delete ${selectedIds.size} ${selectedIds.size === 1 ? "message" : "messages"}?`}
-        description={`This permanently removes ${selectedIds.size} selected ${selectedIds.size === 1 ? "message" : "messages"} from ${project.name}.`}
-        confirmLabel="Delete"
+        title={tp("inbox.list.confirmBulkDeleteTitle", selectedIds.size)}
+        description={tp("inbox.list.confirmBulkDeleteDescription", selectedIds.size, {
+          project: project.name,
+        })}
+        confirmLabel={t("inbox.list.deleteAction")}
         destructive
         pending={bulkMutation.isPending}
         onConfirm={() => bulkMutation.mutate({ ids: selectedArray, action: "delete" })}
@@ -1052,15 +1060,25 @@ export function MessageListPane({
         onOpenChange={onDeleteAllOpenChange}
         title={
           hasActiveFilter
-            ? `Delete ${countDisplay} matching ${messages.length === 1 ? "message" : "messages"}?`
-            : `Delete all ${formatCount(project.message_count)} messages?`
+            ? tp("inbox.list.confirmDeleteMatchingTitle", messages.length, {
+                count: countDisplay,
+              })
+            : tp("inbox.list.confirmDeleteAllTitle", project.message_count, {
+                count: formatCount(project.message_count),
+              })
         }
         description={
           hasActiveFilter
-            ? `This permanently deletes all messages in ${project.name} matching "${activeFilterQuery}". This cannot be undone.`
-            : `This permanently deletes all ${formatCount(project.message_count)} ${project.message_count === 1 ? "message" : "messages"} in ${project.name}. This cannot be undone.`
+            ? t("inbox.list.confirmDeleteMatchingDescription", {
+                project: project.name,
+                query: activeFilterQuery,
+              })
+            : tp("inbox.list.confirmDeleteAllDescription", project.message_count, {
+                count: formatCount(project.message_count),
+                project: project.name,
+              })
         }
-        confirmLabel={hasActiveFilter ? "Delete matching" : "Delete all"}
+        confirmLabel={hasActiveFilter ? t("inbox.list.deleteMatching") : t("inbox.list.deleteAll")}
         destructive
         pending={deleteAllMutation.isPending}
         onConfirm={() =>

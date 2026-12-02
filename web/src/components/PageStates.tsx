@@ -5,6 +5,7 @@ import { type ReactNode, useEffect } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { ApiError, getApiErrorMessage, type ProjectSummary } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 import { queryKeys } from "@/lib/queryKeys";
 import { useSingleProjectSlug } from "@/lib/useSingleProjectSlug";
 
@@ -24,19 +25,20 @@ export function FullPageState({ children }: { children: ReactNode }) {
  * project that failed to load, which the link never points back at.
  */
 export function BackToProjectsLink({ excludeSlug }: { excludeSlug?: string }) {
+  const { t } = useI18n();
   const singleProjectSlug = useSingleProjectSlug(excludeSlug);
   if (singleProjectSlug) {
     return (
       <Link to="/p/$project" params={{ project: singleProjectSlug }} className={buttonClassName()}>
         <ArrowLeft className="size-3.5" aria-hidden="true" />
-        <span>Back to inbox</span>
+        <span>{t("pages.backToInbox")}</span>
       </Link>
     );
   }
   return (
     <Link to="/" className={buttonClassName()}>
       <ArrowLeft className="size-3.5" aria-hidden="true" />
-      <span>Back to projects</span>
+      <span>{t("pages.backToProjects")}</span>
     </Link>
   );
 }
@@ -57,6 +59,7 @@ export interface ProjectLoadErrorProps {
  * offers only "Try again".
  */
 export function ProjectLoadError({ projectSlug, error, onRetry }: ProjectLoadErrorProps) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const isNotFound = error instanceof ApiError && error.status === 404;
   const onlyProject = useSingleProjectSlug() === projectSlug;
@@ -77,26 +80,24 @@ export function ProjectLoadError({ projectSlug, error, onRetry }: ProjectLoadErr
       <EmptyState
         icon={isNotFound ? FolderX : AlertCircle}
         headingLevel={1}
-        title={
-          isNotFound ? "Project not found or you do not have access" : "Could not load project"
-        }
+        title={isNotFound ? t("pages.projectNotFoundTitle") : t("pages.projectLoadErrorTitle")}
         description={
           isNotFound
-            ? `The project "${projectSlug}" does not exist or is unavailable.`
+            ? t("pages.projectNotFoundDescription", { slug: projectSlug })
             : getApiErrorMessage(error)
         }
         action={
           !isNotFound && onlyProject ? (
             <Button variant="primary" onClick={onRetry}>
               <RefreshCw className="size-3.5" aria-hidden="true" />
-              <span>Try again</span>
+              <span>{t("common.tryAgain")}</span>
             </Button>
           ) : (
             <div className="flex flex-wrap items-center justify-center gap-2">
               <BackToProjectsLink excludeSlug={projectSlug} />
               {!isNotFound ? (
                 <Button variant="primary" onClick={onRetry}>
-                  Retry
+                  {t("common.retry")}
                 </Button>
               ) : null}
             </div>
@@ -109,18 +110,17 @@ export function ProjectLoadError({ projectSlug, error, onRetry }: ProjectLoadErr
 
 /** NotFoundPage is the router's default not-found screen for unknown addresses. */
 export function NotFoundPage() {
+  const { t, tRich } = useI18n();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
     <FullPageState>
       <EmptyState
         icon={SearchX}
         headingLevel={1}
-        title="Page not found"
-        description={
-          <>
-            Nothing lives at <code className="font-mono text-foreground">{pathname}</code>.
-          </>
-        }
+        title={t("pages.notFoundTitle")}
+        description={tRich("pages.notFoundDescription", {
+          path: <code className="font-mono text-foreground">{pathname}</code>,
+        })}
         action={<BackToProjectsLink />}
       />
     </FullPageState>

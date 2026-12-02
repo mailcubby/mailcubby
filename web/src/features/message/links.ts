@@ -6,7 +6,8 @@ import type {
   LinkSource,
   LinkWarning,
 } from "@/lib/api";
-import { formatCount } from "@/lib/format";
+import { formatCount, formatDecimal } from "@/lib/format";
+import { t, tp } from "@/lib/i18n";
 
 export interface LinkWarningMeta {
   label: string;
@@ -19,40 +20,6 @@ export interface LinkCheckStatusMeta {
   variant: BadgeVariant;
   detail: string | null;
 }
-
-const SOURCE_LABELS: Record<LinkSource, string> = {
-  html: "HTML",
-  text: "Text",
-  header: "Header",
-};
-
-const WARNING_META: Record<LinkWarning, LinkWarningMeta> = {
-  javascript_url: {
-    label: "javascript: URL",
-    variant: "destructive",
-    description: "Script URI cannot be opened or actively checked.",
-  },
-  data_url: {
-    label: "data: URL",
-    variant: "destructive",
-    description: "Embedded data URI cannot be opened or actively checked.",
-  },
-  credentials_in_url: {
-    label: "Credentials in URL",
-    variant: "destructive",
-    description: "URL contains embedded username or password.",
-  },
-  http_insecure: {
-    label: "Insecure HTTP",
-    variant: "warning",
-    description: "Unencrypted http:// link.",
-  },
-  missing_href: {
-    label: "Missing href",
-    variant: "warning",
-    description: "Anchor element has a missing or empty href attribute.",
-  },
-};
 
 const HTTP_SHORT_REASONS: Readonly<Record<number, string>> = {
   200: "OK",
@@ -72,10 +39,6 @@ const HTTP_SHORT_REASONS: Readonly<Record<number, string>> = {
   503: "Unavailable",
   504: "Gateway Timeout",
 };
-
-const secondsFormatter = new Intl.NumberFormat(undefined, {
-  maximumFractionDigits: 1,
-});
 
 const EXPLICIT_HTTP_AUTHORITY = /^https?:\/\/[^/\\]/i;
 
@@ -128,17 +91,57 @@ export function canOpenLinkInNewTab(link: Pick<ExtractedLink, "url" | "scheme">)
 }
 
 export function getLinkSourceLabel(source: LinkSource): string {
-  return SOURCE_LABELS[source] ?? source;
+  switch (source) {
+    case "html":
+      return "HTML";
+    case "text":
+      return t("message.links.sourceText");
+    case "header":
+      return t("message.links.sourceHeader");
+    default:
+      return source;
+  }
 }
 
 export function getLinkWarningMeta(warning: LinkWarning): LinkWarningMeta {
-  return (
-    WARNING_META[warning] ?? {
-      label: warning,
-      variant: "warning",
-      description: warning,
-    }
-  );
+  switch (warning) {
+    case "javascript_url":
+      return {
+        label: t("message.links.warningJavascriptLabel"),
+        variant: "destructive",
+        description: t("message.links.warningJavascriptDesc"),
+      };
+    case "data_url":
+      return {
+        label: t("message.links.warningDataLabel"),
+        variant: "destructive",
+        description: t("message.links.warningDataDesc"),
+      };
+    case "credentials_in_url":
+      return {
+        label: t("message.links.warningCredentialsLabel"),
+        variant: "destructive",
+        description: t("message.links.warningCredentialsDesc"),
+      };
+    case "http_insecure":
+      return {
+        label: t("message.links.warningInsecureHttpLabel"),
+        variant: "warning",
+        description: t("message.links.warningInsecureHttpDesc"),
+      };
+    case "missing_href":
+      return {
+        label: t("message.links.warningMissingHrefLabel"),
+        variant: "warning",
+        description: t("message.links.warningMissingHrefDesc"),
+      };
+    default:
+      return {
+        label: warning,
+        variant: "warning",
+        description: warning,
+      };
+  }
 }
 
 function shortHttpReason(code: number, fallback: string): string {
@@ -148,19 +151,19 @@ function shortHttpReason(code: number, fallback: string): string {
 function getBlockedLabel(errorCode: string | null): string {
   switch (errorCode) {
     case "blocked_ip":
-      return "Blocked (private IP)";
+      return t("message.links.blockedPrivateIp");
     case "blocked_host":
-      return "Blocked (local host)";
+      return t("message.links.blockedLocalHost");
     case "blocked_port":
-      return "Blocked (port)";
+      return t("message.links.blockedPort");
     case "credentials_in_url":
-      return "Blocked (credentials)";
+      return t("message.links.blockedCredentials");
     case "blocked_scheme":
-      return "Blocked (scheme)";
+      return t("message.links.blockedScheme");
     case "invalid_url":
-      return "Blocked (invalid URL)";
+      return t("message.links.blockedInvalidUrl");
     default:
-      return "Blocked";
+      return t("message.links.blocked");
   }
 }
 
@@ -179,12 +182,14 @@ export function getLinkCheckStatusMeta(result: LinkCheckResult): LinkCheckStatus
     case "redirect": {
       let label: string;
       if (result.redirect_count > 0 && result.status_code !== null) {
-        const hops = result.redirect_count === 1 ? "redirect" : "redirects";
-        label = `${result.status_code} (${formatCount(result.redirect_count)} ${hops})`;
+        label = tp("message.links.statusRedirectCount", result.redirect_count, {
+          code: result.status_code,
+          count: formatCount(result.redirect_count),
+        });
       } else if (result.status_code !== null) {
-        label = `${result.status_code} Redirect`;
+        label = t("message.links.statusCodeRedirect", { code: result.status_code });
       } else {
-        label = "Redirect";
+        label = t("message.links.statusRedirect");
       }
       return {
         label,
@@ -195,8 +200,8 @@ export function getLinkCheckStatusMeta(result: LinkCheckResult): LinkCheckStatus
     case "client_error": {
       const label =
         result.status_code !== null
-          ? `${result.status_code} ${shortHttpReason(result.status_code, "Client error")}`
-          : "4xx Error";
+          ? `${result.status_code} ${shortHttpReason(result.status_code, t("message.links.statusClientError"))}`
+          : t("message.links.status4xxError");
       return {
         label,
         variant: "destructive",
@@ -206,8 +211,8 @@ export function getLinkCheckStatusMeta(result: LinkCheckResult): LinkCheckStatus
     case "server_error": {
       const label =
         result.status_code !== null
-          ? `${result.status_code} ${shortHttpReason(result.status_code, "Server error")}`
-          : "5xx Error";
+          ? `${result.status_code} ${shortHttpReason(result.status_code, t("message.links.statusServerError"))}`
+          : t("message.links.status5xxError");
       return {
         label,
         variant: "destructive",
@@ -222,37 +227,37 @@ export function getLinkCheckStatusMeta(result: LinkCheckResult): LinkCheckStatus
       };
     case "timeout":
       return {
-        label: "Timeout",
+        label: t("message.links.statusTimeout"),
         variant: "warning",
         detail: result.error,
       };
     case "dns_error":
       return {
-        label: "DNS error",
+        label: t("message.links.statusDnsError"),
         variant: "destructive",
         detail: result.error,
       };
     case "tls_error":
       return {
-        label: "TLS error",
+        label: t("message.links.statusTlsError"),
         variant: "destructive",
         detail: result.error,
       };
     case "too_many_redirects":
       return {
-        label: "Too many redirects",
+        label: t("message.links.statusTooManyRedirects"),
         variant: "warning",
         detail: result.error,
       };
     case "skipped_limit":
       return {
-        label: "Skipped (limit)",
+        label: t("message.links.statusSkippedLimit"),
         variant: "neutral",
         detail: result.error,
       };
     default:
       return {
-        label: "Network error",
+        label: t("message.links.statusNetworkError"),
         variant: "destructive",
         detail: result.error,
       };
@@ -311,38 +316,40 @@ export function formatCheckAnnouncement(
   scope: "all" | "single",
 ): string {
   if (results.length === 0) {
-    return "No checkable links to check.";
+    return t("message.links.announceNoneCheckable");
   }
   if (scope === "single" && results.length === 1) {
     const first = results[0];
     if (first) {
       const meta = getLinkCheckStatusMeta(first);
-      return `Link check complete: ${meta.label}.`;
+      return t("message.links.announceSingleComplete", { status: meta.label });
     }
   }
 
   const s = summarizeCheckResults(results);
   const parts: string[] = [];
   if (s.ok > 0) {
-    parts.push(`${formatCount(s.ok)} OK`);
+    parts.push(t("message.links.summaryOk", { count: formatCount(s.ok) }));
   }
   if (s.redirect > 0) {
-    parts.push(`${formatCount(s.redirect)} ${s.redirect === 1 ? "redirect" : "redirects"}`);
+    parts.push(tp("message.links.summaryRedirect", s.redirect, { count: formatCount(s.redirect) }));
   }
   if (s.broken > 0) {
-    parts.push(`${formatCount(s.broken)} broken`);
+    parts.push(tp("message.links.summaryBroken", s.broken, { count: formatCount(s.broken) }));
   }
   if (s.blocked > 0) {
-    parts.push(`${formatCount(s.blocked)} blocked`);
+    parts.push(tp("message.links.summaryBlocked", s.blocked, { count: formatCount(s.blocked) }));
   }
   if (s.error > 0) {
-    parts.push(`${formatCount(s.error)} ${s.error === 1 ? "error" : "errors"}`);
+    parts.push(tp("message.links.summaryError", s.error, { count: formatCount(s.error) }));
   }
   if (s.skipped > 0) {
-    parts.push(`${formatCount(s.skipped)} skipped`);
+    parts.push(tp("message.links.summarySkipped", s.skipped, { count: formatCount(s.skipped) }));
   }
-  const noun = s.total === 1 ? "link" : "links";
-  return `Checked ${formatCount(s.total)} ${noun}: ${parts.join(", ")}.`;
+  return tp("message.links.announceSummary", s.total, {
+    count: formatCount(s.total),
+    breakdown: parts.join(", "),
+  });
 }
 
 export function formatDurationMs(durationMs: number): string {
@@ -350,7 +357,7 @@ export function formatDurationMs(durationMs: number): string {
     return "< 1 ms";
   }
   if (durationMs >= 1000) {
-    return `${secondsFormatter.format(durationMs / 1000)} s`;
+    return `${formatDecimal(durationMs / 1000)} s`;
   }
   return `${formatCount(Math.round(durationMs))} ms`;
 }

@@ -7,6 +7,7 @@ import {
 } from "@/features/message/attachments";
 import type { AttachmentSummary } from "@/lib/api";
 import { formatBytes, formatCount, isRasterImageMime } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 
 export interface AttachmentStripProps {
   projectSlug: string;
@@ -32,6 +33,7 @@ export function AttachmentStrip({
   inlinePdfEnabled = false,
   onPreviewPdf,
 }: AttachmentStripProps) {
+  const { t, tp } = useI18n();
   const items = attachments.filter((att) => !att.referenced_by_html);
   if (items.length === 0) {
     return null;
@@ -39,14 +41,14 @@ export function AttachmentStrip({
 
   return (
     <section
-      aria-label="Attachment downloads"
+      aria-label={t("message.attachments.downloadsAria")}
       data-testid="attachment-strip"
       className="shrink-0 border-t border-border bg-surface px-4 pt-2.5 pb-3"
     >
       <div className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
         <Paperclip className="size-3.5" aria-hidden="true" />
         <span>
-          {formatCount(items.length)} {items.length === 1 ? "attachment" : "attachments"}
+          {tp("message.attachments.count", items.length, { count: formatCount(items.length) })}
         </span>
       </div>
       <ul className="-m-1 flex max-h-36 flex-wrap gap-2 overflow-y-auto p-1">
@@ -67,7 +69,7 @@ export function AttachmentStrip({
                   <button
                     type="button"
                     onClick={() => onPreviewPdf(att)}
-                    title={`Preview ${filename}`}
+                    title={t("message.attachments.previewTitle", { filename })}
                     className="group flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 p-2 text-left transition-colors hover:bg-muted focus-visible:-outline-offset-2"
                   >
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-sm bg-secondary text-muted-foreground">
@@ -76,7 +78,8 @@ export function AttachmentStrip({
                     {/* Accessible name "Preview <filename> <size>" contains the visible text (WCAG 2.5.3). */}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] font-medium text-foreground">
-                        <span className="sr-only">Preview</span> {filename}
+                        <span className="sr-only">{t("message.attachments.preview")}</span>{" "}
+                        {filename}
                       </span>{" "}
                       <span className="block text-[11px] tabular-nums text-muted-foreground">
                         {size}
@@ -90,8 +93,8 @@ export function AttachmentStrip({
                   <a
                     href={url}
                     download={filename}
-                    aria-label={`Download ${filename}`}
-                    title={`Download ${filename}`}
+                    aria-label={t("message.attachments.downloadTitle", { filename })}
+                    title={t("message.attachments.downloadTitle", { filename })}
                     className="flex shrink-0 items-center justify-center border-l border-border px-2.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:-outline-offset-2"
                   >
                     <Download className="size-3.5" aria-hidden="true" />
@@ -125,7 +128,7 @@ export function AttachmentStrip({
                 {/* Accessible name "Download <filename> <size>" contains the visible text (WCAG 2.5.3). */}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-medium text-foreground">
-                    <span className="sr-only">Download</span> {filename}
+                    <span className="sr-only">{t("message.attachments.download")}</span> {filename}
                   </span>{" "}
                   <span className="block text-[11px] tabular-nums text-muted-foreground">
                     {size}

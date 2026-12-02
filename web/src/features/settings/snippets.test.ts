@@ -448,10 +448,10 @@ describe("generateMcpClientSnippets golden outputs (FR-125)", () => {
       ].join("\n"),
     );
 
-    expect(byId.antigravity?.caveat).toContain(ANTIGRAVITY_TOKEN_PLACEHOLDER);
-    expect(byId.antigravity?.caveat).toContain("never commit");
+    expect(byId.antigravity?.caveatKey).toBe("settings.api.mcpAntigravityCaveat");
+    expect(byId.antigravity?.code).toContain(ANTIGRAVITY_TOKEN_PLACEHOLDER);
     for (const id of ["claude-code", "cursor", "codex"]) {
-      expect(byId[id]?.caveat).toBeUndefined();
+      expect(byId[id]?.caveatKey).toBeUndefined();
     }
 
     for (const snippet of snippets) {

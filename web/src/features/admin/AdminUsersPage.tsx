@@ -42,11 +42,13 @@ import {
 } from "@/lib/api";
 import { copyToClipboard } from "@/lib/clipboard";
 import { formatCount, formatExactTimestamp, formatRelativeTime } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { useClock24hPreference } from "@/lib/preferences";
 import { authMeQueryOptions, metaQueryOptions } from "@/lib/queries";
 import { queryKeys } from "@/lib/queryKeys";
 
 export function AdminUsersPage() {
+  const { t, tp, tRich } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [clock24h] = useClock24hPreference();
@@ -128,7 +130,7 @@ export function AdminUsersPage() {
       setCreateError(null);
       setCreatedUserResult(res);
       await invalidateUsers();
-      toast.success(`Created user ${res.user.email}`);
+      toast.success(t("admin.users.createdToast", { email: res.user.email }));
     },
     onError: (err) => {
       if (err instanceof ApiError && err.details) {
@@ -138,7 +140,7 @@ export function AdminUsersPage() {
           return;
         }
       }
-      setCreateError(getApiErrorMessage(err, "Failed to create user"));
+      setCreateError(getApiErrorMessage(err, t("admin.users.createError")));
     },
   });
 
@@ -159,11 +161,11 @@ export function AdminUsersPage() {
         await queryClient.invalidateQueries({ queryKey: queryKeys.authMe() });
       }
       if (vars.body.disabled === true) {
-        toast.success(`Disabled ${updated.email}`);
+        toast.success(t("admin.users.disabledToast", { email: updated.email }));
       } else if (vars.body.disabled === false) {
-        toast.success(`Enabled ${updated.email}`);
+        toast.success(t("admin.users.enabledToast", { email: updated.email }));
       } else {
-        toast.success(`Updated ${updated.email}`);
+        toast.success(t("admin.users.updatedToast", { email: updated.email }));
       }
       if (isSelfDemotion) {
         await navigate({ to: "/", replace: true });
@@ -172,7 +174,7 @@ export function AdminUsersPage() {
     onError: (err) => {
       setDisablingUser(null);
       setDemotingAdmin(null);
-      handleApiError(err, "Failed to update user");
+      handleApiError(err, t("admin.users.updateError"));
     },
   });
 
@@ -186,11 +188,11 @@ export function AdminUsersPage() {
     onSuccess: async (_data, user) => {
       setDeletingUser(null);
       await invalidateUsers();
-      toast.success(`Deleted ${user.email}`);
+      toast.success(t("admin.users.deletedToast", { email: user.email }));
     },
     onError: (err) => {
       setDeletingUser(null);
-      handleApiError(err, "Failed to delete user");
+      handleApiError(err, t("admin.users.deleteError"));
     },
   });
 
@@ -205,10 +207,10 @@ export function AdminUsersPage() {
     }),
     onSuccess: (res) => {
       setResetResult(res);
-      toast.success(`Password reset link generated for ${res.user.email}`);
+      toast.success(t("admin.users.resetLinkToast", { email: res.user.email }));
     },
     onError: (err) => {
-      handleApiError(err, "Failed to generate password reset link");
+      handleApiError(err, t("admin.users.resetLinkError"));
     },
   });
 
@@ -217,11 +219,11 @@ export function AdminUsersPage() {
     const trimmedName = newName.trim();
     const trimmedEmail = newEmail.trim();
     if (!trimmedName) {
-      setCreateError("Full name is required.");
+      setCreateError(t("admin.users.fullNameRequired"));
       return;
     }
     if (!trimmedEmail) {
-      setCreateError("Email address is required.");
+      setCreateError(t("admin.users.emailRequired"));
       return;
     }
     setCreateError(null);
@@ -238,8 +240,8 @@ export function AdminUsersPage() {
   return (
     <AdminLayout
       section="users"
-      title="Users"
-      description="Create accounts, manage instance permissions, and issue password reset links."
+      title={t("admin.nav.users")}
+      description={t("admin.users.pageDescription")}
       actions={
         <Button
           variant="primary"
@@ -255,7 +257,7 @@ export function AdminUsersPage() {
           }}
         >
           <UserPlus className="size-3.5" aria-hidden="true" />
-          <span>Invite user</span>
+          <span>{t("admin.users.inviteUser")}</span>
         </Button>
       }
     >
@@ -263,7 +265,7 @@ export function AdminUsersPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="relative w-full max-w-xs">
             <label htmlFor={searchId} className="sr-only">
-              Search users
+              {t("admin.users.searchLabel")}
             </label>
             <Search
               className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
@@ -272,14 +274,14 @@ export function AdminUsersPage() {
             <Input
               id={searchId}
               type="search"
-              placeholder="Search by name or email..."
+              placeholder={t("admin.users.searchPlaceholder")}
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               className="pl-8"
             />
           </div>
           <span className="text-xs text-muted-foreground tabular-nums">
-            {formatCount(users.length)} {users.length === 1 ? "user" : "users"}
+            {tp("admin.users.count", users.length, { count: formatCount(users.length) })}
             {usersQuery.hasNextPage ? "+" : ""}
           </span>
         </div>
@@ -293,23 +295,25 @@ export function AdminUsersPage() {
             </div>
           ) : usersQuery.error ? (
             <div role="alert" className="p-5 text-xs text-destructive">
-              Failed to load users: {getApiErrorMessage(usersQuery.error)}
+              {t("admin.users.loadError", { message: getApiErrorMessage(usersQuery.error) })}
             </div>
           ) : users.length === 0 ? (
             <div className="p-6 text-center text-xs text-muted-foreground">
-              {debouncedQuery ? `No users match "${debouncedQuery}".` : "No users found."}
+              {debouncedQuery
+                ? t("admin.users.emptyNoMatch", { query: debouncedQuery })
+                : t("admin.users.emptyNone")}
             </div>
           ) : (
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>User</TableHead>
-                    <TableHead>Admin</TableHead>
-                    <TableHead>Create projects</TableHead>
-                    <TableHead className="text-right">Projects</TableHead>
-                    <TableHead>Last login</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead>{t("admin.users.colUser")}</TableHead>
+                    <TableHead>{t("header.admin")}</TableHead>
+                    <TableHead>{t("admin.users.colCreateProjects")}</TableHead>
+                    <TableHead className="text-right">{t("admin.nav.projects")}</TableHead>
+                    <TableHead>{t("admin.users.colLastLogin")}</TableHead>
+                    <TableHead className="text-right">{t("admin.common.actions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -328,15 +332,17 @@ export function AdminUsersPage() {
                         <TableCell>
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-medium text-foreground">{user.name}</span>
-                            {isSelf ? <Badge variant="neutral">You</Badge> : null}
+                            {isSelf ? (
+                              <Badge variant="neutral">{t("settings.common.you")}</Badge>
+                            ) : null}
                             {!user.has_password ? (
                               <Badge variant="warning" dot>
-                                Pending invite
+                                {t("admin.users.badgePendingInvite")}
                               </Badge>
                             ) : null}
                             {isDisabled ? (
                               <Badge variant="neutral" dot>
-                                Disabled
+                                {t("settings.common.disabled")}
                               </Badge>
                             ) : null}
                           </div>
@@ -347,7 +353,7 @@ export function AdminUsersPage() {
 
                         <TableCell>
                           <Switch
-                            aria-label={`Instance admin for ${user.email}`}
+                            aria-label={t("admin.users.adminSwitchAria", { email: user.email })}
                             checked={user.is_admin}
                             disabled={updateUserMutation.isPending}
                             onChange={(e) => {
@@ -365,7 +371,9 @@ export function AdminUsersPage() {
 
                         <TableCell>
                           <Switch
-                            aria-label={`Can create projects for ${user.email}`}
+                            aria-label={t("admin.users.createProjectsSwitchAria", {
+                              email: user.email,
+                            })}
                             checked={user.can_create_projects}
                             disabled={updateUserMutation.isPending}
                             onChange={(e) =>
@@ -385,7 +393,7 @@ export function AdminUsersPage() {
                           className="text-xs text-muted-foreground tabular-nums"
                           title={lastLoginExact}
                         >
-                          {lastLoginRel ?? "Never"}
+                          {lastLoginRel ?? t("admin.users.neverLoggedIn")}
                         </TableCell>
 
                         <TableCell className="text-right">
@@ -393,20 +401,22 @@ export function AdminUsersPage() {
                             <Button
                               variant="ghost"
                               size="xs"
-                              title="Generate password reset link"
-                              aria-label={`Reset link — reset password for ${user.email}`}
+                              title={t("admin.users.resetLinkTitle")}
+                              aria-label={t("admin.users.resetLinkAria", { email: user.email })}
                               disabled={passwordResetMutation.isPending}
                               onClick={() => passwordResetMutation.mutate(user)}
                             >
                               <KeyRound className="size-3.5" aria-hidden="true" />
-                              <span className="hidden lg:inline">Reset link</span>
+                              <span className="hidden lg:inline">
+                                {t("admin.users.resetLinkButton")}
+                              </span>
                             </Button>
 
                             {isDisabled ? (
                               <Button
                                 variant="ghost"
                                 size="xs"
-                                aria-label={`Enable ${user.email}`}
+                                aria-label={t("admin.users.enableAria", { email: user.email })}
                                 disabled={updateUserMutation.isPending}
                                 onClick={() =>
                                   updateUserMutation.mutate({
@@ -416,26 +426,30 @@ export function AdminUsersPage() {
                                 }
                               >
                                 <UserCheck className="size-3.5" aria-hidden="true" />
-                                <span className="hidden lg:inline">Enable</span>
+                                <span className="hidden lg:inline">
+                                  {t("admin.users.enableButton")}
+                                </span>
                               </Button>
                             ) : (
                               <Button
                                 variant="ghost"
                                 size="xs"
-                                aria-label={`Disable ${user.email}`}
+                                aria-label={t("admin.users.disableAria", { email: user.email })}
                                 className="text-muted-foreground hover:text-destructive"
                                 onClick={() => setDisablingUser(user)}
                               >
                                 <Ban className="size-3.5" aria-hidden="true" />
-                                <span className="hidden lg:inline">Disable</span>
+                                <span className="hidden lg:inline">
+                                  {t("admin.users.disableButton")}
+                                </span>
                               </Button>
                             )}
 
                             <Button
                               variant="ghost"
                               size="icon"
-                              aria-label={`Delete ${user.email}`}
-                              title={`Delete ${user.email}`}
+                              aria-label={t("admin.users.deleteAria", { email: user.email })}
+                              title={t("admin.users.deleteAria", { email: user.email })}
                               className="size-7 text-muted-foreground hover:text-destructive"
                               onClick={() => setDeletingUser(user)}
                             >
@@ -459,7 +473,9 @@ export function AdminUsersPage() {
                 disabled={usersQuery.isFetchingNextPage}
                 onClick={() => void usersQuery.fetchNextPage()}
               >
-                {usersQuery.isFetchingNextPage ? "Loading..." : "Load more users"}
+                {usersQuery.isFetchingNextPage
+                  ? t("admin.users.loadingMore")
+                  : t("admin.users.loadMore")}
               </Button>
             </div>
           ) : null}
@@ -475,11 +491,11 @@ export function AdminUsersPage() {
             setCreateError(null);
           }
         }}
-        title={createdUserResult ? "User invite link ready" : "Invite user"}
+        title={createdUserResult ? t("admin.users.inviteReadyTitle") : t("admin.users.inviteUser")}
         description={
           createdUserResult
-            ? "Share this single-use link directly with the user so they can set their password."
-            : "Create a user account and generate a one-time setup invite link."
+            ? t("admin.users.inviteReadyDescription")
+            : t("admin.users.inviteDialogDescription")
         }
       >
         {createdUserResult ? (
@@ -487,9 +503,10 @@ export function AdminUsersPage() {
             <div className="flex items-start gap-2 rounded-md border border-success/30 bg-success-subtle px-3 py-2.5 text-xs text-success-foreground">
               <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <div>
-                Created <strong className="font-medium">{createdUserResult.user.name}</strong> (
-                <span className="font-mono">{createdUserResult.user.email}</span>). This link is
-                shown once.
+                {tRich("admin.users.createdBanner", {
+                  name: <strong className="font-medium">{createdUserResult.user.name}</strong>,
+                  email: <span className="font-mono">{createdUserResult.user.email}</span>,
+                })}
               </div>
             </div>
 
@@ -498,7 +515,7 @@ export function AdminUsersPage() {
                 htmlFor="created-user-invite-url"
                 className="text-xs font-medium text-foreground"
               >
-                Invite link
+                {t("settings.members.inviteLinkLabel")}
               </label>
               <div className="flex items-center gap-2">
                 <Input
@@ -513,18 +530,21 @@ export function AdminUsersPage() {
                   variant="primary"
                   size="sm"
                   onClick={() =>
-                    void copyToClipboard(createdUserResult.invite_url, "user invite link")
+                    void copyToClipboard(
+                      createdUserResult.invite_url,
+                      t("admin.users.inviteLinkCopyLabel"),
+                    )
                   }
                 >
                   <Copy className="size-3.5" aria-hidden="true" />
-                  <span>Copy</span>
+                  <span>{t("settings.common.copy")}</span>
                 </Button>
               </div>
             </div>
 
             <div className="flex justify-end">
               <Button variant="outline" size="sm" onClick={() => setCreateOpen(false)}>
-                Done
+                {t("settings.common.done")}
               </Button>
             </div>
           </div>
@@ -532,14 +552,14 @@ export function AdminUsersPage() {
           <form onSubmit={handleCreateSubmit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <label htmlFor={nameId} className="text-xs font-medium text-foreground">
-                Full name
+                {t("admin.users.fullNameLabel")}
               </label>
               <Input
                 id={nameId}
                 autoFocus
                 required
                 maxLength={80}
-                placeholder="Jane Doe"
+                placeholder={t("admin.users.fullNamePlaceholder")}
                 value={newName}
                 onChange={(e) => {
                   setNewName(e.target.value);
@@ -552,13 +572,13 @@ export function AdminUsersPage() {
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor={emailId} className="text-xs font-medium text-foreground">
-                Email address
+                {t("settings.members.emailAddressLabel")}
               </label>
               <Input
                 id={emailId}
                 type="email"
                 required
-                placeholder="jane@agency.test"
+                placeholder={t("admin.users.emailPlaceholder")}
                 value={newEmail}
                 onChange={(e) => {
                   setNewEmail(e.target.value);
@@ -582,9 +602,11 @@ export function AdminUsersPage() {
                   className="mt-0.5 size-3.5 accent-accent"
                 />
                 <span>
-                  <span className="font-medium text-foreground">Can create projects</span>
+                  <span className="font-medium text-foreground">
+                    {t("admin.users.canCreateProjectsLabel")}
+                  </span>
                   <span className="block text-muted-foreground">
-                    Allows this user to create new projects and become their owner.
+                    {t("admin.users.canCreateProjectsDescription")}
                   </span>
                 </span>
               </label>
@@ -601,9 +623,11 @@ export function AdminUsersPage() {
                   className="mt-0.5 size-3.5 accent-accent"
                 />
                 <span>
-                  <span className="font-medium text-foreground">Instance administrator</span>
+                  <span className="font-medium text-foreground">
+                    {t("admin.users.instanceAdminLabel")}
+                  </span>
                   <span className="block text-muted-foreground">
-                    Full access to all projects, users, and instance settings.
+                    {t("admin.users.instanceAdminDescription")}
                   </span>
                 </span>
               </label>
@@ -622,7 +646,7 @@ export function AdminUsersPage() {
                 size="sm"
                 onClick={() => setCreateOpen(false)}
               >
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button
                 type="submit"
@@ -630,7 +654,9 @@ export function AdminUsersPage() {
                 size="sm"
                 disabled={createUserMutation.isPending}
               >
-                {createUserMutation.isPending ? "Creating..." : "Create user & invite link"}
+                {createUserMutation.isPending
+                  ? t("settings.common.creating")
+                  : t("admin.users.createSubmit")}
               </Button>
             </div>
           </form>
@@ -644,10 +670,10 @@ export function AdminUsersPage() {
             setResetResult(null);
           }
         }}
-        title="Password reset link"
+        title={t("admin.users.resetDialogTitle")}
         description={
           resetResult
-            ? `Single-use link for ${resetResult.user.email}. Valid for 1 hour and shown once.`
+            ? t("admin.users.resetDialogDescription", { email: resetResult.user.email })
             : ""
         }
       >
@@ -655,7 +681,7 @@ export function AdminUsersPage() {
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="reset-link-url" className="text-xs font-medium text-foreground">
-                Reset URL
+                {t("admin.users.resetUrlLabel")}
               </label>
               <div className="flex items-center gap-2">
                 <Input
@@ -669,19 +695,23 @@ export function AdminUsersPage() {
                   type="button"
                   variant="primary"
                   size="sm"
-                  onClick={() => void copyToClipboard(resetResult.data.url, "password reset link")}
+                  onClick={() =>
+                    void copyToClipboard(resetResult.data.url, t("admin.users.resetLinkCopyLabel"))
+                  }
                 >
                   <Copy className="size-3.5" aria-hidden="true" />
-                  <span>Copy</span>
+                  <span>{t("settings.common.copy")}</span>
                 </Button>
               </div>
               <p className="text-[11px] text-muted-foreground">
-                Expires at {formatExactTimestamp(resetResult.data.expires_at, clock24h).local}.
+                {t("admin.users.resetExpiresAt", {
+                  time: formatExactTimestamp(resetResult.data.expires_at, clock24h).local,
+                })}
               </p>
             </div>
             <div className="flex justify-end">
               <Button variant="outline" size="sm" onClick={() => setResetResult(null)}>
-                Done
+                {t("settings.common.done")}
               </Button>
             </div>
           </div>
@@ -698,18 +728,18 @@ export function AdminUsersPage() {
         title={
           demotingAdmin
             ? demotingAdmin.id === me?.user.id
-              ? "Remove your own admin privileges?"
-              : `Remove admin privileges from ${demotingAdmin.name}?`
-            : "Remove admin privileges?"
+              ? t("admin.users.demoteSelfTitle")
+              : t("admin.users.demoteOtherTitle", { name: demotingAdmin.name })
+            : t("admin.users.demoteFallbackTitle")
         }
         description={
           demotingAdmin
             ? demotingAdmin.id === me?.user.id
-              ? "You will immediately lose access to the admin panel and implicit owner access to projects you are not a member of."
-              : `${demotingAdmin.email} will lose instance administrator privileges and implicit access to projects they do not belong to.`
+              ? t("admin.users.demoteSelfDescription")
+              : t("admin.users.demoteOtherDescription", { email: demotingAdmin.email })
             : ""
         }
-        confirmLabel="Remove admin"
+        confirmLabel={t("admin.users.demoteConfirm")}
         destructive
         pending={updateUserMutation.isPending}
         onConfirm={() => {
@@ -726,13 +756,17 @@ export function AdminUsersPage() {
             setDisablingUser(null);
           }
         }}
-        title={disablingUser ? `Disable ${disablingUser.name}?` : "Disable user?"}
+        title={
+          disablingUser
+            ? t("admin.users.disableDialogTitle", { name: disablingUser.name })
+            : t("admin.users.disableDialogTitleFallback")
+        }
         description={
           disablingUser
-            ? `${disablingUser.email} will be signed out immediately and all of their sessions and API tokens will be revoked.`
+            ? t("admin.users.disableDialogDescription", { email: disablingUser.email })
             : ""
         }
-        confirmLabel="Disable user"
+        confirmLabel={t("admin.users.disableDialogConfirm")}
         destructive
         pending={updateUserMutation.isPending}
         onConfirm={() => {
@@ -749,13 +783,17 @@ export function AdminUsersPage() {
             setDeletingUser(null);
           }
         }}
-        title={deletingUser ? `Delete ${deletingUser.name}?` : "Delete user?"}
+        title={
+          deletingUser
+            ? t("admin.users.deleteDialogTitle", { name: deletingUser.name })
+            : t("admin.users.deleteDialogTitleFallback")
+        }
         description={
           deletingUser
-            ? `Permanently delete ${deletingUser.email} and remove all of their project memberships and sessions.`
+            ? t("admin.users.deleteDialogDescription", { email: deletingUser.email })
             : ""
         }
-        confirmLabel="Delete user"
+        confirmLabel={t("admin.users.deleteDialogConfirm")}
         destructive
         pending={deleteUserMutation.isPending}
         onConfirm={() => {

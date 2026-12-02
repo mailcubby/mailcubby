@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export interface SparklineProps {
@@ -10,6 +11,7 @@ export interface SparklineProps {
  * 24 bars oldest-first, muted colour, accent for the latest hour if non-zero.
  */
 export function Sparkline({ values, className }: SparklineProps) {
+  const { tp } = useI18n();
   const padded =
     values.length >= 24 ? values.slice(-24) : [...Array(24 - values.length).fill(0), ...values];
   const max = Math.max(1, ...padded);
@@ -30,7 +32,7 @@ export function Sparkline({ values, className }: SparklineProps) {
   return (
     <svg
       role="img"
-      aria-label={`Last 24 hours: ${total} ${total === 1 ? "message" : "messages"}`}
+      aria-label={tp("projects.sparkline.aria", total)}
       viewBox={`0 0 ${width} ${height}`}
       className={cn("h-6 w-28 shrink-0 overflow-visible", className)}
     >

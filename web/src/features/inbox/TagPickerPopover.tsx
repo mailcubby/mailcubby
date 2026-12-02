@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { isValidTagName } from "@/features/inbox/searchQuery";
 import type { TagSummary } from "@/lib/api";
 import { PROJECT_COLOR_DOT_CLASS } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export interface TagPickerPopoverProps {
@@ -32,10 +33,13 @@ export function TagPickerPopover({
   onToggleTag,
   onBulkApply,
   align = "left",
-  triggerLabel = "Add tag",
+  triggerLabel,
   triggerClassName,
-  triggerTitle = "Edit tags (t)",
+  triggerTitle,
 }: TagPickerPopoverProps) {
+  const { t } = useI18n();
+  const resolvedTriggerLabel = triggerLabel ?? t("inbox.tagPicker.addTag");
+  const resolvedTriggerTitle = triggerTitle ?? t("inbox.tagPicker.editTagsTitle");
   const [filter, setFilter] = useState("");
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -132,12 +136,12 @@ export function TagPickerPopover({
         disabled={disabled}
         aria-expanded={open}
         aria-controls={panelId}
-        title={triggerTitle}
+        title={resolvedTriggerTitle}
         onClick={() => onOpenChange(!open)}
         className={triggerClassName}
       >
         <Tag className="size-3" aria-hidden="true" />
-        <span>{triggerLabel}</span>
+        <span>{resolvedTriggerLabel}</span>
       </Button>
 
       {open ? (
@@ -149,12 +153,12 @@ export function TagPickerPopover({
           )}
         >
           <label htmlFor={inputId} className="sr-only">
-            Tag name
+            {t("inbox.tagPicker.tagNameLabel")}
           </label>
           <Input
             id={inputId}
             ref={inputRef}
-            placeholder="Find or create tag..."
+            placeholder={t("inbox.tagPicker.placeholder")}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             onKeyDown={handleInputKeyDown}
@@ -163,7 +167,7 @@ export function TagPickerPopover({
 
           {invalidTyped ? (
             <p className="mt-1.5 px-1 text-[11px] text-destructive">
-              Use 1–40 letters, numbers, _, . or -
+              {t("inbox.tagPicker.invalidName")}
             </p>
           ) : null}
 
@@ -184,7 +188,9 @@ export function TagPickerPopover({
                 className="flex w-full cursor-pointer items-center gap-1.5 rounded-sm px-2 py-1.5 text-left text-xs font-medium text-accent hover:bg-muted"
               >
                 <Plus className="size-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">Create &ldquo;{trimmed}&rdquo;</span>
+                <span className="truncate">
+                  {t("inbox.tagPicker.createNamed", { name: trimmed })}
+                </span>
               </button>
             ) : null}
 
@@ -212,7 +218,7 @@ export function TagPickerPopover({
                         }}
                         className="cursor-pointer rounded-xs px-1.5 py-0.5 text-[11px] font-medium text-accent hover:bg-accent-subtle"
                       >
-                        Add
+                        {t("inbox.tagPicker.add")}
                       </button>
                       <button
                         type="button"
@@ -222,7 +228,7 @@ export function TagPickerPopover({
                         }}
                         className="cursor-pointer rounded-xs px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-muted hover:text-destructive"
                       >
-                        Remove
+                        {t("inbox.tagPicker.remove")}
                       </button>
                     </span>
                   </div>
@@ -250,7 +256,7 @@ export function TagPickerPopover({
 
             {matchingTags.length === 0 && !canCreate && !invalidTyped ? (
               <p className="px-2 py-2 text-xs text-muted-foreground">
-                No tags yet. Type a name to create one.
+                {t("inbox.tagPicker.empty")}
               </p>
             ) : null}
           </div>

@@ -7,6 +7,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { NotFoundPage } from "@/components/PageStates";
 import { ApiError, handleApiError, handleUnauthorizedRedirect } from "@/lib/api";
+import { getLocale, preloadLocale } from "@/lib/i18n";
 import { routeTree } from "./routeTree.gen";
 
 const queryClient = new QueryClient({
@@ -52,10 +53,15 @@ if (!rootElement) {
   throw new Error("Root element #root not found");
 }
 
-createRoot(rootElement).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  </StrictMode>,
-);
+async function mount(container: HTMLElement) {
+  await preloadLocale(getLocale());
+  createRoot(container).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </StrictMode>,
+  );
+}
+
+void mount(rootElement);

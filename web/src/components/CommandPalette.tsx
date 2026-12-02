@@ -4,6 +4,7 @@ import {
   Eye,
   Folder,
   FolderKanban,
+  Globe,
   Inbox,
   Keyboard,
   LogOut,
@@ -28,6 +29,7 @@ import { useAppCommands } from "@/components/AppCommandContext";
 import { Badge } from "@/components/ui/badge";
 import { api, handleApiError, setCsrfToken, unwrapVoid } from "@/lib/api";
 import { formatCount, getSenderLabel, PROJECT_COLOR_DOT_CLASS } from "@/lib/format";
+import { LOCALE_LABELS, SUPPORTED_LOCALES, type TranslationKey, useI18n } from "@/lib/i18n";
 import { authMeQueryOptions, metaQueryOptions, projectsQueryOptions } from "@/lib/queries";
 import { type ThemePreference, useTheme } from "@/lib/theme";
 import { usePersistentState } from "@/lib/usePersistentState";
@@ -35,16 +37,25 @@ import { cn } from "@/lib/utils";
 import { canUserCreateProjects } from "@/lib/viewerPreview";
 
 type PaletteGroup =
-  | "Recent"
-  | "Projects"
-  | "Tags"
-  | "Search operators"
-  | "Recent messages"
-  | "Actions";
+  | "recent"
+  | "projects"
+  | "tags"
+  | "searchOperators"
+  | "recentMessages"
+  | "actions";
+
+const GROUP_LABEL_KEY: Record<PaletteGroup, TranslationKey> = {
+  recent: "palette.group.recent",
+  projects: "palette.group.projects",
+  tags: "palette.group.tags",
+  searchOperators: "palette.group.searchOperators",
+  recentMessages: "palette.group.recentMessages",
+  actions: "palette.group.actions",
+};
 
 interface PaletteItem {
   id: string;
-  group: Exclude<PaletteGroup, "Recent">;
+  group: Exclude<PaletteGroup, "recent">;
   label: string;
   subtitle?: string;
   keywords?: string;
@@ -62,6 +73,7 @@ interface PaletteItem {
     | "plus"
     | "sidebar"
     | "theme"
+    | "language"
     | "home"
     | "prefs"
     | "profile"
@@ -145,6 +157,8 @@ function renderItemIcon(item: PaletteItem) {
       return <PanelLeft className={className} aria-hidden="true" />;
     case "theme":
       return <Sun className={className} aria-hidden="true" />;
+    case "language":
+      return <Globe className={className} aria-hidden="true" />;
     case "home":
       return <Inbox className={className} aria-hidden="true" />;
     case "prefs":
@@ -181,6 +195,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const { activeInbox, openCreateProject, openShortcuts, previewAsViewer, togglePreviewAsViewer } =
     useAppCommands();
   const { theme, setTheme } = useTheme();
+  const { t, tp, browserLocale, setPreference: setLocale } = useI18n();
   const { data: meta } = useQuery(metaQueryOptions());
   const { data: me } = useQuery(authMeQueryOptions());
   const { data: projects } = useQuery(projectsQueryOptions());
@@ -266,12 +281,18 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       for (const proj of projects) {
         items.push({
           id: `project:${proj.slug}`,
-          group: "Projects",
+          group: "projects",
           label: proj.name,
           subtitle: proj.slug,
           keywords: `project inbox ${proj.slug}`,
           dotClass: PROJECT_COLOR_DOT_CLASS[proj.color] ?? PROJECT_COLOR_DOT_CLASS.slate,
-          ...(proj.unread_count > 0 ? { badge: `${formatCount(proj.unread_count)} unread` } : {}),
+          ...(proj.unread_count > 0
+            ? {
+                badge: tp("palette.unreadBadge", proj.unread_count, {
+                  count: formatCount(proj.unread_count),
+                }),
+              }
+            : {}),
           icon: "project",
           onSelect: () => {
             void navigate({ to: "/p/$project", params: { project: proj.slug } });
@@ -284,9 +305,11 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       for (const tag of activeInbox.tags) {
         items.push({
           id: `tag:${activeInbox.projectSlug}:${tag.id}`,
-          group: "Tags",
-          label: `Filter by tag: ${tag.name}`,
-          subtitle: `${formatCount(tag.message_count)} ${tag.message_count === 1 ? "message" : "messages"}`,
+          group: "tags",
+          label: t("palette.filterByTag", { tag: tag.name }),
+          subtitle: tp("palette.messageCount", tag.message_count, {
+            count: formatCount(tag.message_count),
+          }),
           keywords: `tag filter label ${tag.name}`,
           icon: "tag",
           onSelect: () => activeInbox.selectTagFilter(tag.name),
@@ -298,19 +321,19 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         desc: string;
         complete: boolean;
       }> = [
-        { op: "from:", desc: "Search by sender", complete: false },
-        { op: "to:", desc: "Search by recipient", complete: false },
-        { op: "subject:", desc: "Search by subject", complete: false },
-        { op: "tag:", desc: "Search by tag", complete: false },
-        { op: "is:unread", desc: "Show unread messages", complete: true },
-        { op: "has:attachment", desc: "Messages with attachments", complete: true },
-        { op: "after:", desc: "Received on or after date", complete: false },
-        { op: "before:", desc: "Received before date", complete: false },
+        { op: "from:", desc: t("palette.searchOp.from"), complete: false },
+        { op: "to:", desc: t("palette.searchOp.to"), complete: false },
+        { op: "subject:", desc: t("palette.searchOp.subject"), complete: false },
+        { op: "tag:", desc: t("palette.searchOp.tag"), complete: false },
+        { op: "is:unread", desc: t("palette.searchOp.isUnread"), complete: true },
+        { op: "has:attachment", desc: t("palette.searchOp.hasAttachment"), complete: true },
+        { op: "after:", desc: t("palette.searchOp.after"), complete: false },
+        { op: "before:", desc: t("palette.searchOp.before"), complete: false },
       ];
       for (const entry of searchOps) {
         items.push({
           id: `search:${entry.op}`,
-          group: "Search operators",
+          group: "searchOperators",
           label: entry.op,
           subtitle: entry.desc,
           keywords: `search filter operator query ${entry.op} ${entry.desc}`,
@@ -322,11 +345,11 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
 
     if (activeInbox && activeInbox.messages.length > 0) {
       for (const msg of activeInbox.messages.slice(0, 8)) {
-        const subject = msg.subject.trim() || "(no subject)";
+        const subject = msg.subject.trim() || t("common.noSubject");
         const sender = getSenderLabel(msg.from);
         items.push({
           id: `message:${activeInbox.projectSlug}:${msg.id}`,
-          group: "Recent messages",
+          group: "recentMessages",
           label: subject,
           subtitle: sender,
           keywords: `message email ${sender} ${msg.from.address}`,
@@ -345,8 +368,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       if (activeInbox.effectiveRole !== "viewer") {
         items.push({
           id: "action:send-test",
-          group: "Actions",
-          label: `Send test email to ${activeInbox.projectName}`,
+          group: "actions",
+          label: t("palette.action.sendTest", { project: activeInbox.projectName }),
           keywords: "send test sample email",
           icon: "send",
           onSelect: () => activeInbox.sendTestEmail(),
@@ -354,8 +377,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         if (activeInbox.messageCount > 0) {
           items.push({
             id: "action:delete-all",
-            group: "Actions",
-            label: `Delete all in ${activeInbox.projectName}`,
+            group: "actions",
+            label: t("palette.action.deleteAll", { project: activeInbox.projectName }),
             keywords: "clear empty delete all messages",
             destructive: true,
             icon: "trash",
@@ -364,8 +387,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         }
         items.push({
           id: "action:project-settings",
-          group: "Actions",
-          label: `Go to ${activeInbox.projectName} settings`,
+          group: "actions",
+          label: t("palette.action.projectSettings", { project: activeInbox.projectName }),
           shortcut: "g s",
           keywords: "project settings general members invites",
           icon: "settings",
@@ -383,8 +406,10 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       if (activeInbox.actualRole === "owner") {
         items.push({
           id: "action:preview-as-viewer",
-          group: "Actions",
-          label: previewAsViewer ? "Exit viewer preview" : "Preview as viewer",
+          group: "actions",
+          label: previewAsViewer
+            ? t("palette.action.exitViewerPreview")
+            : t("palette.action.previewAsViewer"),
           keywords: "client view mode preview viewer role",
           icon: "eye",
           onSelect: () => togglePreviewAsViewer(),
@@ -392,8 +417,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       }
       items.push({
         id: "action:toggle-sidebar",
-        group: "Actions",
-        label: "Toggle sidebar",
+        group: "actions",
+        label: t("palette.action.toggleSidebar"),
         shortcut: "[",
         keywords: "sidebar collapse expand navigation",
         icon: "sidebar",
@@ -403,13 +428,20 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
 
     const nextTheme =
       THEME_CYCLE[(THEME_CYCLE.indexOf(theme) + 1) % THEME_CYCLE.length] ?? "system";
+    const nextThemeLabel =
+      nextTheme === "dark"
+        ? t("theme.dark")
+        : nextTheme === "light"
+          ? t("theme.light")
+          : t("theme.system");
+
     items.push(
       ...(canCreateProjects
         ? ([
             {
               id: "action:new-project",
-              group: "Actions",
-              label: "New project",
+              group: "actions",
+              label: t("palette.action.newProject"),
               shortcut: "n",
               keywords: "create add project",
               icon: "plus",
@@ -419,16 +451,36 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         : []),
       {
         id: "action:toggle-theme",
-        group: "Actions",
-        label: `Toggle theme (switch to ${nextTheme})`,
+        group: "actions",
+        label: t("palette.action.toggleTheme", { theme: nextThemeLabel }),
         keywords: "theme dark light system appearance color",
         icon: "theme",
         onSelect: () => setTheme(nextTheme),
       },
       {
+        id: "action:lang-auto",
+        group: "actions",
+        label: t("palette.action.switchLanguage", {
+          language: t("language.autoWithLocale", { language: LOCALE_LABELS[browserLocale] }),
+        }),
+        keywords: "language locale i18n auto browser idioma lingua langue sprache",
+        icon: "language",
+        onSelect: () => setLocale("auto"),
+      },
+      ...SUPPORTED_LOCALES.map(
+        (code): PaletteItem => ({
+          id: `action:lang-${code}`,
+          group: "actions",
+          label: t("palette.action.switchLanguage", { language: LOCALE_LABELS[code] }),
+          keywords: `language locale i18n idioma lingua langue sprache ${code} ${LOCALE_LABELS[code]}`,
+          icon: "language",
+          onSelect: () => setLocale(code),
+        }),
+      ),
+      {
         id: "action:go-projects",
-        group: "Actions",
-        label: "Go to Projects",
+        group: "actions",
+        label: t("palette.action.goProjects"),
         shortcut: "g p",
         keywords: "home all projects list",
         icon: "home",
@@ -438,10 +490,10 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       },
       {
         id: "action:go-preferences",
-        group: "Actions",
-        label: "Go to Preferences",
+        group: "actions",
+        label: t("palette.action.goPreferences"),
         shortcut: "g a",
-        keywords: "account settings preferences density shortcuts theme clock",
+        keywords: "account settings preferences density shortcuts theme clock language",
         icon: "prefs",
         onSelect: () => {
           void navigate({ to: "/account/preferences" });
@@ -451,8 +503,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         ? ([
             {
               id: "action:admin-users",
-              group: "Actions",
-              label: "Admin: Users",
+              group: "actions",
+              label: t("palette.action.adminUsers"),
               keywords: "admin users invite permissions reset password",
               icon: "admin-users",
               onSelect: () => {
@@ -461,8 +513,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             },
             {
               id: "action:admin-projects",
-              group: "Actions",
-              label: "Admin: Projects",
+              group: "actions",
+              label: t("palette.action.adminProjects"),
               keywords: "admin all projects owners storage",
               icon: "admin-projects",
               onSelect: () => {
@@ -471,8 +523,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             },
             {
               id: "action:admin-settings",
-              group: "Actions",
-              label: "Admin: Settings",
+              group: "actions",
+              label: t("palette.action.adminSettings"),
               keywords: "admin instance settings defaults retention name",
               icon: "settings",
               onSelect: () => {
@@ -481,8 +533,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             },
             {
               id: "action:admin-stats",
-              group: "Actions",
-              label: "Admin: Stats",
+              group: "actions",
+              label: t("palette.action.adminStats"),
               keywords: "admin stats storage uptime db blobs ingest rate",
               icon: "prefs",
               onSelect: () => {
@@ -495,8 +547,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         ? ([
             {
               id: "action:account-profile",
-              group: "Actions",
-              label: "Account profile",
+              group: "actions",
+              label: t("palette.action.accountProfile"),
               keywords: "account profile name email",
               icon: "profile",
               onSelect: () => {
@@ -505,8 +557,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             },
             {
               id: "action:account-security",
-              group: "Actions",
-              label: "Account security & sessions",
+              group: "actions",
+              label: t("palette.action.accountSecurity"),
               keywords: "account security password sessions revoke",
               icon: "security",
               onSelect: () => {
@@ -515,8 +567,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             },
             {
               id: "action:account-tokens",
-              group: "Actions",
-              label: "Account API tokens",
+              group: "actions",
+              label: t("palette.action.accountTokens"),
               keywords: "account api tokens bearer automation ci",
               icon: "security",
               onSelect: () => {
@@ -525,8 +577,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             },
             {
               id: "action:sign-out",
-              group: "Actions",
-              label: "Sign out",
+              group: "actions",
+              label: t("palette.action.signOut"),
               keywords: "logout sign out exit account",
               destructive: true,
               icon: "logout",
@@ -538,7 +590,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                     queryClient.clear();
                     await navigate({ to: "/login", search: { returnTo: undefined } });
                   } catch (err) {
-                    handleApiError(err, "Failed to sign out");
+                    handleApiError(err, t("header.failedToSignOut"));
                   }
                 })();
               },
@@ -547,8 +599,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         : []),
       {
         id: "action:shortcuts",
-        group: "Actions",
-        label: "Keyboard shortcuts",
+        group: "actions",
+        label: t("palette.action.keyboardShortcuts"),
         shortcut: "?",
         keywords: "help hotkeys keys bindings",
         icon: "keys",
@@ -565,12 +617,16 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     canCreateProjects,
     theme,
     setTheme,
+    browserLocale,
+    setLocale,
     navigate,
     openCreateProject,
     openShortcuts,
     meta?.mode,
     me?.user.is_admin,
     queryClient,
+    t,
+    tp,
   ]);
 
   const sections = useMemo<Array<{ group: PaletteGroup; items: PaletteItem[] }>>(() => {
@@ -585,14 +641,14 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
 
       const grouped: Array<{ group: PaletteGroup; items: PaletteItem[] }> = [];
       if (recentItems.length > 0) {
-        grouped.push({ group: "Recent", items: recentItems });
+        grouped.push({ group: "recent", items: recentItems });
       }
       for (const groupName of [
-        "Projects",
-        "Tags",
-        "Search operators",
-        "Recent messages",
-        "Actions",
+        "projects",
+        "tags",
+        "searchOperators",
+        "recentMessages",
+        "actions",
       ] as const) {
         const list = allItems.filter((item) => item.group === groupName && !recentSet.has(item.id));
         if (list.length > 0) {
@@ -612,11 +668,11 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
 
     const grouped: Array<{ group: PaletteGroup; items: PaletteItem[] }> = [];
     for (const groupName of [
-      "Projects",
-      "Tags",
-      "Search operators",
-      "Recent messages",
-      "Actions",
+      "projects",
+      "tags",
+      "searchOperators",
+      "recentMessages",
+      "actions",
     ] as const) {
       const list = scored
         .filter((entry) => entry.item.group === groupName)
@@ -682,7 +738,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       {open ? (
         <div className="flex flex-col">
           <h2 id={labelId} className="sr-only">
-            Command palette
+            {t("palette.title")}
           </h2>
           <div className="flex items-center gap-2 border-b border-border px-3.5 py-2.5">
             <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -694,8 +750,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               aria-controls={listboxId}
               aria-activedescendant={activeOptionId}
               aria-autocomplete="list"
-              aria-label="Search projects, messages, and actions"
-              placeholder="Jump to a project, message, or action..."
+              aria-label={t("palette.inputAria")}
+              placeholder={t("palette.placeholder")}
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -712,17 +768,17 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           <div
             id={listboxId}
             role="listbox"
-            aria-label="Command palette results"
+            aria-label={t("palette.resultsAria")}
             className="max-h-80 overflow-y-auto p-1.5"
           >
             {sections.length === 0 ? (
               <div className="flex flex-col items-center justify-center gap-1.5 py-8 text-center text-xs text-muted-foreground">
                 <Folder className="size-5 opacity-50" aria-hidden="true" />
-                <p>No matching projects, messages, or actions.</p>
+                <p>{t("palette.empty")}</p>
               </div>
             ) : (
               sections.map((section) => {
-                const groupHeadingId = `${listboxId}-grp-${section.group.replace(/\s+/g, "-")}`;
+                const groupHeadingId = `${listboxId}-grp-${section.group}`;
                 return (
                   <fieldset
                     key={section.group}
@@ -733,7 +789,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                       id={groupHeadingId}
                       className="w-full px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
                     >
-                      {section.group}
+                      {t(GROUP_LABEL_KEY[section.group])}
                     </legend>
                     {section.items.map((item) => {
                       const idx = optionCounter;
@@ -798,11 +854,11 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             <span className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1">
                 <kbd className="rounded-sm border border-border bg-surface px-1 font-mono">↑↓</kbd>
-                navigate
+                {t("palette.footerNavigate")}
               </span>
               <span className="inline-flex items-center gap-1">
                 <kbd className="rounded-sm border border-border bg-surface px-1 font-mono">↵</kbd>
-                select
+                {t("palette.footerSelect")}
               </span>
             </span>
             <span className="inline-flex items-center gap-1">
@@ -813,7 +869,13 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               ) : (
                 <Monitor className="size-3" aria-hidden="true" />
               )}
-              <span>{theme}</span>
+              <span>
+                {theme === "dark"
+                  ? t("theme.dark")
+                  : theme === "light"
+                    ? t("theme.light")
+                    : t("theme.system")}
+              </span>
             </span>
           </div>
         </div>

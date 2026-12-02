@@ -7,10 +7,12 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/select";
 import { AdminLayout } from "@/features/admin/AdminLayout";
 import { api, getApiErrorMessage, unwrap } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 import { adminProjectsQueryOptions } from "@/lib/queries";
 import { type AdminAuditQueryParams, queryKeys } from "@/lib/queryKeys";
 
 export function AdminAuditPage() {
+  const { t } = useI18n();
   const [actionFilter, setActionFilter] = useState("");
   const [projectFilter, setProjectFilter] = useState("");
   const [userFilter, setUserFilter] = useState("");
@@ -73,8 +75,8 @@ export function AdminAuditPage() {
   return (
     <AdminLayout
       section="audit"
-      title="Audit log"
-      description="Security, authentication, and administration events across the instance."
+      title={t("admin.nav.audit")}
+      description={t("admin.audit.pageDescription")}
       actions={
         <Button
           type="button"
@@ -84,7 +86,7 @@ export function AdminAuditPage() {
           onClick={() => void auditQuery.refetch()}
         >
           <RefreshCw className="size-3.5" aria-hidden="true" />
-          <span>Refresh</span>
+          <span>{t("admin.common.refresh")}</span>
         </Button>
       }
     >
@@ -95,14 +97,14 @@ export function AdminAuditPage() {
               htmlFor="admin-audit-action"
               className="block text-xs font-medium text-muted-foreground"
             >
-              Action
+              {t("audit.action")}
             </label>
             <NativeSelect
               id="admin-audit-action"
               value={actionFilter}
               onChange={(e) => setActionFilter(e.target.value)}
             >
-              <option value="">All actions</option>
+              <option value="">{t("admin.audit.allActions")}</option>
               {ALL_AUDIT_ACTIONS.map((action) => (
                 <option key={action} value={action}>
                   {action}
@@ -116,14 +118,14 @@ export function AdminAuditPage() {
               htmlFor="admin-audit-project"
               className="block text-xs font-medium text-muted-foreground"
             >
-              Project
+              {t("audit.project")}
             </label>
             <NativeSelect
               id="admin-audit-project"
               value={projectFilter}
               onChange={(e) => setProjectFilter(e.target.value)}
             >
-              <option value="">All projects</option>
+              <option value="">{t("admin.audit.allProjects")}</option>
               {(projects ?? []).map((p) => (
                 <option key={p.id} value={p.slug}>
                   {p.name} ({p.slug})
@@ -137,28 +139,28 @@ export function AdminAuditPage() {
               htmlFor="admin-audit-user"
               className="block text-xs font-medium text-muted-foreground"
             >
-              Actor (email, label, or user ID)
+              {t("admin.audit.actorFilterLabel")}
             </label>
             <Input
               id="admin-audit-user"
               type="search"
               value={userFilter}
               onChange={(e) => setUserFilter(e.target.value)}
-              placeholder="admin@example.com or 1"
+              placeholder={t("admin.audit.actorFilterPlaceholder")}
               className="h-8"
             />
           </div>
 
           {hasActiveFilters ? (
             <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>
-              Clear filters
+              {t("admin.audit.clearFilters")}
             </Button>
           ) : null}
         </div>
 
         {auditQuery.error ? (
           <div className="rounded-lg border border-destructive/30 bg-destructive-subtle px-5 py-3 text-[13px] text-destructive">
-            {getApiErrorMessage(auditQuery.error, "Failed to load audit log.")}
+            {getApiErrorMessage(auditQuery.error, t("admin.audit.loadError"))}
           </div>
         ) : (
           <AuditLogTable
