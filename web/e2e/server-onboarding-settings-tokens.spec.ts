@@ -165,7 +165,7 @@ test.describe("Phase 9: Setup wizard steps 1-5, project settings UI, and API tok
 
       // Step 5: Connect your app -> live waiting indicator -> Send test email -> success -> Go to inbox
       await expect(page.getByRole("heading", { name: "Step 5: Connect your app" })).toBeVisible();
-      await expect(page.getByText("Waiting for first message...")).toBeVisible();
+      await expect(page.getByText("Waiting for first message…")).toBeVisible();
       await expect(page.getByText("MAIL_HOST=mail.agency.test")).toBeVisible();
       expect((await setupCard.boundingBox())?.width).toBe(stepOneWidth);
       // No connection value is cut off at that width (default and WordPress tabs).

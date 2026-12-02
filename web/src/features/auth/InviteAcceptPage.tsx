@@ -28,6 +28,7 @@ import {
   unwrapVoid,
 } from "@/lib/api";
 import { formatExactTimestamp } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { authMeQueryOptions, invitePreviewQueryOptions, metaQueryOptions } from "@/lib/queries";
 import { queryKeys } from "@/lib/queryKeys";
 import { useSingleProjectSlug } from "@/lib/useSingleProjectSlug";
@@ -36,9 +37,8 @@ export interface InviteAcceptPageProps {
   token: string;
 }
 
-function formatRateLimitMessage(retryAfterSeconds: number | undefined): string {
-  const minutes = retryAfterSeconds ? Math.max(1, Math.ceil(retryAfterSeconds / 60)) : 15;
-  return `Too many attempts, try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`;
+function getRateLimitMinutes(retryAfterSeconds: number | undefined): number {
+  return retryAfterSeconds ? Math.max(1, Math.ceil(retryAfterSeconds / 60)) : 15;
 }
 
 function emailsMatch(a: string, b: string): boolean {
@@ -46,6 +46,7 @@ function emailsMatch(a: string, b: string): boolean {
 }
 
 export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
+  const { t, tp, tRich } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -80,9 +81,9 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
 
   useEffect(() => {
     document.title = preview?.project
-      ? `Join ${preview.project.name} · ${instanceName}`
-      : `Accept invitation · ${instanceName}`;
-  }, [preview?.project, instanceName]);
+      ? t("auth.invite.pageTitleProject", { project: preview.project.name, instance: instanceName })
+      : t("auth.invite.pageTitle", { instance: instanceName });
+  }, [preview?.project, instanceName, t]);
 
   const logoutMutation = useMutation({
     mutationFn: async () => {
@@ -100,7 +101,7 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
       ]);
     },
     onError: (err) => {
-      handleApiError(err, "Failed to sign out");
+      handleApiError(err, t("header.failedToSignOut"));
     },
   });
 
@@ -119,14 +120,14 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
       await queryClient.invalidateQueries({ queryKey: queryKeys.projects() });
 
       if (res.project) {
-        toast.success(`Joined ${res.project.name}`);
+        toast.success(t("auth.invite.joinedToast", { project: res.project.name }));
         await navigate({
           to: "/p/$project",
           params: { project: res.project.slug },
           replace: true,
         });
       } else {
-        toast.success("Account setup complete");
+        toast.success(t("auth.invite.accountSetupCompleteToast"));
         await navigate({ to: "/", replace: true });
       }
     },
@@ -136,17 +137,17 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
           setLoginRequired(true);
           // FR-056: also returned for admin-created accounts without a password,
           // which must finish setup via their account invite before signing in.
-          setErrorMessage(
-            "An account with this email already exists. Sign in to accept this invitation. If you have not set a password yet, first finish account setup with the link an administrator sent you (or ask an administrator for a password reset link), then sign in.",
-          );
+          setErrorMessage(t("auth.invite.loginRequiredError"));
           return;
         }
         if (err.status === 410) {
-          setErrorMessage("This invitation link is invalid, already used, or has expired.");
+          setErrorMessage(t("auth.invite.expiredError"));
           return;
         }
         if (err.status === 429) {
-          setErrorMessage(formatRateLimitMessage(err.retryAfterSeconds));
+          setErrorMessage(
+            tp("auth.rateLimitedSentence", getRateLimitMinutes(err.retryAfterSeconds)),
+          );
           return;
         }
         if (err.details) {
@@ -159,7 +160,7 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
         setErrorMessage(err.message);
         return;
       }
-      setErrorMessage("Unable to accept invitation. Please try again.");
+      setErrorMessage(t("auth.invite.unableToAccept"));
     },
   });
 
@@ -171,17 +172,17 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
     const trimmedName = name.trim();
 
     if (!isInstanceInvite && !trimmedName) {
-      setErrorMessage("Enter your full name.");
+      setErrorMessage(t("auth.invite.fullNameRequired"));
       nameRef.current?.focus();
       return;
     }
     if (trimmedName.length > 80) {
-      setErrorMessage("Name must be 80 characters or fewer.");
+      setErrorMessage(t("auth.invite.nameMaxLength"));
       nameRef.current?.focus();
       return;
     }
     if (password.length < 10 || password.length > 256) {
-      setErrorMessage("Password must be between 10 and 256 characters.");
+      setErrorMessage(t("auth.passwordLengthError"));
       passwordRef.current?.focus();
       return;
     }
@@ -216,11 +217,11 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
           <EmptyState
             icon={MailX}
             headingLevel={1}
-            title="Invitations unavailable"
-            description="Invitations are only available when Mailcubby runs in server mode."
+            title={t("auth.invite.unavailableLocalTitle")}
+            description={t("auth.invite.unavailableLocalDescription")}
             action={
               <Link to="/" className={buttonClassName({ variant: "primary" })}>
-                Go to projects
+                {t("auth.invite.goToProjects")}
               </Link>
             }
           />
@@ -234,8 +235,8 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
     const err = previewQuery.error;
     const isRateLimited = err instanceof ApiError && err.status === 429;
     const errText = isRateLimited
-      ? formatRateLimitMessage(err.retryAfterSeconds)
-      : "This invitation link is invalid, already used, or has expired. Ask an owner or administrator for a new invite.";
+      ? tp("auth.rateLimitedSentence", getRateLimitMinutes(err.retryAfterSeconds))
+      : t("auth.invite.unavailableDescription");
 
     return (
       <main className="flex min-h-full flex-col items-center justify-center gap-4 px-4 py-10">
@@ -243,7 +244,11 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
           <EmptyState
             icon={isRateLimited ? AlertCircle : MailX}
             headingLevel={1}
-            title={isRateLimited ? "Too many requests" : "Invitation unavailable"}
+            title={
+              isRateLimited
+                ? t("auth.invite.tooManyRequestsTitle")
+                : t("auth.invite.unavailableTitle")
+            }
             description={<span role="alert">{errText}</span>}
             action={
               currentUser ? (
@@ -253,11 +258,11 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
                     params={{ project: singleProjectSlug }}
                     className={buttonClassName({ variant: "primary" })}
                   >
-                    Go to inbox
+                    {t("auth.invite.goToInbox")}
                   </Link>
                 ) : (
                   <Link to="/" className={buttonClassName({ variant: "primary" })}>
-                    Go to projects
+                    {t("auth.invite.goToProjects")}
                   </Link>
                 )
               ) : (
@@ -266,7 +271,7 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
                   search={{ returnTo: undefined }}
                   className={buttonClassName({ variant: "primary" })}
                 >
-                  Sign in
+                  {t("auth.signIn")}
                 </Link>
               )
             }
@@ -297,33 +302,33 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
           <div>
             <h1 className="text-base font-semibold tracking-tight text-foreground">
               {isInstanceInvite
-                ? `Set up your ${instanceName} account`
-                : `Join ${preview.project?.name}`}
+                ? t("auth.invite.setupAccountHeading", { instance: instanceName })
+                : t("auth.invite.joinProjectHeading", { project: preview.project?.name ?? "" })}
             </h1>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {preview.invited_by
-                ? `Invited by ${preview.invited_by}`
+                ? t("auth.invite.invitedBy", { inviter: preview.invited_by })
                 : isInstanceInvite
-                  ? "Choose a password to activate your account"
-                  : `You have been invited to ${instanceName}`}
+                  ? t("auth.invite.activateAccountSubtitle")
+                  : t("auth.invite.invitedToInstance", { instance: instanceName })}
             </p>
           </div>
         </div>
 
         <dl className="mb-5 flex flex-col gap-1.5 rounded-md border border-border bg-background/60 p-3 text-xs">
           <div className="flex items-center justify-between gap-2">
-            <dt className="text-muted-foreground">Email</dt>
+            <dt className="text-muted-foreground">{t("auth.emailLabel")}</dt>
             <dd className="truncate font-mono text-foreground">{preview.email}</dd>
           </div>
           {preview.project ? (
             <div className="flex items-center justify-between gap-2">
-              <dt className="text-muted-foreground">Project</dt>
+              <dt className="text-muted-foreground">{t("auth.invite.projectLabel")}</dt>
               <dd className="truncate font-medium text-foreground">{preview.project.name}</dd>
             </div>
           ) : null}
           {preview.role ? (
             <div className="flex items-center justify-between gap-2">
-              <dt className="text-muted-foreground">Role</dt>
+              <dt className="text-muted-foreground">{t("auth.invite.roleLabel")}</dt>
               <dd>
                 <RoleBadge role={preview.role} />
               </dd>
@@ -331,7 +336,7 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
           ) : null}
           {expiresLocal ? (
             <div className="flex items-center justify-between gap-2">
-              <dt className="text-muted-foreground">Expires</dt>
+              <dt className="text-muted-foreground">{t("auth.invite.expiresLabel")}</dt>
               <dd className="text-muted-foreground tabular-nums">{expiresLocal}</dd>
             </div>
           ) : null}
@@ -346,9 +351,9 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
               >
                 <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden="true" />
                 <span>
-                  You are currently signed in as{" "}
-                  <strong className="font-medium">{currentUser.email}</strong>. Sign out first to
-                  activate this new account invite.
+                  {tRich("auth.invite.signedInInstance", {
+                    email: <strong className="font-medium">{currentUser.email}</strong>,
+                  })}
                 </span>
               </div>
               <Button
@@ -359,7 +364,11 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
                 onClick={() => logoutMutation.mutate()}
               >
                 <LogOut className="size-3.5" aria-hidden="true" />
-                <span>{logoutMutation.isPending ? "Signing out..." : "Sign out to accept"}</span>
+                <span>
+                  {logoutMutation.isPending
+                    ? t("header.signingOut")
+                    : t("auth.invite.signOutToAccept")}
+                </span>
               </Button>
               {singleProjectSlug ? (
                 <Link
@@ -367,14 +376,14 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
                   params={{ project: singleProjectSlug }}
                   className={buttonClassName({ variant: "outline", className: "w-full" })}
                 >
-                  Back to inbox
+                  {t("pages.backToInbox")}
                 </Link>
               ) : (
                 <Link
                   to="/"
                   className={buttonClassName({ variant: "outline", className: "w-full" })}
                 >
-                  Back to projects
+                  {t("pages.backToProjects")}
                 </Link>
               )}
             </div>
@@ -390,24 +399,27 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
                     aria-hidden="true"
                   />
                   <div className="min-w-0">
-                    <p className="font-medium">Different email address</p>
+                    <p className="font-medium">{t("auth.invite.differentEmailTitle")}</p>
                     <p className="mt-0.5 break-words">
-                      This invitation was sent to{" "}
-                      <strong className="font-mono font-medium">{preview.email}</strong>, but you
-                      are signed in as{" "}
-                      <strong className="font-mono font-medium">{currentUser.email}</strong>.
-                      Accepting will add{" "}
-                      <strong className="font-mono font-medium">{currentUser.email}</strong> to this
-                      project. Sign out first if you meant to accept with another account.
+                      {tRich("auth.invite.differentEmail", {
+                        invitedEmail: (
+                          <strong className="font-mono font-medium">{preview.email}</strong>
+                        ),
+                        currentEmail: (
+                          <strong className="font-mono font-medium">{currentUser.email}</strong>
+                        ),
+                      })}
                     </p>
                   </div>
                 </div>
               ) : (
                 <div className="rounded-md border border-border bg-background px-3 py-2 text-xs text-muted-foreground">
-                  Signed in as{" "}
-                  <strong className="font-medium text-foreground">{currentUser.name}</strong> (
-                  <span className="font-mono">{currentUser.email}</span>). Accepting will add this
-                  project to your current account.
+                  {tRich("auth.invite.signedInAs", {
+                    name: (
+                      <strong className="font-medium text-foreground">{currentUser.name}</strong>
+                    ),
+                    email: <span className="font-mono">{currentUser.email}</span>,
+                  })}
                 </div>
               )}
 
@@ -428,7 +440,7 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
                 disabled={acceptMutation.isPending}
                 onClick={() => acceptMutation.mutate({})}
               >
-                {acceptMutation.isPending ? "Joining..." : "Accept invitation"}
+                {acceptMutation.isPending ? t("auth.invite.joining") : t("auth.invite.accept")}
               </Button>
 
               <Button
@@ -440,7 +452,7 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
                 onClick={() => logoutMutation.mutate()}
               >
                 <LogOut className="size-3.5" aria-hidden="true" />
-                <span>Sign out to use a different account</span>
+                <span>{t("auth.invite.signOutDifferentAccount")}</span>
               </Button>
             </div>
           )
@@ -455,11 +467,13 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
               <label htmlFor="invite-name" className="text-xs font-medium text-foreground">
                 {isInstanceInvite ? (
                   <>
-                    Display name{" "}
-                    <span className="font-normal text-muted-foreground">(optional)</span>
+                    {t("auth.invite.displayNameLabel")}{" "}
+                    <span className="font-normal text-muted-foreground">
+                      {t("auth.invite.optional")}
+                    </span>
                   </>
                 ) : (
-                  "Full name"
+                  t("auth.invite.fullNameLabel")
                 )}
               </label>
               <Input
@@ -470,7 +484,11 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
                 maxLength={80}
                 required={!isInstanceInvite}
                 autoFocus={!isInstanceInvite}
-                placeholder={isInstanceInvite ? "Leave blank to keep assigned name" : "Jane Doe"}
+                placeholder={
+                  isInstanceInvite
+                    ? t("auth.invite.displayNamePlaceholder")
+                    : t("auth.invite.fullNamePlaceholder")
+                }
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value);
@@ -483,7 +501,7 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="invite-password" className="text-xs font-medium text-foreground">
-                Password
+                {t("auth.passwordLabel")}
               </label>
               <PasswordInput
                 ref={passwordRef}
@@ -506,7 +524,7 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
                 aria-invalid={errorMessage ? "true" : undefined}
               />
               <p id="invite-password-hint" className="text-[11px] text-muted-foreground">
-                Minimum 10 characters.
+                {t("auth.passwordMinHint")}
               </p>
             </div>
 
@@ -526,7 +544,7 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
                     className={buttonClassName({ variant: "primary", size: "xs" })}
                   >
                     <LogIn className="size-3.5" aria-hidden="true" />
-                    <span>Sign in to accept</span>
+                    <span>{t("auth.invite.signInToAccept")}</span>
                   </Link>
                 ) : null}
               </div>
@@ -539,21 +557,21 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
               className="w-full"
             >
               {acceptMutation.isPending
-                ? "Setting up account..."
+                ? t("auth.invite.settingUpAccount")
                 : isInstanceInvite
-                  ? "Set password & sign in"
-                  : "Create account & join"}
+                  ? t("auth.invite.setPasswordAndSignIn")
+                  : t("auth.invite.createAccountAndJoin")}
             </Button>
 
             {!isInstanceInvite ? (
               <p className="text-center text-xs text-muted-foreground">
-                Already have an account?{" "}
+                {t("auth.invite.alreadyHaveAccount")}{" "}
                 <Link
                   to="/login"
                   search={{ returnTo: loginReturnTo }}
                   className="font-medium text-accent hover:underline"
                 >
-                  Sign in to accept
+                  {t("auth.invite.signInToAccept")}
                 </Link>
               </p>
             ) : null}

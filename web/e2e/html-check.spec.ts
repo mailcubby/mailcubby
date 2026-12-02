@@ -193,7 +193,7 @@ test.describe("Phase 16c: HTML compatibility check UI (FR-079)", () => {
     await expect(page).toHaveURL(/tab=check/);
 
     const panel = page.getByRole("tabpanel");
-    await expect(panel.getByRole("heading", { name: "HTML & CSS Compatibility" })).toBeVisible();
+    await expect(panel.getByRole("heading", { name: "HTML & CSS compatibility" })).toBeVisible();
     await expect(panel.getByText(/^Supported \d+([.,]\d+)?%$/)).toBeVisible();
     await expect(panel.getByText(/^Partial \d+([.,]\d+)?%$/)).toBeVisible();
     await expect(panel.getByText(/^Unsupported \d+([.,]\d+)?%$/)).toBeVisible();
@@ -369,7 +369,7 @@ test.describe("Phase 16c: HTML compatibility check UI (FR-079)", () => {
         await expect(
           viewerPage
             .getByRole("tabpanel")
-            .getByRole("heading", { name: "HTML & CSS Compatibility" }),
+            .getByRole("heading", { name: "HTML & CSS compatibility" }),
         ).toBeVisible();
       } finally {
         await viewerContext.close();

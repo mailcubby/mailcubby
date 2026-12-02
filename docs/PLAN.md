@@ -25,6 +25,7 @@ In Google Antigravity, `AGENTS.md` is loaded automatically; type `/next-phase` (
 | M5 v0.1.0 | 13 to 15 | Release (published 2026-11-26) |
 | M6 v0.2.0 | 16a to 16e | Inline PDF preview, offline HTML compatibility check, link checker (published 2026-11-28) |
 | M7 v0.3.0 (MCP) | 17a to 17c | Built-in read-only MCP Streamable HTTP endpoint (SPEC 14.5, ADR 0011) and AI client setup snippets (published 2026-11-29) |
+| M8 v0.4.0 (i18n) | 18 | Multi-language web UI (SPEC FR-126, ADR 0012) |
 
 ---
 
@@ -742,6 +743,23 @@ Acceptance:
 - Playwright verifies the MCP card in Project settings > API (enabled in local mode, disabled banner in default server mode, enabled with `MAILCUBBY_MCP_ENABLED=true`), live `/mcp` JSON-RPC calls, and zero serious/critical axe violations in light and dark themes.
 - `make check`, `make test-race`, `make e2e`, `./scripts/check-spec-frs.sh`, and bundle budget (< 250 KB gzip) are all green.
 
+## Phase 18: Multi-language web UI
+
+Adds UI localisation in `en`, `pt-PT`, `pt-BR`, `es`, `fr` and `de` without new dependencies (SPEC FR-126, ADR 0012).
+
+Tasks:
+- [x] `web/src/lib/i18n/`: locale store, browser detection, persistence (`mailcubby:locale`), lazy catalogs, `t`/`tp`/`useI18n`; `<html lang>` follows the loaded catalog and a failed load shows a toast.
+- [x] Translate all UI chrome, including toasts from non-React modules (`clipboard.ts`, `pendingDeletes.ts`), API `curl` examples and Admin uptime; make every `Intl` formatter use the active locale.
+- [x] Language pickers in Account > Preferences, the header menu, the command palette and the public auth pages.
+- [x] Localisation review of every catalog (pt-PT, pt-BR, es, fr, de): consistent terminology and register per language, locale typography, whole sentences via `tRich()`, plural keys for every count.
+- [x] Tests: catalog key/placeholder parity, plural rules, locale-aware formatting, load failure (Vitest); auto-detection, override, persistence and live switching (Playwright).
+- [x] Docs: SPEC FR-126, ADR 0012, `docs/UI.md`, `docs/ARCHITECTURE.md`, README, CHANGELOG.
+
+Acceptance:
+- Every catalog matches `en.json` keys and placeholders; `Auto` follows the browser and an override persists across reloads and tabs.
+- `<html lang>`, dates, numbers, percentages, durations and plurals follow the active locale.
+- `make check` and `make e2e` are green; no new dependencies.
+
 ---
 
 ## Backlog (after v0.2.0)
@@ -758,6 +776,8 @@ Not scheduled. When an item is picked up it becomes a phase above. Items marked 
 - Invite and reset emails through an outbound SMTP setting. SPEC 14.14.
 - OIDC / SSO, PostgreSQL, S3 blobs, metrics/tracing. SPEC 14.6, 14.7, 14.8, 14.11.
 - Commercial offering (hosted service or paid license); see ADR 0007. Needs its own ADR.
+- Per-user default UI language stored on the server (server mode), used when a browser has no saved choice. See ADR 0012.
+- Localise server error messages: map `ApiError.code` and field `details` codes to catalog keys instead of showing the server's English `message`. See SPEC FR-126.
 
 ## Open questions
 
@@ -934,3 +954,5 @@ Agents: record spec ambiguities and the decision taken here, newest last, with p
 - 2026-11-29, Phase 17c: `ApiSettingsSection` fails closed while `/api/v1/meta` is loading (`meta?.features.mcp === undefined`), omitting the status badge, client tabs, and disabled banner until `meta` resolves so neither state flashes. Client selector tabs use roving `tabIndex` with `ArrowLeft`/`ArrowRight`/`Home`/`End` keyboard navigation and WCAG 2.5.3 label-in-name copy buttons; the server-mode note points to the existing `"Create token for this project"` shortcut in prose without duplicating the link. Initial JS bundle stayed unchanged at `149.41 KB` gzip (budget `250 KB`, since the settings API route is code-split).
 - 2026-12-01, post-v0.3.0 review: server-mode MCP snippets shared one `Bearer ${MAILCUBBY_TOKEN}` header across JSON clients, but Cursor only expands `${env:NAME}` and Antigravity documents no header interpolation, so both sent the literal string (`401`). Fixed per client: Cursor uses `${env:MAILCUBBY_TOKEN}`; Antigravity uses a `YOUR_READ_TOKEN` placeholder plus a caveat (its config is the global `~/.gemini/config/mcp_config.json`, outside the repository) and the documented `serverUrl` key. Chosen over omitting the Antigravity server snippet because a placeholder still never embeds a secret. Documented in-app via the optional `caveat` field of `McpClientSnippet`.
 - 2026-12-02, repository polish: the README was rewritten as a short product page (pitch, screenshots, quick start, features). Its reference material moved verbatim into `docs/install.md`, `docs/local-mode.md`, `docs/server-mode.md`, `docs/mcp.md`, `docs/configuration.md`, `docs/operations.md`, `docs/features.md` and `docs/migrating-from-mailpit.md`; ticked items above that say "README shows X" now refer to those files. Screenshots in `docs/assets/screenshots/` were taken from a local-mode instance with demo emails. Public wording follows ADR 0007 ("source-available", never "open source"). Domain and contact decided by the owner on 2026-12-02: website `https://mailcubby.dev` (README, GitHub homepage, image `url` label, Homebrew `homepage`) and `info@mailcubby.dev` for every contact (code of conduct, security fallback, licensing). Private vulnerability reporting stays the primary security route.
+- 2026-12-02, Phase 18: the locale preference is held in a module-level store (`useSyncExternalStore`) and persisted directly to `mailcubby:locale`, as `lib/theme.ts` does, because non-React modules (`format.ts`, `api.ts`, toasts) need the active locale; recorded as the one exception to "no global stores" in ADR 0012. English number and date formats are pinned to `en-US`/`en-GB` instead of the browser locale so English output is the same on every machine. Sentences that contain links, code or values are whole catalog entries rendered with `tRich()`, so translators control word order.
+- 2026-12-02, Phase 18 (i18n review): kept in English on purpose: HTTP reason phrases in the link checker (`404 Not Found`, as in every HTTP tool), the WP Mail SMTP settings table (mirrors that plugin's own field names), MIME `inline`/`attachment` disposition badges, protocol terms (MAIL FROM, RCPT TO, Message-ID), keyboard key caps, and server API error messages (FR-126 scope; backlog item to localise by error code). Browser network failures (`TypeError` from `fetch`) now show a translated message, and a missing server message falls back to the translated "Request failed (status)" instead of the English HTTP status text.

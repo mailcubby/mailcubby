@@ -385,6 +385,15 @@ The CLI uses the stdlib `flag` package, so long options are written `--name valu
 - AC: `POST /mcp` completes `initialize` -> `notifications/initialized` -> `tools/list` (8 tools) -> `tools/call` across all 8 tools in local and server modes; rejects DNS rebinding (`Host`), foreign/`null` `Origin`, `Sec-Fetch-Site: cross-site`, cookies in server mode, and batch arrays; returns `401` with `WWW-Authenticate` for anonymous server-mode calls and `403 feature_disabled` when disabled.
 - AC: two-tenant isolation covers all 8 tools (including project-scoped tokens and cross-tenant message IDs); `viewer_hide_technical` restricts viewer tokens while allowing member `read` tokens (FR-066); `wait_for_message` delivers live SMTP messages, times out cleanly, enforces the 4/16 concurrency cap, and exits on shutdown under `-race`; `get_message_links` triggers zero outbound HTTP requests even with `MAILCUBBY_LINK_CHECK_ENABLED=true`; responses never exceed 256 KiB and zero secrets/queries/bodies/URLs appear in logs.
 
+### 6.20 Interface language
+
+**FR-126 Web UI language.** The web UI is available in English (`en`, the fallback), Portuguese (`pt-PT`, `pt-BR`), Spanish (`es`), French (`fr`) and German (`de`). The language is a per-browser preference, not stored on the server (ADR 0012):
+- **Default `Auto`**: matches `navigator.languages` in order (`pt-BR` exactly; any other `pt` tag to `pt-PT`; `en`, `es`, `fr`, `de` by primary subtag) and falls back to `en`. The choice can be overridden in Account > Preferences, the header menu, the command palette and the public auth pages (sign-in, setup, invite, reset), and is stored as `mailcubby:locale` in localStorage. Changes apply live and sync across tabs.
+- **Catalogs**: one flat JSON catalog per locale in `web/src/lib/i18n/locales/`, type-checked against `en.json`; non-English catalogs are lazy-loaded. Missing keys fall back to English. Plurals use `Intl.PluralRules` (falling back to `_other`); dates, numbers, percentages and durations use `Intl` with the active locale.
+- **`<html lang>`** names the language the UI is actually rendered in: the selected locale once its catalog has loaded, `en` until then. If a catalog fails to load, the UI stays in English, `<html lang>` stays `en`, and a toast reports the failure; the next selection or page load retries.
+- Scope: UI chrome only. Captured email content, server error messages, audit actions, API responses and CLI output are not translated.
+- AC: every locale catalog has exactly the keys and `{{placeholders}}` of `en.json`; `Auto` resolves the browser language and an override persists and applies across reloads and tabs; `<html lang>`, dates, numbers and plurals follow the active locale; a failed catalog load keeps English with `<html lang="en">` and shows a toast.
+
 ---
 
 ## 7. SMTP routing rules

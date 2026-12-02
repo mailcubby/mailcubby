@@ -31,19 +31,14 @@ import {
   unwrapVoid,
 } from "@/lib/api";
 import { copyToClipboard } from "@/lib/clipboard";
-import { formatExactTimestamp, formatRelativeTime } from "@/lib/format";
+import { formatExactTimestamp, formatRelativeTime, formatTlsMode } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { useClock24hPreference } from "@/lib/preferences";
 import { metaQueryOptions, projectSMTPCredentialsQueryOptions } from "@/lib/queries";
 import { queryKeys } from "@/lib/queryKeys";
 import { cn } from "@/lib/utils";
 
 const REVEAL_TTL_MS = 30_000;
-
-function formatTLSLabel(tlsMode: "starttls" | "tls" | "none"): string {
-  if (tlsMode === "starttls") return "STARTTLS";
-  if (tlsMode === "tls") return "Implicit TLS";
-  return "None";
-}
 
 const LAST_FIELD_SPAN: Record<number, string> = { 2: "sm:col-span-2", 3: "sm:col-span-3" };
 
@@ -56,6 +51,7 @@ interface ConnectionField {
 
 /** ConnectionFields is the grid of copyable SMTP connection values in the connection card. */
 function ConnectionFields({ items, columns }: { items: ConnectionField[]; columns: 2 | 3 }) {
+  const { t } = useI18n();
   return (
     <dl
       className={cn(
@@ -83,11 +79,9 @@ function ConnectionFields({ items, columns }: { items: ConnectionField[]; column
                 type="button"
                 variant="ghost"
                 size="icon"
-                aria-label={`Copy ${item.label}`}
-                title={`Copy ${item.label.toLowerCase()}`}
-                onClick={() =>
-                  void copyToClipboard(item.copyValue ?? item.value ?? "", item.label.toLowerCase())
-                }
+                aria-label={t("settings.smtp.copyField", { label: item.label })}
+                title={t("settings.smtp.copyField", { label: item.label })}
+                onClick={() => void copyToClipboard(item.copyValue ?? item.value ?? "", item.label)}
                 className="size-7 shrink-0"
               >
                 <Copy className="size-3.5" aria-hidden="true" />
@@ -101,6 +95,7 @@ function ConnectionFields({ items, columns }: { items: ConnectionField[]; column
 }
 
 function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [clock24h] = useClock24hPreference();
   const isOwner = project.role === "owner";
@@ -214,9 +209,9 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
       rememberRevealed(cred.id, password);
     } catch (err) {
       if (err instanceof ApiError && err.status === 403) {
-        toast.error("Only project owners can reveal SMTP passwords for this project");
+        toast.error(t("settings.smtp.revealOwnerOnlyError"));
       } else {
-        handleApiError(err, "Failed to reveal password");
+        handleApiError(err, t("settings.smtp.revealError"));
       }
     } finally {
       setRevealingId(null);
@@ -226,18 +221,18 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
   const handleCopyPassword = async (cred: SMTPCredential) => {
     const cached = revealedPasswords[cred.id];
     if (cached) {
-      await copyToClipboard(cached, "SMTP password");
+      await copyToClipboard(cached, t("settings.smtp.copyPasswordLabel"));
       return;
     }
     setCopyingId(cred.id);
     try {
       const password = await revealPasswordRequest(cred.id);
-      await copyToClipboard(password, "SMTP password");
+      await copyToClipboard(password, t("settings.smtp.copyPasswordLabel"));
     } catch (err) {
       if (err instanceof ApiError && err.status === 403) {
-        toast.error("Only project owners can reveal SMTP passwords for this project");
+        toast.error(t("settings.smtp.revealOwnerOnlyError"));
       } else {
-        handleApiError(err, "Failed to copy password");
+        handleApiError(err, t("settings.smtp.copyPasswordError"));
       }
     } finally {
       setCopyingId(null);
@@ -259,21 +254,21 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
       setSelectedCredId(created.credential.id);
       rememberRevealed(created.credential.id, created.password);
       setCreatedSecret({
-        title: "SMTP credential created",
+        title: t("settings.smtp.createdDialogTitle"),
         credential: created.credential,
         password: created.password,
       });
       await queryClient.invalidateQueries({
         queryKey: queryKeys.smtpCredentials(project.slug),
       });
-      toast.success(`Created credential "${created.credential.label}"`);
+      toast.success(t("settings.smtp.createdToast", { label: created.credential.label }));
     },
     onError: (err) => {
       if (err instanceof ApiError && err.details?.label) {
         setCreateError(err.details.label);
         return;
       }
-      setCreateError(getApiErrorMessage(err, "Failed to create credential"));
+      setCreateError(getApiErrorMessage(err, t("settings.smtp.createError")));
     },
   });
 
@@ -292,12 +287,12 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
       if (vars.label !== undefined) {
         setEditingCred(null);
         setEditError(null);
-        toast.success(`Renamed credential to "${updated.label}"`);
+        toast.success(t("settings.smtp.renamedToast", { label: updated.label }));
       } else if (vars.disabled !== undefined) {
         toast.success(
           updated.disabled
-            ? `Disabled credential "${updated.label}"`
-            : `Enabled credential "${updated.label}"`,
+            ? t("settings.smtp.disabledToast", { label: updated.label })
+            : t("settings.smtp.enabledToast", { label: updated.label }),
         );
       }
       await queryClient.invalidateQueries({
@@ -306,10 +301,10 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
     },
     onError: (err, vars) => {
       if (vars.label !== undefined) {
-        setEditError(getApiErrorMessage(err, "Failed to rename credential"));
+        setEditError(getApiErrorMessage(err, t("settings.smtp.renameError")));
         return;
       }
-      handleApiError(err, "Failed to update credential");
+      handleApiError(err, t("settings.smtp.updateError"));
     },
   });
 
@@ -324,17 +319,17 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
       setRotatingCred(null);
       rememberRevealed(rotated.credential.id, rotated.password);
       setCreatedSecret({
-        title: "Password rotated",
+        title: t("settings.smtp.rotatedDialogTitle"),
         credential: rotated.credential,
         password: rotated.password,
       });
       await queryClient.invalidateQueries({
         queryKey: queryKeys.smtpCredentials(project.slug),
       });
-      toast.success(`Rotated password for "${rotated.credential.label}"`);
+      toast.success(t("settings.smtp.rotatedToast", { label: rotated.credential.label }));
     },
     onError: (err) => {
-      handleApiError(err, "Failed to rotate credential");
+      handleApiError(err, t("settings.smtp.rotateError"));
     },
   });
 
@@ -353,10 +348,10 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.smtpCredentials(project.slug),
       });
-      toast.success(`Deleted credential "${deleted.label}"`);
+      toast.success(t("settings.smtp.deletedToast", { label: deleted.label }));
     },
     onError: (err) => {
-      handleApiError(err, "Failed to delete credential");
+      handleApiError(err, t("settings.smtp.deleteError"));
     },
   });
 
@@ -364,7 +359,7 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
     e.preventDefault();
     const trimmed = createLabel.trim();
     if (!trimmed) {
-      setCreateError("Label is required.");
+      setCreateError(t("settings.smtp.labelRequired"));
       return;
     }
     setCreateError(null);
@@ -376,7 +371,7 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
     if (!editingCred) return;
     const trimmed = editLabel.trim();
     if (!trimmed) {
-      setEditError("Label is required.");
+      setEditError(t("settings.smtp.labelRequired"));
       return;
     }
     setEditError(null);
@@ -395,11 +390,11 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
     return (
       <Card role="alert">
         <CardHeader
-          title="Failed to load SMTP credentials"
+          title={t("settings.smtp.loadErrorTitle")}
           description={getApiErrorMessage(error)}
           actions={
             <Button variant="outline" size="sm" onClick={() => void refetch()}>
-              Retry
+              {t("common.retry")}
             </Button>
           }
         />
@@ -418,17 +413,20 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
       <Card aria-labelledby="smtp-connection-heading">
         <CardHeader
           titleId="smtp-connection-heading"
-          title="SMTP connection"
-          description="Use these server settings with any active project credential below."
+          title={t("settings.smtp.connectionTitle")}
+          description={t("settings.smtp.connectionDescription")}
         />
         <ConnectionFields
           columns={3}
           items={[
-            { label: "Host", value: connection?.host },
-            { label: "Port", value: connection ? String(connection.port) : undefined },
+            { label: t("settings.smtp.fieldHost"), value: connection?.host },
             {
-              label: "TLS mode",
-              value: connection ? formatTLSLabel(connection.tls_mode) : undefined,
+              label: t("settings.smtp.fieldPort"),
+              value: connection ? String(connection.port) : undefined,
+            },
+            {
+              label: t("settings.smtp.fieldTlsMode"),
+              value: connection ? formatTlsMode(connection.tls_mode) : undefined,
               copyValue: connection?.tls_mode,
             },
           ]}
@@ -438,8 +436,8 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
       <Card aria-labelledby="smtp-credentials-heading">
         <CardHeader
           titleId="smtp-credentials-heading"
-          title="SMTP credentials"
-          description="Create separate credentials per environment (up to 20 per project) to filter messages by source."
+          title={t("settings.smtp.credentialsTitle")}
+          description={t("settings.smtp.credentialsDescription")}
           actions={
             isOwner ? (
               // One primary per screen: the empty state's "Create first credential" is primary.
@@ -450,7 +448,7 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
                 onClick={() => openCreate("")}
               >
                 <Plus className="size-3.5" aria-hidden="true" />
-                <span>New credential</span>
+                <span>{t("settings.smtp.newCredential")}</span>
               </Button>
             ) : null
           }
@@ -465,17 +463,17 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
           <EmptyState
             icon={KeyRound}
             headingLevel={3}
-            title="No SMTP credentials yet"
+            title={t("settings.smtp.emptyTitle")}
             description={
               isOwner
-                ? "Create a credential to send mail to this project over authenticated SMTP."
-                : "Ask a project owner to create an SMTP credential for this project."
+                ? t("settings.smtp.emptyDescriptionOwner")
+                : t("settings.smtp.emptyDescriptionMember")
             }
             action={
               isOwner ? (
                 <Button variant="primary" size="sm" onClick={() => openCreate("staging")}>
                   <Plus className="size-3.5" aria-hidden="true" />
-                  <span>Create first credential</span>
+                  <span>{t("settings.smtp.createFirstCredential")}</span>
                 </Button>
               ) : undefined
             }
@@ -493,13 +491,13 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
               </colgroup>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Label</TableHead>
-                  <TableHead>Username</TableHead>
-                  <TableHead>Password</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>{t("settings.smtp.colLabel")}</TableHead>
+                  <TableHead>{t("settings.smtp.colUsername")}</TableHead>
+                  <TableHead>{t("settings.smtp.colPassword")}</TableHead>
+                  <TableHead>{t("settings.smtp.colStatus")}</TableHead>
                   {isOwner ? (
                     <TableHead className="text-right">
-                      <span className="sr-only">Actions</span>
+                      <span className="sr-only">{t("settings.common.actions")}</span>
                     </TableHead>
                   ) : null}
                 </TableRow>
@@ -519,7 +517,9 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
                           className="truncate text-xs text-muted-foreground"
                           title={formatExactTimestamp(cred.created_at, clock24h).combined}
                         >
-                          Created {formatRelativeTime(cred.created_at, new Date(), clock24h)}
+                          {t("settings.smtp.createdRelative", {
+                            time: formatRelativeTime(cred.created_at, new Date(), clock24h),
+                          })}
                         </div>
                       </TableCell>
 
@@ -532,9 +532,14 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
                             type="button"
                             variant="ghost"
                             size="icon"
-                            aria-label={`Copy username for ${cred.label}`}
-                            title="Copy username"
-                            onClick={() => void copyToClipboard(cred.username, "SMTP username")}
+                            aria-label={t("settings.smtp.copyUsernameAria", { label: cred.label })}
+                            title={t("settings.smtp.copyUsernameTitle")}
+                            onClick={() =>
+                              void copyToClipboard(
+                                cred.username,
+                                t("settings.smtp.copyUsernameLabel"),
+                              )
+                            }
                             className="size-6 shrink-0"
                           >
                             <Copy className="size-3" aria-hidden="true" />
@@ -546,7 +551,11 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
                         <div className="flex min-w-0 items-center gap-0.5 font-mono text-xs">
                           <span
                             className="min-w-0 truncate text-foreground"
-                            title={revealed ? "Auto-hides after 30 seconds" : "Hidden"}
+                            title={
+                              revealed
+                                ? t("settings.smtp.passwordAutoHideTitle")
+                                : t("settings.smtp.passwordHiddenTitle")
+                            }
                           >
                             {revealed ?? "••••••••"}
                           </span>
@@ -556,10 +565,14 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
                             size="icon"
                             aria-label={
                               revealed
-                                ? `Hide password for ${cred.label}`
-                                : `Reveal password for ${cred.label}`
+                                ? t("settings.smtp.hidePasswordAria", { label: cred.label })
+                                : t("settings.smtp.revealPasswordAria", { label: cred.label })
                             }
-                            title={revealed ? "Hide password" : "Reveal password (30 s)"}
+                            title={
+                              revealed
+                                ? t("settings.smtp.hidePasswordTitle")
+                                : t("settings.smtp.revealPasswordTitle")
+                            }
                             disabled={isRevealing}
                             onClick={() => void handleToggleReveal(cred)}
                             className="size-6 shrink-0"
@@ -574,8 +587,8 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
                             type="button"
                             variant="ghost"
                             size="icon"
-                            aria-label={`Copy password for ${cred.label}`}
-                            title="Copy password"
+                            aria-label={t("settings.smtp.copyPasswordAria", { label: cred.label })}
+                            title={t("settings.smtp.copyPasswordTitle")}
                             disabled={isCopying}
                             onClick={() => void handleCopyPassword(cred)}
                             className="size-6 shrink-0"
@@ -587,7 +600,9 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
 
                       <TableCell>
                         <Badge variant={cred.disabled ? "neutral" : "success"} dot>
-                          {cred.disabled ? "Disabled" : "Active"}
+                          {cred.disabled
+                            ? t("settings.common.disabled")
+                            : t("settings.common.active")}
                         </Badge>
                         <div
                           className="mt-1 truncate text-xs text-muted-foreground tabular-nums"
@@ -598,8 +613,10 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
                           }
                         >
                           {cred.last_used_at
-                            ? `Used ${formatRelativeTime(cred.last_used_at, new Date(), clock24h)}`
-                            : "Never used"}
+                            ? t("settings.smtp.usedRelative", {
+                                time: formatRelativeTime(cred.last_used_at, new Date(), clock24h),
+                              })
+                            : t("settings.smtp.neverUsed")}
                         </div>
                       </TableCell>
 
@@ -610,8 +627,8 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
                               type="button"
                               variant="ghost"
                               size="icon"
-                              aria-label={`Rename ${cred.label}`}
-                              title="Rename"
+                              aria-label={t("settings.smtp.renameAria", { label: cred.label })}
+                              title={t("settings.smtp.renameTitle")}
                               onClick={() => {
                                 setEditingCred(cred);
                                 setEditLabel(cred.label);
@@ -625,8 +642,8 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
                               type="button"
                               variant="ghost"
                               size="icon"
-                              aria-label={`Rotate password for ${cred.label}`}
-                              title="Rotate password"
+                              aria-label={t("settings.smtp.rotateAria", { label: cred.label })}
+                              title={t("settings.smtp.rotateTitle")}
                               onClick={() => setRotatingCred(cred)}
                               className="size-7"
                             >
@@ -637,9 +654,15 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
                               variant="ghost"
                               size="icon"
                               aria-label={
-                                cred.disabled ? `Enable ${cred.label}` : `Disable ${cred.label}`
+                                cred.disabled
+                                  ? t("settings.smtp.enableAria", { label: cred.label })
+                                  : t("settings.smtp.disableAria", { label: cred.label })
                               }
-                              title={cred.disabled ? "Enable credential" : "Disable credential"}
+                              title={
+                                cred.disabled
+                                  ? t("settings.smtp.enableTitle")
+                                  : t("settings.smtp.disableTitle")
+                              }
                               disabled={updateMutation.isPending}
                               onClick={() =>
                                 updateMutation.mutate({ id: cred.id, disabled: !cred.disabled })
@@ -652,8 +675,8 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
                               type="button"
                               variant="ghost"
                               size="icon"
-                              aria-label={`Delete ${cred.label}`}
-                              title="Delete credential"
+                              aria-label={t("settings.smtp.deleteAria", { label: cred.label })}
+                              title={t("settings.smtp.deleteTitle")}
                               onClick={() => setDeletingCred(cred)}
                               className="size-7 text-destructive hover:bg-destructive-subtle hover:text-destructive"
                             >
@@ -679,11 +702,10 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
                 id="smtp-snippets-heading"
                 className="text-[15px] leading-[22px] font-semibold text-foreground"
               >
-                Integration snippets
+                {t("settings.smtp.snippetsTitle")}
               </h2>
               <p className="mt-0.5 text-[13px] text-muted-foreground">
-                Ready-to-paste configuration populated with your SMTP endpoint and selected
-                credential.
+                {t("settings.smtp.snippetsDescriptionServer")}
               </p>
             </div>
             {items.length > 1 ? (
@@ -692,7 +714,7 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
                   htmlFor={snippetCredSelectId}
                   className="text-xs font-medium text-foreground"
                 >
-                  Credential
+                  {t("settings.smtp.credentialSelectLabel")}
                 </label>
                 <NativeSelect
                   id={snippetCredSelectId}
@@ -732,20 +754,20 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
       <Dialog
         open={createOpen}
         onOpenChange={setCreateOpen}
-        title="New SMTP credential"
-        description="Give this credential a label (such as staging, preview, or ci) to identify which app sent each message."
+        title={t("settings.smtp.createDialogTitle")}
+        description={t("settings.smtp.createDialogDescription")}
       >
         <form onSubmit={handleCreateSubmit} className="flex flex-col gap-4" noValidate>
           <div className="flex flex-col gap-1.5">
             <label htmlFor={createLabelId} className="text-xs font-medium text-foreground">
-              Label
+              {t("settings.smtp.colLabel")}
             </label>
             <Input
               id={createLabelId}
               autoFocus
               required
               maxLength={80}
-              placeholder="staging"
+              placeholder={t("settings.smtp.labelPlaceholder")}
               value={createLabel}
               onChange={(e) => {
                 setCreateLabel(e.target.value);
@@ -757,10 +779,12 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
           </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" size="sm" onClick={() => setCreateOpen(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button type="submit" variant="primary" size="sm" disabled={createMutation.isPending}>
-              {createMutation.isPending ? "Creating..." : "Create credential"}
+              {createMutation.isPending
+                ? t("settings.common.creating")
+                : t("settings.smtp.createSubmit")}
             </Button>
           </div>
         </form>
@@ -771,13 +795,15 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
         onOpenChange={(open) => {
           if (!open) setCreatedSecret(null);
         }}
-        title={createdSecret?.title ?? "SMTP credential"}
-        description="Copy these credentials into your application. You can reveal the password again later from the credentials table."
+        title={createdSecret?.title ?? t("settings.smtp.secretDialogFallbackTitle")}
+        description={t("settings.smtp.secretDialogDescription")}
       >
         {createdSecret ? (
           <div className="flex flex-col gap-3 text-xs">
             <div className="flex flex-col gap-1">
-              <span className="font-medium text-muted-foreground">Username</span>
+              <span className="font-medium text-muted-foreground">
+                {t("settings.smtp.colUsername")}
+              </span>
               <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-2 font-mono text-foreground">
                 <span className="truncate">{createdSecret.credential.username}</span>
                 <Button
@@ -785,26 +811,36 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
                   variant="ghost"
                   size="xs"
                   onClick={() =>
-                    void copyToClipboard(createdSecret.credential.username, "SMTP username")
+                    void copyToClipboard(
+                      createdSecret.credential.username,
+                      t("settings.smtp.copyUsernameLabel"),
+                    )
                   }
                 >
                   <Copy className="size-3" aria-hidden="true" />
-                  <span>Copy</span>
+                  <span>{t("settings.common.copy")}</span>
                 </Button>
               </div>
             </div>
             <div className="flex flex-col gap-1">
-              <span className="font-medium text-muted-foreground">Password</span>
+              <span className="font-medium text-muted-foreground">
+                {t("settings.smtp.colPassword")}
+              </span>
               <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-2 font-mono text-foreground">
                 <span className="break-all">{createdSecret.password}</span>
                 <Button
                   type="button"
                   variant="ghost"
                   size="xs"
-                  onClick={() => void copyToClipboard(createdSecret.password, "SMTP password")}
+                  onClick={() =>
+                    void copyToClipboard(
+                      createdSecret.password,
+                      t("settings.smtp.copyPasswordLabel"),
+                    )
+                  }
                 >
                   <Copy className="size-3" aria-hidden="true" />
-                  <span>Copy</span>
+                  <span>{t("settings.common.copy")}</span>
                 </Button>
               </div>
             </div>
@@ -815,7 +851,7 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
                 size="sm"
                 onClick={() => setCreatedSecret(null)}
               >
-                Done
+                {t("settings.common.done")}
               </Button>
             </div>
           </div>
@@ -827,13 +863,13 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
         onOpenChange={(open) => {
           if (!open) setEditingCred(null);
         }}
-        title="Rename SMTP credential"
-        description="Renaming updates the label shown in the inbox filter and message details. The SMTP username stays unchanged."
+        title={t("settings.smtp.renameDialogTitle")}
+        description={t("settings.smtp.renameDialogDescription")}
       >
         <form onSubmit={handleEditSubmit} className="flex flex-col gap-4" noValidate>
           <div className="flex flex-col gap-1.5">
             <label htmlFor={editLabelId} className="text-xs font-medium text-foreground">
-              Label
+              {t("settings.smtp.colLabel")}
             </label>
             <Input
               id={editLabelId}
@@ -851,10 +887,12 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
           </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" size="sm" onClick={() => setEditingCred(null)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button type="submit" variant="primary" size="sm" disabled={updateMutation.isPending}>
-              {updateMutation.isPending ? "Saving..." : "Save label"}
+              {updateMutation.isPending
+                ? t("settings.common.saving")
+                : t("settings.smtp.saveLabel")}
             </Button>
           </div>
         </form>
@@ -865,9 +903,13 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
         onOpenChange={(open) => {
           if (!open) setRotatingCred(null);
         }}
-        title={rotatingCred ? `Rotate "${rotatingCred.label}" password?` : "Rotate password?"}
-        description="Apps using the old password will fail immediately until updated with the new password. The SMTP username stays the same."
-        confirmLabel="Rotate password"
+        title={
+          rotatingCred
+            ? t("settings.smtp.rotateDialogTitle", { label: rotatingCred.label })
+            : t("settings.smtp.rotateDialogTitleFallback")
+        }
+        description={t("settings.smtp.rotateDialogDescription")}
+        confirmLabel={t("settings.smtp.rotateTitle")}
         destructive
         pending={rotateMutation.isPending}
         onConfirm={() => {
@@ -880,9 +922,13 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
         onOpenChange={(open) => {
           if (!open) setDeletingCred(null);
         }}
-        title={deletingCred ? `Delete "${deletingCred.label}"?` : "Delete credential?"}
-        description="SMTP AUTH using this credential will stop working immediately. Existing captured messages remain in the project."
-        confirmLabel="Delete credential"
+        title={
+          deletingCred
+            ? t("settings.smtp.deleteDialogTitle", { label: deletingCred.label })
+            : t("settings.smtp.deleteDialogTitleFallback")
+        }
+        description={t("settings.smtp.deleteDialogDescription")}
+        confirmLabel={t("settings.smtp.deleteTitle")}
         destructive
         pending={deleteMutation.isPending}
         onConfirm={() => {
@@ -894,6 +940,7 @@ function ServerSmtpSettings({ project }: { project: ProjectDetail }) {
 }
 
 function LocalSmtpSettings({ project }: { project: ProjectDetail }) {
+  const { t } = useI18n();
   const { data: meta } = useQuery(metaQueryOptions());
   const host = meta?.smtp.host ?? "localhost";
   const port = meta?.smtp.port ?? 1025;
@@ -904,17 +951,21 @@ function LocalSmtpSettings({ project }: { project: ProjectDetail }) {
       <Card aria-labelledby="smtp-local-connection-heading">
         <CardHeader
           titleId="smtp-local-connection-heading"
-          title="Local SMTP connection"
-          description="In local mode any password is accepted and the SMTP username selects the project."
+          title={t("settings.smtp.localConnectionTitle")}
+          description={t("settings.smtp.localConnectionDescription")}
         />
         <ConnectionFields
           columns={3}
           items={[
-            { label: "Host", value: host },
-            { label: "Port", value: String(port) },
-            { label: "TLS", value: formatTLSLabel(tlsMode), copyValue: tlsMode },
-            { label: "Username", value: project.slug },
-            { label: "Password", value: "any (e.g. dev)", copyValue: "dev" },
+            { label: t("settings.smtp.fieldHost"), value: host },
+            { label: t("settings.smtp.fieldPort"), value: String(port) },
+            { label: "TLS", value: formatTlsMode(tlsMode), copyValue: tlsMode },
+            { label: t("settings.smtp.colUsername"), value: project.slug },
+            {
+              label: t("settings.smtp.colPassword"),
+              value: t("settings.smtp.localPasswordValue"),
+              copyValue: "dev",
+            },
           ]}
         />
       </Card>
@@ -925,10 +976,10 @@ function LocalSmtpSettings({ project }: { project: ProjectDetail }) {
             id="smtp-snippets-heading"
             className="text-[15px] leading-[22px] font-semibold text-foreground"
           >
-            Integration snippets
+            {t("settings.smtp.snippetsTitle")}
           </h2>
           <p className="mt-0.5 text-[13px] text-muted-foreground">
-            Copy a ready-to-use configuration for your framework or sendmail binary.
+            {t("settings.smtp.snippetsDescriptionLocal")}
           </p>
         </div>
         <IntegrationSnippetsPanel
@@ -947,6 +998,7 @@ function LocalSmtpSettings({ project }: { project: ProjectDetail }) {
 }
 
 export function SmtpSettingsSection({ projectSlug }: { projectSlug: string }) {
+  const { t } = useI18n();
   const { data: meta } = useQuery(metaQueryOptions());
   const isServer = meta?.mode === "server";
 
@@ -954,11 +1006,11 @@ export function SmtpSettingsSection({ projectSlug }: { projectSlug: string }) {
     <ProjectSettingsLayout
       projectSlug={projectSlug}
       section="smtp"
-      title="SMTP & snippets"
+      title={t("settings.smtp.pageTitle")}
       description={
         isServer
-          ? "Manage per-project SMTP credentials and copy framework integration snippets."
-          : "Local mode SMTP connection details and framework integration snippets."
+          ? t("settings.smtp.pageDescriptionServer")
+          : t("settings.smtp.pageDescriptionLocal")
       }
     >
       {(project) =>

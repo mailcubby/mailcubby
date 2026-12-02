@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { t } from "@/lib/i18n";
 
 export async function copyToClipboard(text: string, label?: string): Promise<boolean> {
   try {
@@ -14,10 +15,10 @@ export async function copyToClipboard(text: string, label?: string): Promise<boo
       document.execCommand("copy");
       document.body.removeChild(textarea);
     }
-    toast.success(label ? `Copied ${label}` : "Copied");
+    toast.success(label ? t("common.copiedLabel", { label }) : t("common.copied"));
     return true;
   } catch {
-    toast.error("Failed to copy to clipboard");
+    toast.error(t("common.copyFailed"));
     return false;
   }
 }

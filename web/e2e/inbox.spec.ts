@@ -60,7 +60,7 @@ test.describe("Phase 4a local-mode inbox and message view (FR-072)", () => {
 
     // Tab 7: Tech
     await page.getByRole("tab", { name: "Tech" }).click();
-    await expect(page.getByRole("tabpanel")).toContainText("SMTP Envelope");
+    await expect(page.getByRole("tabpanel")).toContainText("SMTP envelope");
     await expect(page.getByRole("tabpanel")).toContainText("brand@example.test");
     await expect(page.getByRole("tabpanel")).toContainText("<cid-04@example.test>");
   });

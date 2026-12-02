@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** AUTHOR_URL and COMPANY_URL are the author credit links shown on public pages and in About. */
@@ -9,16 +10,21 @@ const LINK_CLASS = "underline underline-offset-2 hover:text-foreground";
 
 /** MadeBy renders the "Made by Fábio Ferreira at NOOP" credit with plain, followable links. */
 export function MadeBy({ className }: { className?: string }) {
+  const { tRich } = useI18n();
   return (
     <span className={className}>
-      Made by{" "}
-      <a href={AUTHOR_URL} target="_blank" rel="noopener" className={LINK_CLASS}>
-        Fábio Ferreira
-      </a>{" "}
-      at{" "}
-      <a href={COMPANY_URL} target="_blank" rel="noopener" className={LINK_CLASS}>
-        NOOP
-      </a>
+      {tRich("madeBy.credit", {
+        author: (
+          <a href={AUTHOR_URL} target="_blank" rel="noopener" className={LINK_CLASS}>
+            Fábio Ferreira
+          </a>
+        ),
+        company: (
+          <a href={COMPANY_URL} target="_blank" rel="noopener" className={LINK_CLASS}>
+            NOOP
+          </a>
+        ),
+      })}
     </span>
   );
 }
@@ -35,6 +41,7 @@ export function PublicFooter({
   poweredBy?: boolean;
   className?: string;
 }) {
+  const { tRich } = useI18n();
   return (
     <footer
       className={cn(
@@ -45,10 +52,13 @@ export function PublicFooter({
       {poweredBy ? (
         <>
           <span>
-            Powered by{" "}
-            <a href={SOURCE_URL} target="_blank" rel="noopener" className={LINK_CLASS}>
-              Mailcubby
-            </a>
+            {tRich("madeBy.poweredBy", {
+              product: (
+                <a href={SOURCE_URL} target="_blank" rel="noopener" className={LINK_CLASS}>
+                  Mailcubby
+                </a>
+              ),
+            })}
           </span>
           <span aria-hidden="true">·</span>
         </>

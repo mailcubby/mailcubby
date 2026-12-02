@@ -7,6 +7,7 @@ import { PublicFooter } from "@/components/MadeBy";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { PasswordInput } from "@/features/auth/PasswordInput";
 import { ApiError, api, unwrapVoid } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 import { metaQueryOptions } from "@/lib/queries";
 
 export interface ResetPasswordPageProps {
@@ -14,6 +15,7 @@ export interface ResetPasswordPageProps {
 }
 
 export function ResetPasswordPage({ token }: ResetPasswordPageProps) {
+  const { t, tp } = useI18n();
   const { data: meta } = useQuery(metaQueryOptions());
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -23,8 +25,8 @@ export function ResetPasswordPage({ token }: ResetPasswordPageProps) {
   const instanceName = meta?.instance_name || "Mailcubby";
 
   useEffect(() => {
-    document.title = `Reset password · ${instanceName}`;
-  }, [instanceName]);
+    document.title = t("auth.reset.pageTitle", { instance: instanceName });
+  }, [instanceName, t]);
 
   const resetMutation = useMutation({
     mutationFn: async (newPassword: string) =>
@@ -41,31 +43,27 @@ export function ResetPasswordPage({ token }: ResetPasswordPageProps) {
     onError: (err) => {
       if (err instanceof ApiError) {
         if (err.status === 410) {
-          setErrorMessage(
-            "This password reset link is invalid or has expired. Ask an administrator for a new link.",
-          );
+          setErrorMessage(t("auth.reset.invalidOrExpired"));
           return;
         }
         if (err.status === 429) {
           const mins = err.retryAfterSeconds
             ? Math.max(1, Math.ceil(err.retryAfterSeconds / 60))
             : 15;
-          setErrorMessage(
-            `Too many attempts, try again in ${mins} ${mins === 1 ? "minute" : "minutes"}.`,
-          );
+          setErrorMessage(tp("auth.rateLimitedSentence", mins));
           return;
         }
         setErrorMessage(err.details?.password ?? err.message);
         return;
       }
-      setErrorMessage("Unable to reset password. Please try again.");
+      setErrorMessage(t("auth.reset.unableToReset"));
     },
   });
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (password.length < 10 || password.length > 256) {
-      setErrorMessage("Password must be between 10 and 256 characters.");
+      setErrorMessage(t("auth.passwordLengthError"));
       passwordRef.current?.focus();
       return;
     }
@@ -80,7 +78,7 @@ export function ResetPasswordPage({ token }: ResetPasswordPageProps) {
           <BrandMark />
           <div>
             <h1 className="text-base font-semibold tracking-tight text-foreground">
-              Set a new password
+              {t("auth.reset.heading")}
             </h1>
             <p className="mt-0.5 text-xs text-muted-foreground">{instanceName}</p>
           </div>
@@ -90,21 +88,21 @@ export function ResetPasswordPage({ token }: ResetPasswordPageProps) {
           <div className="flex flex-col items-center gap-4 text-center">
             <div className="flex items-center gap-2 rounded-md border border-success/30 bg-success-subtle px-3 py-2 text-xs text-success-foreground">
               <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-              <span>Your password has been updated and all previous sessions were signed out.</span>
+              <span>{t("auth.reset.successMessage")}</span>
             </div>
             <Link
               to="/login"
               search={{ returnTo: undefined }}
               className={buttonClassName({ variant: "primary", className: "w-full" })}
             >
-              Sign in
+              {t("auth.signIn")}
             </Link>
           </div>
         ) : (
           <form onSubmit={handleSubmit} method="post" className="flex flex-col gap-4" noValidate>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="new-password" className="text-xs font-medium text-foreground">
-                New password
+                {t("auth.reset.newPasswordLabel")}
               </label>
               <PasswordInput
                 ref={passwordRef}
@@ -127,7 +125,7 @@ export function ResetPasswordPage({ token }: ResetPasswordPageProps) {
                 aria-invalid={errorMessage ? "true" : undefined}
               />
               <p id="reset-password-hint" className="text-[11px] text-muted-foreground">
-                Minimum 10 characters. Existing sessions will be signed out.
+                {t("auth.reset.passwordHint")}
               </p>
             </div>
 
@@ -147,7 +145,7 @@ export function ResetPasswordPage({ token }: ResetPasswordPageProps) {
               disabled={resetMutation.isPending}
               className="w-full"
             >
-              {resetMutation.isPending ? "Updating password..." : "Reset password"}
+              {resetMutation.isPending ? t("auth.reset.submitting") : t("auth.reset.submit")}
             </Button>
           </form>
         )}

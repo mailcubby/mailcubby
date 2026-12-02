@@ -1,4 +1,5 @@
 import type { SMTPCredential, TagSummary } from "@/lib/api";
+import type { PluralKey, TranslationKey } from "@/lib/i18n";
 
 export type KnownOperator =
   | "from"
@@ -35,10 +36,19 @@ export interface SearchChip {
   end: number;
 }
 
+/**
+ * SuggestionDescription says what to show next to a suggestion: a translation key,
+ * a plural key with its count, or raw data (such as an SMTP username).
+ */
+export type SuggestionDescription =
+  | { key: TranslationKey }
+  | { pluralKey: PluralKey; count: number }
+  | { text: string };
+
 export interface AutocompleteSuggestion {
   id: string;
   label: string;
-  description: string;
+  description: SuggestionDescription;
   insertText: string;
   complete: boolean;
 }
@@ -59,32 +69,67 @@ export interface AutocompleteResult {
 const OPERATOR_TEMPLATES: ReadonlyArray<{
   op: string;
   label: string;
-  description: string;
+  description: SuggestionDescription;
   complete: boolean;
 }> = [
-  { op: "from:", label: "from:", description: "Sender name or address", complete: false },
-  { op: "to:", label: "to:", description: "Recipient (To, Cc, Bcc)", complete: false },
-  { op: "subject:", label: "subject:", description: "Subject text or phrase", complete: false },
-  { op: "tag:", label: "tag:", description: "Has tag", complete: false },
-  { op: "-tag:", label: "-tag:", description: "Exclude tag", complete: false },
+  { op: "from:", label: "from:", description: { key: "inbox.search.op.from" }, complete: false },
+  { op: "to:", label: "to:", description: { key: "inbox.search.op.to" }, complete: false },
+  {
+    op: "subject:",
+    label: "subject:",
+    description: { key: "inbox.search.op.subject" },
+    complete: false,
+  },
+  { op: "tag:", label: "tag:", description: { key: "inbox.search.op.tag" }, complete: false },
+  {
+    op: "-tag:",
+    label: "-tag:",
+    description: { key: "inbox.search.op.excludeTag" },
+    complete: false,
+  },
   {
     op: "credential:",
     label: "credential:",
-    description: "SMTP credential label",
+    description: { key: "inbox.search.op.credential" },
     complete: false,
   },
-  { op: "is:unread", label: "is:unread", description: "Unread messages", complete: true },
-  { op: "is:read", label: "is:read", description: "Read messages", complete: true },
+  {
+    op: "is:unread",
+    label: "is:unread",
+    description: { key: "inbox.search.op.isUnread" },
+    complete: true,
+  },
+  {
+    op: "is:read",
+    label: "is:read",
+    description: { key: "inbox.search.op.isRead" },
+    complete: true,
+  },
   {
     op: "has:attachment",
     label: "has:attachment",
-    description: "Messages with attachments",
+    description: { key: "inbox.search.op.hasAttachment" },
     complete: true,
   },
-  { op: "has:html", label: "has:html", description: "Messages with HTML part", complete: true },
-  { op: "has:text", label: "has:text", description: "Messages with text part", complete: true },
-  { op: "after:", label: "after:", description: "Received on or after date", complete: false },
-  { op: "before:", label: "before:", description: "Received before date", complete: false },
+  {
+    op: "has:html",
+    label: "has:html",
+    description: { key: "inbox.search.op.hasHtml" },
+    complete: true,
+  },
+  {
+    op: "has:text",
+    label: "has:text",
+    description: { key: "inbox.search.op.hasText" },
+    complete: true,
+  },
+  { op: "after:", label: "after:", description: { key: "inbox.search.op.after" }, complete: false },
+  {
+    op: "before:",
+    label: "before:",
+    description: { key: "inbox.search.op.before" },
+    complete: false,
+  },
 ];
 
 const TAG_NAME_RE = /^[\p{L}\p{N}_.-]{1,40}$/u;
@@ -257,12 +302,14 @@ export function getAutocompleteSuggestions(
       const matches = ctx.senders
         .filter((s) => s.toLowerCase().includes(typedVal))
         .slice(0, 6)
-        .map((sender) => {
+        .map((sender): AutocompleteSuggestion => {
           const formatted = /\s/.test(sender) ? `"${sender}"` : sender;
           return {
             id: `${prefix}${op}:${sender}`,
             label: `${prefix}${op}:${sender}`,
-            description: op === "from" ? "Recent sender" : "Address",
+            description: {
+              key: op === "from" ? "inbox.search.val.recentSender" : "inbox.search.val.address",
+            },
             insertText: `${prefix}${op}:${formatted} `,
             complete: true,
           };
@@ -274,13 +321,18 @@ export function getAutocompleteSuggestions(
       const matches = ctx.tags
         .filter((t) => t.name.toLowerCase().includes(typedVal))
         .slice(0, 8)
-        .map((tag) => ({
-          id: `${prefix}tag:${tag.name}`,
-          label: `${prefix}tag:${tag.name}`,
-          description: `${tag.message_count} ${tag.message_count === 1 ? "message" : "messages"}`,
-          insertText: `${prefix}tag:${tag.name} `,
-          complete: true,
-        }));
+        .map(
+          (tag): AutocompleteSuggestion => ({
+            id: `${prefix}tag:${tag.name}`,
+            label: `${prefix}tag:${tag.name}`,
+            description: {
+              pluralKey: "inbox.search.val.tagMessageCount",
+              count: tag.message_count,
+            },
+            insertText: `${prefix}tag:${tag.name} `,
+            complete: true,
+          }),
+        );
       return { replaceStart: start, replaceEnd: end, suggestions: matches };
     }
 
@@ -297,7 +349,9 @@ export function getAutocompleteSuggestions(
         matches.push({
           id: `${prefix}credential:${cred.id}`,
           label: `${prefix}credential:${cred.label}`,
-          description: cred.disabled ? "Disabled credential" : cred.username,
+          description: cred.disabled
+            ? { key: "inbox.search.val.disabledCredential" }
+            : { text: cred.username },
           insertText: `${prefix}credential:${formatted} `,
           complete: true,
         });
@@ -309,10 +363,11 @@ export function getAutocompleteSuggestions(
     }
 
     if (op === "is") {
-      const options = [
-        { val: "unread", desc: "Unread messages" },
-        { val: "read", desc: "Read messages" },
-      ]
+      const choices: ReadonlyArray<{ val: string; desc: SuggestionDescription }> = [
+        { val: "unread", desc: { key: "inbox.search.op.isUnread" } },
+        { val: "read", desc: { key: "inbox.search.op.isRead" } },
+      ];
+      const options = choices
         .filter((o) => o.val.startsWith(typedVal))
         .map((o) => ({
           id: `${prefix}is:${o.val}`,
@@ -325,11 +380,12 @@ export function getAutocompleteSuggestions(
     }
 
     if (op === "has") {
-      const options = [
-        { val: "attachment", desc: "Has one or more attachments" },
-        { val: "html", desc: "Has an HTML body" },
-        { val: "text", desc: "Has a plain-text body" },
-      ]
+      const choices: ReadonlyArray<{ val: string; desc: SuggestionDescription }> = [
+        { val: "attachment", desc: { key: "inbox.search.val.hasAttachment" } },
+        { val: "html", desc: { key: "inbox.search.val.hasHtml" } },
+        { val: "text", desc: { key: "inbox.search.val.hasText" } },
+      ];
+      const options = choices
         .filter((o) => o.val.startsWith(typedVal))
         .map((o) => ({
           id: `${prefix}has:${o.val}`,
@@ -344,10 +400,11 @@ export function getAutocompleteSuggestions(
     if (op === "before" || op === "after") {
       const today = ctx.todayISO ?? new Date().toISOString().slice(0, 10);
       const weekAgo = formatDateOffsetISO(today, -7);
-      const options = [
-        { val: today, desc: "Today (UTC)" },
-        { val: weekAgo, desc: "7 days ago (UTC)" },
-      ]
+      const choices: ReadonlyArray<{ val: string; desc: SuggestionDescription }> = [
+        { val: today, desc: { key: "inbox.search.val.todayUtc" } },
+        { val: weekAgo, desc: { key: "inbox.search.val.sevenDaysAgoUtc" } },
+      ];
+      const options = choices
         .filter((o) => o.val.startsWith(typedVal))
         .map((o) => ({
           id: `${prefix}${op}:${o.val}`,

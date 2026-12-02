@@ -20,6 +20,7 @@ import {
   unwrap,
 } from "@/lib/api";
 import { useFaviconBadge } from "@/lib/favicon";
+import { useI18n } from "@/lib/i18n";
 import { scheduleOptimisticDelete } from "@/lib/pendingDeletes";
 import { useSingleKeyShortcutsPreference } from "@/lib/preferences";
 import {
@@ -83,6 +84,7 @@ function useViewportWidth(): number {
 }
 
 export function InboxLayout() {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const params = useParams({ strict: false });
@@ -241,9 +243,18 @@ export function InboxLayout() {
       document.title = instanceName;
       return;
     }
-    const prefix = project.unread_count > 0 ? `(${project.unread_count}) ` : "";
-    document.title = `${prefix}${project.name} · ${instanceName}`;
-  }, [project, meta?.instance_name]);
+    document.title =
+      project.unread_count > 0
+        ? t("inbox.pageTitleUnread", {
+            count: project.unread_count,
+            project: project.name,
+            instance: instanceName,
+          })
+        : t("inbox.pageTitle", {
+            project: project.name,
+            instance: instanceName,
+          });
+  }, [project, meta?.instance_name, t]);
 
   useFaviconBadge(projectError ? 0 : project?.unread_count);
 
@@ -489,7 +500,7 @@ export function InboxLayout() {
         }),
       ),
     onSuccess: async (created) => {
-      toast.success("Test email sent");
+      toast.success(t("inbox.toast.testEmailSent"));
       await invalidateInbox();
       void navigate({
         to: "/p/$project/m/$messageId",
@@ -704,14 +715,14 @@ export function InboxLayout() {
             <span className="flex items-center gap-2">
               <Eye className="size-3.5 shrink-0 text-warning" aria-hidden="true" />
               <span>
-                <strong className="font-semibold">Previewing as viewer.</strong>{" "}
+                <strong className="font-semibold">{t("inbox.viewerPreview.bannerTitle")}</strong>{" "}
                 {project.settings.viewer_hide_technical
-                  ? "Delete, tagging, settings, and technical views are hidden."
-                  : "Delete, tagging, and settings are hidden."}
+                  ? t("inbox.viewerPreview.hiddenWithTechnical")
+                  : t("inbox.viewerPreview.hiddenStandard")}
               </span>
             </span>
             <Button variant="outline" size="xs" onClick={() => setPreviewAsViewer(false)}>
-              Exit preview
+              {t("inbox.viewerPreview.exit")}
             </Button>
           </div>
         ) : null}
@@ -760,7 +771,10 @@ export function InboxLayout() {
                       onCollapse={() => setSidebarCollapsed(true)}
                     />
                   </ResizablePanel>
-                  <ResizableHandle aria-label="Resize sidebar" className="bg-sidebar-border" />
+                  <ResizableHandle
+                    aria-label={t("inbox.layout.resizeSidebar")}
+                    className="bg-sidebar-border"
+                  />
                 </>
               ) : null}
 
@@ -773,7 +787,7 @@ export function InboxLayout() {
                 {listPane}
               </ResizablePanel>
 
-              <ResizableHandle aria-label="Resize message list" />
+              <ResizableHandle aria-label={t("inbox.layout.resizeMessageList")} />
 
               <ResizablePanel
                 id="reading"
@@ -799,7 +813,7 @@ export function InboxLayout() {
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground hover:text-accent"
                   >
                     <ArrowLeft className="size-3.5" aria-hidden="true" />
-                    <span>Back to {project.name}</span>
+                    <span>{t("inbox.layout.backToProject", { project: project.name })}</span>
                   </Link>
                 </div>
                 <div ref={readingPaneRef} tabIndex={-1} className="min-h-0 flex-1 overflow-hidden">
@@ -814,7 +828,7 @@ export function InboxLayout() {
               <ResizablePanel id="list" defaultSize="40%" minSize="28%" maxSize="60%">
                 {listPane}
               </ResizablePanel>
-              <ResizableHandle aria-label="Resize message list" />
+              <ResizableHandle aria-label={t("inbox.layout.resizeMessageList")} />
               <ResizablePanel id="reading" defaultSize="60%" minSize="35%">
                 <div
                   ref={readingPaneRef}
@@ -834,11 +848,13 @@ export function InboxLayout() {
                 className="relative z-10 flex h-full w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-xl"
               >
                 <div className="flex h-11 items-center justify-between border-b border-sidebar-border px-3">
-                  <span className="text-xs font-semibold text-sidebar-foreground">Navigation</span>
+                  <span className="text-xs font-semibold text-sidebar-foreground">
+                    {t("inbox.layout.navigation")}
+                  </span>
                   <Button
                     variant="chrome"
                     size="icon"
-                    aria-label="Close sidebar"
+                    aria-label={t("inbox.layout.closeSidebar")}
                     onClick={() => setDrawerOpen(false)}
                   >
                     <X className="size-4" aria-hidden="true" />
@@ -865,7 +881,7 @@ export function InboxLayout() {
               </div>
               <button
                 type="button"
-                aria-label="Dismiss sidebar"
+                aria-label={t("inbox.layout.dismissSidebar")}
                 onClick={() => setDrawerOpen(false)}
                 className="flex-1 bg-overlay"
               />

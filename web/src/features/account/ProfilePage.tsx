@@ -8,10 +8,12 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Input } from "@/components/ui/input";
 import { AccountLayout } from "@/features/account/AccountLayout";
 import { ApiError, api, handleApiError, unwrap } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 import { authMeQueryOptions, metaQueryOptions } from "@/lib/queries";
 import { queryKeys } from "@/lib/queryKeys";
 
 export function ProfilePage() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: meta } = useQuery(metaQueryOptions());
@@ -33,8 +35,10 @@ export function ProfilePage() {
   }, [me?.user.name]);
 
   useEffect(() => {
-    document.title = `Profile · ${meta?.instance_name || "Mailcubby"}`;
-  }, [meta?.instance_name]);
+    document.title = t("account.profile.pageTitle", {
+      instance: meta?.instance_name || "Mailcubby",
+    });
+  }, [meta?.instance_name, t]);
 
   const updateMutation = useMutation({
     mutationFn: async (nextName: string) =>
@@ -48,14 +52,14 @@ export function ProfilePage() {
       queryClient.setQueryData(queryKeys.authMe(), (prev: typeof me) =>
         prev ? { ...prev, user: updatedUser } : prev,
       );
-      toast.success("Profile updated");
+      toast.success(t("account.profile.updatedToast"));
     },
     onError: (err) => {
       if (err instanceof ApiError && err.status === 422 && err.details?.name) {
         setNameError(err.details.name);
         return;
       }
-      handleApiError(err, "Failed to update profile");
+      handleApiError(err, t("account.profile.updateFailed"));
     },
   });
 
@@ -63,7 +67,7 @@ export function ProfilePage() {
     e.preventDefault();
     const trimmed = name.trim();
     if (trimmed.length < 1 || trimmed.length > 80) {
-      setNameError("Name must be between 1 and 80 characters.");
+      setNameError(t("account.profile.nameLengthError"));
       return;
     }
     setNameError(null);
@@ -73,20 +77,20 @@ export function ProfilePage() {
   return (
     <AccountLayout
       section="profile"
-      title="Profile"
-      description="Manage your display name and view your account details."
+      title={t("account.profile.title")}
+      description={t("account.profile.description")}
     >
       <Card aria-labelledby="profile-heading">
         <CardHeader
-          title="Account details"
+          title={t("account.profile.detailsTitle")}
           titleId="profile-heading"
-          description="Your display name is shown to teammates in member lists."
+          description={t("account.profile.detailsDescription")}
         />
         <form onSubmit={handleSubmit} method="post" noValidate>
           <CardContent className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="profile-email" className="text-xs font-medium text-foreground">
-                Email
+                {t("account.profile.emailLabel")}
               </label>
               <div className="flex items-center gap-2">
                 <Input
@@ -97,16 +101,18 @@ export function ProfilePage() {
                   disabled
                   className="bg-muted/40 text-muted-foreground"
                 />
-                {me?.user.is_admin ? <Badge variant="accent">Admin</Badge> : null}
+                {me?.user.is_admin ? (
+                  <Badge variant="accent">{t("account.profile.adminBadge")}</Badge>
+                ) : null}
               </div>
               <p className="text-xs text-muted-foreground">
-                Email addresses are managed by an instance administrator.
+                {t("account.profile.emailManagedHint")}
               </p>
             </div>
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="profile-name" className="text-xs font-medium text-foreground">
-                Display name
+                {t("account.profile.displayNameLabel")}
               </label>
               <Input
                 id="profile-name"
@@ -134,7 +140,7 @@ export function ProfilePage() {
           </CardContent>
           <CardFooter>
             <Button type="submit" variant="primary" size="sm" disabled={updateMutation.isPending}>
-              {updateMutation.isPending ? "Saving..." : "Save profile"}
+              {updateMutation.isPending ? t("account.profile.saving") : t("account.profile.save")}
             </Button>
           </CardFooter>
         </form>

@@ -7,6 +7,13 @@ import { NativeSelect } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { AccountLayout } from "@/features/account/AccountLayout";
 import {
+  isLocalePreference,
+  LOCALE_LABELS,
+  SUPPORTED_LOCALES,
+  type TranslationKey,
+  useI18n,
+} from "@/lib/i18n";
+import {
   type DensityPreference,
   type MarkReadDelayPreference,
   useClock24hPreference,
@@ -20,41 +27,57 @@ import { cn } from "@/lib/utils";
 
 const THEME_OPTIONS: ReadonlyArray<{
   value: ThemePreference;
-  label: string;
+  labelKey: TranslationKey;
   Icon: typeof Sun;
 }> = [
-  { value: "light", label: "Light", Icon: Sun },
-  { value: "dark", label: "Dark", Icon: Moon },
-  { value: "system", label: "System", Icon: Monitor },
+  { value: "light", labelKey: "theme.light", Icon: Sun },
+  { value: "dark", labelKey: "theme.dark", Icon: Moon },
+  { value: "system", labelKey: "theme.system", Icon: Monitor },
 ];
 
 const DENSITY_OPTIONS: ReadonlyArray<{
   value: DensityPreference;
-  label: string;
-  description: string;
+  labelKey: TranslationKey;
+  descriptionKey: TranslationKey;
 }> = [
-  { value: "compact", label: "Compact", description: "Denser rows for scanning more messages" },
-  { value: "comfortable", label: "Comfortable", description: "Extra breathing room per row" },
+  {
+    value: "compact",
+    labelKey: "preferences.density.compact",
+    descriptionKey: "preferences.density.compactDescription",
+  },
+  {
+    value: "comfortable",
+    labelKey: "preferences.density.comfortable",
+    descriptionKey: "preferences.density.comfortableDescription",
+  },
 ];
 
 const MARK_READ_OPTIONS: ReadonlyArray<{
   value: MarkReadDelayPreference;
-  label: string;
+  labelKey: TranslationKey;
 }> = [
-  { value: 0, label: "Immediate (0 s)" },
-  { value: 1000, label: "After 1 second (default)" },
-  { value: 3000, label: "After 3 seconds" },
-  { value: "never", label: "Never automatically" },
+  { value: 0, labelKey: "preferences.markRead.immediate" },
+  { value: 1000, labelKey: "preferences.markRead.after1s" },
+  { value: 3000, labelKey: "preferences.markRead.after3s" },
+  { value: "never", labelKey: "preferences.markRead.never" },
 ];
 
 export function PreferencesPage() {
   const { data: meta } = useQuery(metaQueryOptions());
   const { theme, setTheme } = useTheme();
+  const {
+    preference: localePreference,
+    browserLocale,
+    setPreference: setLocale,
+    t,
+    tRich,
+  } = useI18n();
   const [density, setDensity] = useDensityPreference();
   const [markReadDelay, setMarkReadDelay] = useMarkReadDelayPreference();
   const [singleKeyShortcuts, setSingleKeyShortcuts] = useSingleKeyShortcutsPreference();
   const [clock24h, setClock24h] = useClock24hPreference();
 
+  const languageId = useId();
   const readDelayId = useId();
   const shortcutsId = useId();
   const shortcutsDescId = useId();
@@ -64,26 +87,28 @@ export function PreferencesPage() {
 
   useEffect(() => {
     const instanceName = meta?.instance_name || "Mailcubby";
-    document.title = `Preferences · ${instanceName}`;
-  }, [meta?.instance_name]);
+    document.title = t("preferences.pageTitle", { instance: instanceName });
+  }, [meta?.instance_name, t]);
 
   return (
     <AccountLayout
       section="preferences"
-      title="Preferences"
-      description="Saved locally in this browser. Changes apply immediately across open views."
+      title={t("preferences.title")}
+      description={t("preferences.description")}
     >
       <Card className="flex flex-col divide-y divide-border">
-        <section aria-label="Appearance" className="flex flex-col gap-3 p-5">
+        <section aria-label={t("preferences.appearanceAria")} className="flex flex-col gap-3 p-5">
           <div>
-            <h2 className="text-[15px] leading-[22px] font-semibold text-foreground">Theme</h2>
+            <h2 className="text-[15px] leading-[22px] font-semibold text-foreground">
+              {t("preferences.theme.title")}
+            </h2>
             <p className="mt-0.5 text-[13px] text-muted-foreground">
-              Choose light, dark, or match your operating system appearance.
+              {t("preferences.theme.description")}
             </p>
           </div>
-          <fieldset aria-label="Theme" className="grid grid-cols-3 gap-2">
-            <legend className="sr-only">Theme</legend>
-            {THEME_OPTIONS.map(({ value, label, Icon }) => {
+          <fieldset aria-label={t("preferences.theme.title")} className="grid grid-cols-3 gap-2">
+            <legend className="sr-only">{t("preferences.theme.title")}</legend>
+            {THEME_OPTIONS.map(({ value, labelKey, Icon }) => {
               const active = theme === value;
               return (
                 <button
@@ -99,24 +124,63 @@ export function PreferencesPage() {
                   )}
                 >
                   <Icon className="size-4" aria-hidden="true" />
-                  <span>{label}</span>
+                  <span>{t(labelKey)}</span>
                 </button>
               );
             })}
           </fieldset>
         </section>
 
-        <section aria-label="Message list density" className="flex flex-col gap-3 p-5">
+        <section aria-label={t("language.label")} className="flex flex-col gap-3 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <label
+                htmlFor={languageId}
+                className="text-[15px] leading-[22px] font-semibold text-foreground"
+              >
+                {t("language.label")}
+              </label>
+              <p className="mt-0.5 text-[13px] text-muted-foreground">
+                {t("language.description")}
+              </p>
+            </div>
+            <NativeSelect
+              id={languageId}
+              aria-label={t("language.selectAria")}
+              value={localePreference}
+              onChange={(e) => {
+                const raw: unknown = e.target.value;
+                if (isLocalePreference(raw)) {
+                  setLocale(raw);
+                }
+              }}
+            >
+              <option value="auto">
+                {t("language.autoWithLocale", { language: LOCALE_LABELS[browserLocale] })}
+              </option>
+              {SUPPORTED_LOCALES.map((code) => (
+                <option key={code} value={code}>
+                  {LOCALE_LABELS[code]}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+        </section>
+
+        <section aria-label={t("preferences.density.title")} className="flex flex-col gap-3 p-5">
           <div>
             <h2 className="text-[15px] leading-[22px] font-semibold text-foreground">
-              Message list density
+              {t("preferences.density.title")}
             </h2>
             <p className="mt-0.5 text-[13px] text-muted-foreground">
-              Adjust row spacing in the project inbox list.
+              {t("preferences.density.description")}
             </p>
           </div>
-          <fieldset aria-label="Message list density" className="grid gap-2 sm:grid-cols-2">
-            <legend className="sr-only">Message list density</legend>
+          <fieldset
+            aria-label={t("preferences.density.title")}
+            className="grid gap-2 sm:grid-cols-2"
+          >
+            <legend className="sr-only">{t("preferences.density.title")}</legend>
             {DENSITY_OPTIONS.map((opt) => {
               const active = density === opt.value;
               return (
@@ -132,14 +196,14 @@ export function PreferencesPage() {
                       : "border-input bg-surface text-foreground hover:bg-muted",
                   )}
                 >
-                  <span className="text-[13px] font-medium">{opt.label}</span>
+                  <span className="text-[13px] font-medium">{t(opt.labelKey)}</span>
                   <span
                     className={cn(
                       "text-xs",
                       active ? "text-accent-subtle-foreground" : "text-muted-foreground",
                     )}
                   >
-                    {opt.description}
+                    {t(opt.descriptionKey)}
                   </span>
                 </button>
               );
@@ -147,17 +211,20 @@ export function PreferencesPage() {
           </fieldset>
         </section>
 
-        <section aria-label="Reading behaviour" className="flex flex-col gap-3 p-5">
+        <section
+          aria-label={t("preferences.readingBehaviourAria")}
+          className="flex flex-col gap-3 p-5"
+        >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <label
                 htmlFor={readDelayId}
                 className="text-[15px] leading-[22px] font-semibold text-foreground"
               >
-                Mark as read delay
+                {t("preferences.markRead.title")}
               </label>
               <p className="mt-0.5 text-[13px] text-muted-foreground">
-                Wait before marking an opened message as seen.
+                {t("preferences.markRead.description")}
               </p>
             </div>
             <NativeSelect
@@ -177,25 +244,27 @@ export function PreferencesPage() {
             >
               {MARK_READ_OPTIONS.map((opt) => (
                 <option key={String(opt.value)} value={String(opt.value)}>
-                  {opt.label}
+                  {t(opt.labelKey)}
                 </option>
               ))}
             </NativeSelect>
           </div>
         </section>
 
-        <section aria-label="Keyboard shortcuts" className="flex flex-col gap-4 p-5">
+        <section
+          aria-label={t("preferences.shortcuts.sectionAria")}
+          className="flex flex-col gap-4 p-5"
+        >
           <div className="flex items-start justify-between gap-4">
             <div>
               <label
                 htmlFor={shortcutsId}
                 className="text-[15px] leading-[22px] font-semibold text-foreground"
               >
-                Single-key keyboard shortcuts
+                {t("preferences.shortcuts.title")}
               </label>
               <p id={shortcutsDescId} className="mt-0.5 text-[13px] text-muted-foreground">
-                Enable single-character shortcuts such as j/k, e, u, and 1–9. Modifier shortcuts
-                (Cmd/Ctrl+K) stay active either way.
+                {t("preferences.shortcuts.description")}
               </p>
             </div>
             <Switch
@@ -213,10 +282,10 @@ export function PreferencesPage() {
                 htmlFor={clockId}
                 className="text-[15px] leading-[22px] font-semibold text-foreground"
               >
-                24-hour clock
+                {t("preferences.clock24h.label")}
               </label>
               <p id={clockDescId} className="mt-0.5 text-[13px] text-muted-foreground">
-                Display message times in 24-hour format (e.g. 14:03 instead of 2:03 PM).
+                {t("preferences.clock24h.description")}
               </p>
             </div>
             <Switch
@@ -233,20 +302,25 @@ export function PreferencesPage() {
       <Card>
         <section aria-labelledby={aboutId} className="flex flex-col gap-2 p-5">
           <h2 id={aboutId} className="text-[15px] leading-[22px] font-semibold text-foreground">
-            About Mailcubby
+            {t("preferences.about.title")}
           </h2>
           <p className="text-[13px] text-muted-foreground">
-            {meta?.version ? <>Version {meta.version}. </> : null}
-            <MadeBy />. Source-available under the{" "}
-            <a
-              href={`${SOURCE_URL}/blob/main/LICENSE`}
-              target="_blank"
-              rel="noopener"
-              className="underline underline-offset-2 hover:text-foreground"
-            >
-              PolyForm Shield licence
-            </a>
-            .
+            {meta?.version ? (
+              <>{t("preferences.about.version", { version: meta.version })} </>
+            ) : null}
+            <MadeBy />.{" "}
+            {tRich("preferences.about.sourceAvailable", {
+              license: (
+                <a
+                  href={`${SOURCE_URL}/blob/main/LICENSE`}
+                  target="_blank"
+                  rel="noopener"
+                  className="underline underline-offset-2 hover:text-foreground"
+                >
+                  {t("preferences.about.license")}
+                </a>
+              ),
+            })}
           </p>
         </section>
       </Card>

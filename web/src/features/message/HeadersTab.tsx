@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { type HighlightLine, highlightCodeToLines } from "@/features/message/shiki";
 import { api, getApiErrorMessage, type Header, unwrap } from "@/lib/api";
 import { copyToClipboard } from "@/lib/clipboard";
+import { useI18n } from "@/lib/i18n";
 import { queryKeys } from "@/lib/queryKeys";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -18,6 +19,7 @@ export interface HeadersTabProps {
 }
 
 export function HeadersTab({ projectSlug, messageId, initialHeaders }: HeadersTabProps) {
+  const { t } = useI18n();
   const filterId = useId();
   const { resolvedTheme } = useTheme();
   const [filter, setFilter] = useState("");
@@ -85,7 +87,7 @@ export function HeadersTab({ projectSlug, messageId, initialHeaders }: HeadersTa
   if (error) {
     return (
       <div role="alert" className="p-4 text-sm text-destructive">
-        Failed to load headers: {getApiErrorMessage(error)}
+        {t("message.headers.loadError", { error: getApiErrorMessage(error) })}
       </div>
     );
   }
@@ -101,7 +103,7 @@ export function HeadersTab({ projectSlug, messageId, initialHeaders }: HeadersTa
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-3 py-1.5 text-xs">
         <div className="relative w-full max-w-xs">
           <label htmlFor={filterId} className="sr-only">
-            Filter headers
+            {t("message.headers.filterLabel")}
           </label>
           <Search
             className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground"
@@ -110,7 +112,7 @@ export function HeadersTab({ projectSlug, messageId, initialHeaders }: HeadersTa
           <Input
             id={filterId}
             type="search"
-            placeholder="Filter headers..."
+            placeholder={t("message.headers.filterPlaceholder")}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             className="h-7 pl-7 text-xs"
@@ -119,13 +121,13 @@ export function HeadersTab({ projectSlug, messageId, initialHeaders }: HeadersTa
 
         <div className="flex items-center gap-1.5">
           <span className="text-muted-foreground tabular-nums">
-            {filtered.length} of {headers.length}
+            {t("message.headers.countOf", { shown: filtered.length, total: headers.length })}
           </span>
           <fieldset
-            aria-label="Headers view mode"
+            aria-label={t("message.headers.viewModeAria")}
             className="inline-flex items-center gap-0.5 rounded-md border border-border bg-background p-0.5"
           >
-            <legend className="sr-only">Headers view mode</legend>
+            <legend className="sr-only">{t("message.headers.viewModeAria")}</legend>
             <button
               type="button"
               aria-pressed={mode === "table"}
@@ -138,7 +140,7 @@ export function HeadersTab({ projectSlug, messageId, initialHeaders }: HeadersTa
               )}
             >
               <Table className="size-3" aria-hidden="true" />
-              <span>Table</span>
+              <span>{t("message.headers.viewTable")}</span>
             </button>
             <button
               type="button"
@@ -152,7 +154,7 @@ export function HeadersTab({ projectSlug, messageId, initialHeaders }: HeadersTa
               )}
             >
               <Code2 className="size-3" aria-hidden="true" />
-              <span>Highlighted</span>
+              <span>{t("message.headers.viewHighlighted")}</span>
             </button>
           </fieldset>
         </div>
@@ -161,21 +163,23 @@ export function HeadersTab({ projectSlug, messageId, initialHeaders }: HeadersTa
       <div className="min-h-0 flex-1 overflow-auto bg-surface">
         {filtered.length === 0 ? (
           <div className="p-6 text-center text-xs text-muted-foreground">
-            {headers.length === 0 ? "No headers recorded." : `No headers matching "${filter}".`}
+            {headers.length === 0
+              ? t("message.headers.empty")
+              : t("message.headers.noMatches", { query: filter })}
           </div>
         ) : mode === "table" ? (
           <table className="w-full border-collapse text-left text-xs">
-            <caption className="sr-only">Message headers in original order</caption>
+            <caption className="sr-only">{t("message.headers.tableCaption")}</caption>
             <thead className="sticky top-0 border-b border-border bg-muted/60 text-muted-foreground">
               <tr>
                 <th scope="col" className="w-48 px-3 py-2 font-medium">
-                  Header
+                  {t("message.headers.colHeader")}
                 </th>
                 <th scope="col" className="px-3 py-2 font-medium">
-                  Value
+                  {t("message.headers.colValue")}
                 </th>
                 <th scope="col" className="w-12 px-2 py-2 text-right font-medium">
-                  <span className="sr-only">Copy</span>
+                  <span className="sr-only">{t("message.headers.colCopy")}</span>
                 </th>
               </tr>
             </thead>
@@ -195,8 +199,8 @@ export function HeadersTab({ projectSlug, messageId, initialHeaders }: HeadersTa
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Copy ${header.name} header`}
-                      title={`Copy ${header.name}`}
+                      aria-label={t("message.headers.copyHeaderAria", { name: header.name })}
+                      title={t("message.headers.copyHeaderTitle", { name: header.name })}
                       onClick={() =>
                         void copyToClipboard(`${header.name}: ${header.value}`, header.name)
                       }

@@ -22,6 +22,7 @@ import { ProjectCard } from "@/features/projects/ProjectCard";
 import { getApiErrorMessage } from "@/lib/api";
 import { copyToClipboard } from "@/lib/clipboard";
 import { useFaviconBadge } from "@/lib/favicon";
+import { useI18n } from "@/lib/i18n";
 import { useClock24hPreference, useSingleKeyShortcutsPreference } from "@/lib/preferences";
 import { authMeQueryOptions, metaQueryOptions, projectsQueryOptions } from "@/lib/queries";
 import { type KeyShortcutBinding, useKeyShortcuts } from "@/lib/shortcuts";
@@ -38,6 +39,7 @@ function isViewMode(value: unknown): value is ViewMode {
 }
 
 export function ProjectsHome() {
+  const { t, tRich } = useI18n();
   const filterId = useId();
   const filterRef = useRef<HTMLInputElement | null>(null);
   const cardRefs = useRef<Array<HTMLAnchorElement | null>>([]);
@@ -67,8 +69,8 @@ export function ProjectsHome() {
 
   useEffect(() => {
     const instanceName = meta?.instance_name || "Mailcubby";
-    document.title = `Projects · ${instanceName}`;
-  }, [meta?.instance_name]);
+    document.title = t("projects.home.pageTitle", { instance: instanceName });
+  }, [meta?.instance_name, t]);
 
   const totalUnread = useMemo(() => {
     if (singleProjectSlug || !projects) {
@@ -187,16 +189,16 @@ export function ProjectsHome() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-xl leading-7 font-semibold tracking-tight text-foreground">
-              Projects
+              {t("projects.home.title")}
             </h1>
             <p className="mt-0.5 text-[13px] leading-5 text-muted-foreground">
-              Select a project inbox or send mail over SMTP to capture messages.
+              {t("projects.home.subtitle")}
             </p>
           </div>
           {canCreateProjects ? (
             <Button variant="primary" size="sm" onClick={openCreateProject}>
               <Plus className="size-3.5" aria-hidden="true" />
-              <span>New project</span>
+              <span>{t("projects.home.newProject")}</span>
             </Button>
           ) : null}
         </div>
@@ -206,21 +208,25 @@ export function ProjectsHome() {
             <div className="flex min-w-0 items-center gap-2.5">
               <Terminal className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <p className="text-muted-foreground">
-                SMTP{" "}
-                <code className="rounded-sm bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
-                  {smtpEndpoint}
-                </code>
-                , any username creates a project.
+                {tRich("projects.home.localBanner", {
+                  endpoint: (
+                    <code className="rounded-sm bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
+                      {smtpEndpoint}
+                    </code>
+                  ),
+                })}
               </p>
             </div>
             <div className="flex items-center gap-1.5">
               <Button
                 variant="outline"
                 size="xs"
-                onClick={() => void copyToClipboard(smtpEndpoint, "SMTP address")}
+                onClick={() =>
+                  void copyToClipboard(smtpEndpoint, t("projects.home.smtpAddressClipboard"))
+                }
               >
                 <Copy className="size-3" aria-hidden="true" />
-                <span>Copy address</span>
+                <span>{t("projects.home.copyAddress")}</span>
               </Button>
               <Button
                 variant="outline"
@@ -228,12 +234,12 @@ export function ProjectsHome() {
                 onClick={() =>
                   void copyToClipboard(
                     `swaks --to test@example.com --server ${smtpEndpoint} --auth PLAIN --auth-user default --auth-password dev`,
-                    "swaks command",
+                    t("projects.home.swaksClipboard"),
                   )
                 }
               >
                 <Copy className="size-3" aria-hidden="true" />
-                <span>Copy swaks</span>
+                <span>{t("projects.home.copySwaks")}</span>
               </Button>
             </div>
           </div>
@@ -242,7 +248,7 @@ export function ProjectsHome() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="relative w-full max-w-xs">
             <label htmlFor={filterId} className="sr-only">
-              Filter projects
+              {t("projects.home.filterLabel")}
             </label>
             <Search
               className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
@@ -252,7 +258,7 @@ export function ProjectsHome() {
               ref={filterRef}
               id={filterId}
               type="search"
-              placeholder="Filter projects... (/)"
+              placeholder={t("projects.home.filterPlaceholder")}
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
               className="pl-8"
@@ -260,13 +266,13 @@ export function ProjectsHome() {
           </div>
 
           <fieldset
-            aria-label="Project layout"
+            aria-label={t("projects.home.layoutLabel")}
             className="inline-flex items-center gap-0.5 rounded-md border border-border bg-surface p-0.5"
           >
-            <legend className="sr-only">Project layout</legend>
+            <legend className="sr-only">{t("projects.home.layoutLabel")}</legend>
             <button
               type="button"
-              aria-label="Grid view"
+              aria-label={t("projects.home.gridViewAria")}
               aria-pressed={viewMode === "grid"}
               onClick={() => setViewMode("grid")}
               className={cn(
@@ -280,7 +286,7 @@ export function ProjectsHome() {
             </button>
             <button
               type="button"
-              aria-label="List view"
+              aria-label={t("projects.home.listViewAria")}
               aria-pressed={viewMode === "list"}
               onClick={() => setViewMode("list")}
               className={cn(
@@ -299,11 +305,11 @@ export function ProjectsHome() {
           <div role="alert" className="rounded-lg border border-border bg-surface">
             <EmptyState
               icon={AlertCircle}
-              title="Could not load projects"
+              title={t("projects.home.loadErrorTitle")}
               description={getApiErrorMessage(error)}
               action={
                 <Button variant="outline" size="sm" onClick={() => void refetch()}>
-                  Retry
+                  {t("common.retry")}
                 </Button>
               }
             />
@@ -326,28 +332,28 @@ export function ProjectsHome() {
             {projects && projects.length > 0 ? (
               <EmptyState
                 icon={SearchX}
-                title="No matching projects"
-                description={`No projects match "${filter}". Try a different filter.`}
+                title={t("projects.home.noMatchTitle")}
+                description={t("projects.home.noMatchDescription", { filter })}
                 action={
                   <Button variant="outline" size="sm" onClick={() => setFilter("")}>
-                    Clear filter
+                    {t("projects.home.clearFilter")}
                   </Button>
                 }
               />
             ) : (
               <EmptyState
                 icon={Inbox}
-                title="No projects yet"
+                title={t("projects.home.emptyTitle")}
                 description={
                   canCreateProjects
-                    ? "Projects isolate captured emails per app or environment. Create one or send mail via SMTP."
-                    : "You do not belong to any projects yet. Ask an admin to add you to a project."
+                    ? t("projects.home.emptyDescriptionCanCreate")
+                    : t("projects.home.emptyDescriptionNoCreate")
                 }
                 action={
                   canCreateProjects ? (
                     <Button variant="primary" size="sm" onClick={openCreateProject}>
                       <Plus className="size-3.5" aria-hidden="true" />
-                      <span>New project</span>
+                      <span>{t("projects.home.newProject")}</span>
                     </Button>
                   ) : undefined
                 }

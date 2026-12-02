@@ -19,11 +19,13 @@ import {
   unwrapVoid,
 } from "@/lib/api";
 import { formatExactTimestamp, formatRelativeTime } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { useClock24hPreference } from "@/lib/preferences";
 import { authSessionsQueryOptions, metaQueryOptions } from "@/lib/queries";
 import { queryKeys } from "@/lib/queryKeys";
 
 export function SecurityPage() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: meta } = useQuery(metaQueryOptions());
@@ -44,8 +46,10 @@ export function SecurityPage() {
   }, [meta, navigate]);
 
   useEffect(() => {
-    document.title = `Security · ${meta?.instance_name || "Mailcubby"}`;
-  }, [meta?.instance_name]);
+    document.title = t("account.security.pageTitle", {
+      instance: meta?.instance_name || "Mailcubby",
+    });
+  }, [meta?.instance_name, t]);
 
   const changePasswordMutation = useMutation({
     mutationFn: async (vars: { current_password: string; new_password: string }) =>
@@ -59,14 +63,14 @@ export function SecurityPage() {
       setNewPassword("");
       setFieldErrors({});
       await queryClient.invalidateQueries({ queryKey: queryKeys.authSessions() });
-      toast.success("Password updated and all other sessions signed out");
+      toast.success(t("account.security.passwordUpdatedToast"));
     },
     onError: (err) => {
       if (err instanceof ApiError && err.status === 422 && err.details) {
         setFieldErrors(err.details);
         return;
       }
-      handleApiError(err, "Failed to change password");
+      handleApiError(err, t("account.security.changePasswordFailed"));
     },
   });
 
@@ -87,10 +91,10 @@ export function SecurityPage() {
         return;
       }
       await queryClient.invalidateQueries({ queryKey: queryKeys.authSessions() });
-      toast.success("Session revoked");
+      toast.success(t("account.security.sessionRevokedToast"));
     },
     onError: (err) => {
-      handleApiError(err, "Failed to revoke session");
+      handleApiError(err, t("account.security.revokeSessionFailed"));
     },
   });
 
@@ -98,10 +102,10 @@ export function SecurityPage() {
     e.preventDefault();
     const errs: Record<string, string> = {};
     if (!currentPassword) {
-      errs.current_password = "Enter your current password.";
+      errs.current_password = t("account.security.currentPasswordRequired");
     }
     if (newPassword.length < 10 || newPassword.length > 256) {
-      errs.new_password = "New password must be between 10 and 256 characters.";
+      errs.new_password = t("account.security.newPasswordLengthError");
     }
     if (Object.keys(errs).length > 0) {
       setFieldErrors(errs);
@@ -117,15 +121,15 @@ export function SecurityPage() {
   return (
     <AccountLayout
       section="security"
-      title="Security"
-      description="Update your password and manage active browser sessions."
+      title={t("account.security.title")}
+      description={t("account.security.description")}
     >
       <div className="flex flex-col gap-4">
         <Card aria-labelledby="change-password-heading">
           <CardHeader
-            title="Change password"
+            title={t("account.security.changePasswordTitle")}
             titleId="change-password-heading"
-            description="Changing your password signs out all other active sessions."
+            description={t("account.security.changePasswordDescription")}
           />
 
           <form
@@ -137,7 +141,7 @@ export function SecurityPage() {
             <CardContent className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="current-password" className="text-xs font-medium text-foreground">
-                  Current password
+                  {t("account.security.currentPasswordLabel")}
                 </label>
                 <PasswordInput
                   id="current-password"
@@ -170,7 +174,7 @@ export function SecurityPage() {
 
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="new-password" className="text-xs font-medium text-foreground">
-                  New password
+                  {t("account.security.newPasswordLabel")}
                 </label>
                 <PasswordInput
                   id="new-password"
@@ -202,7 +206,7 @@ export function SecurityPage() {
                       : "text-xs text-muted-foreground"
                   }
                 >
-                  {fieldErrors.new_password ?? "Minimum 10 characters."}
+                  {fieldErrors.new_password ?? t("auth.passwordMinHint")}
                 </p>
               </div>
             </CardContent>
@@ -214,7 +218,9 @@ export function SecurityPage() {
                 size="sm"
                 disabled={changePasswordMutation.isPending}
               >
-                {changePasswordMutation.isPending ? "Updating..." : "Update password"}
+                {changePasswordMutation.isPending
+                  ? t("account.security.updating")
+                  : t("account.security.updatePassword")}
               </Button>
             </CardFooter>
           </form>
@@ -222,9 +228,9 @@ export function SecurityPage() {
 
         <Card aria-labelledby="active-sessions-heading">
           <CardHeader
-            title="Active sessions"
+            title={t("account.security.sessionsTitle")}
             titleId="active-sessions-heading"
-            description="Browsers currently signed in to your account. Revoke any session you do not recognise."
+            description={t("account.security.sessionsDescription")}
           />
 
           <CardContent>
@@ -255,16 +261,26 @@ export function SecurityPage() {
                               className="min-w-0 truncate text-[13px] font-medium text-foreground"
                               title={sess.user_agent || undefined}
                             >
-                              {sess.user_agent || "Unknown browser"}
+                              {sess.user_agent || t("account.security.unknownBrowser")}
                             </span>
-                            {sess.current ? <Badge variant="accent">Current</Badge> : null}
+                            {sess.current ? (
+                              <Badge variant="accent">{t("account.security.currentBadge")}</Badge>
+                            ) : null}
                           </div>
                           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
-                            <span>IP: {sess.ip || "Unknown"}</span>
+                            <span>
+                              {t("account.security.ipLabel", {
+                                ip: sess.ip || t("account.security.unknownIp"),
+                              })}
+                            </span>
                             <span>·</span>
-                            <span title={lastSeenExact.combined}>Last active {lastSeen}</span>
+                            <span title={lastSeenExact.combined}>
+                              {t("account.security.lastActive", { time: lastSeen })}
+                            </span>
                             <span>·</span>
-                            <span title={createdExact.combined}>Started {createdExact.local}</span>
+                            <span title={createdExact.combined}>
+                              {t("account.security.started", { time: createdExact.local })}
+                            </span>
                           </div>
                         </div>
                       </div>
@@ -277,14 +293,16 @@ export function SecurityPage() {
                         onClick={() => revokeSessionMutation.mutate(sess)}
                       >
                         <Trash2 className="size-3.5" aria-hidden="true" />
-                        <span>{sess.current ? "Sign out" : "Revoke"}</span>
+                        <span>
+                          {sess.current ? t("header.signOut") : t("account.security.revoke")}
+                        </span>
                       </Button>
                     </li>
                   );
                 })}
               </ul>
             ) : (
-              <p className="text-xs text-muted-foreground">No active sessions found.</p>
+              <p className="text-xs text-muted-foreground">{t("account.security.noSessions")}</p>
             )}
           </CardContent>
         </Card>

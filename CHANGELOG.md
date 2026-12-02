@@ -4,11 +4,21 @@ All notable changes to Mailcubby are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Mailcubby adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.4.0] - 2026-12-02
+
+Adds a multi-language web UI in English, Portuguese (Portugal and Brazil), Spanish, French and German, fixes the server-mode MCP setup snippets for Cursor and Antigravity, and refreshes the README and community files. Ships with zero new Go/npm dependencies and zero SQLite schema migrations — existing `v0.3.0` data directories upgrade directly without migration steps.
+
+### Added
+
+- **Multi-language web UI** (FR-126, ADR 0012, #40): the interface is available in English (`en`), Portuguese (`pt-PT`, `pt-BR`), Spanish (`es`), French (`fr`) and German (`de`), with zero new dependencies. `Auto` (the default) follows the browser language (`navigator.languages`, falling back to English); a per-browser override (`mailcubby:locale` in `localStorage`) is available in **Account > Preferences**, the header menu, the command palette (`Cmd/Ctrl+K`) and the sign-in, setup, invite and reset pages, applies live and syncs across tabs. Dates, numbers, percentages, durations, byte units and plurals follow the active language via `Intl`; non-English catalogs are lazy-loaded, and if one fails to load the UI stays in English (with `<html lang="en">`) and shows a notice. Every catalog was reviewed for consistent terminology, register and typography per language. Captured email content and server API error messages are not translated.
+
+### Changed
+
+- **README and community files** (#39): the README is now a short product page with screenshots and a quick start; `SECURITY.md`, `CODE_OF_CONDUCT.md` and issue/pull request templates were added, `CONTRIBUTING.md` was updated, and the website and contact moved to `mailcubby.dev`.
 
 ### Fixed
 
-- **MCP server-mode setup snippets for Cursor and Antigravity**: the Cursor snippet now uses `${env:MAILCUBBY_TOKEN}` (Cursor does not expand plain `${MAILCUBBY_TOKEN}` and sent it literally, causing `401`). Antigravity does not expand environment variables in `headers`, so its snippet now uses a `YOUR_READ_TOKEN` placeholder with an in-card instruction to paste a `read`-scope token into the global config file, and uses the documented `serverUrl` key. Claude Code and Codex snippets are unchanged.
+- **MCP server-mode setup snippets for Cursor and Antigravity** (#38): the Cursor snippet now uses `${env:MAILCUBBY_TOKEN}` (Cursor does not expand plain `${MAILCUBBY_TOKEN}` and sent it literally, causing `401`). Antigravity does not expand environment variables in `headers`, so its snippet now uses a `YOUR_READ_TOKEN` placeholder with an in-card instruction to paste a `read`-scope token into the global config file, and uses the documented `serverUrl` key. Claude Code and Codex snippets are unchanged.
 
 ## [0.3.0] - 2026-11-29
 
@@ -84,6 +94,7 @@ This is an early 0.x release: until 1.0.0, configuration, the REST API and the d
 - **Visual pass "Studio"** (#6 to #10, follow-ups in #12): new design tokens with a deep ink-green chrome layer for the header and sidebar in both themes, semantic `success`/`warning`/`info`/`destructive` colours and a teal-cyan accent, all token pairs checked for WCAG AA in a generated contrast table (`docs/ui-contrast.md`); role badges with icons and status badges with a leading dot; restyled message list, reading pane, attachment strip, empty, error and not-found states; settings, members, invites (pending by default), SMTP credentials and admin screens on shared card and table components; a "Skip to message list" link; theme choice in the account menu; users with exactly one project who are neither admins nor allowed to create projects land in its inbox after sign-in; axe checks on every screen in light and dark.
 - **Credits** (#14): public pages (sign-in, invite, reset, setup) show "Made by Fábio Ferreira at NOOP", and Account > Preferences gains an "About Mailcubby" card with the version, the credit and the licence link.
 
+[0.4.0]: https://github.com/mailcubby/mailcubby/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/mailcubby/mailcubby/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/mailcubby/mailcubby/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/mailcubby/mailcubby/releases/tag/v0.1.0
