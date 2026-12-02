@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- **Multi-language web UI (i18n)**: full interface localisation with zero new dependencies in English (`en`), Portuguese (`pt-PT`, `pt-BR`), Spanish (`es`), French (`fr`), and German (`de`). Automatically matches the browser language (`navigator.languages`) by default, with per-browser override (`mailcubby:locale` in `localStorage`) available in **Account > Preferences**, the header menu, the command palette (`Cmd/Ctrl+K`), and public auth pages (`/login`, `/setup`, `/invite`, `/reset`). Non-English catalogs are lazy-loaded per locale (keeping the initial JS bundle well under the 250 KB gzip budget), and `<html lang>`, dates, numbers, and plurals follow the active locale via `Intl`.
+
 ### Fixed
 
 - **MCP server-mode setup snippets for Cursor and Antigravity**: the Cursor snippet now uses `${env:MAILCUBBY_TOKEN}` (Cursor does not expand plain `${MAILCUBBY_TOKEN}` and sent it literally, causing `401`). Antigravity does not expand environment variables in `headers`, so its snippet now uses a `YOUR_READ_TOKEN` placeholder with an in-card instruction to paste a `read`-scope token into the global config file, and uses the documented `serverUrl` key. Claude Code and Codex snippets are unchanged.
