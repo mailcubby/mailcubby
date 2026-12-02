@@ -1,6 +1,6 @@
 # Install Mailcubby
 
-Every way to install and run Mailcubby: Homebrew, Docker, prebuilt binaries as a service, and building from source. Back to the [README](../README.md).
+Every way to install and run Mailcubby: Homebrew, Windows (WinGet and Scoop), Docker, prebuilt binaries as a service, and building from source. Back to the [README](../README.md).
 
 ## Homebrew (macOS and Linux, local mode)
 
@@ -27,6 +27,60 @@ brew services restart mailcubby
 On older Homebrew the service ignores that file: run `MAILCUBBY_HTTP_ADDR=127.0.0.1:8025 MAILCUBBY_SMTP_ADDR=127.0.0.1:1025 mailcubby serve` yourself, or use the LaunchAgent or systemd unit below with those variables added.
 
 Stop with `brew services stop mailcubby`; upgrade with `brew upgrade mailcubby && brew services restart mailcubby`. Homebrew only loads formulae from trusted taps: the fully qualified `brew install mailcubby/tap/mailcubby` trusts the formula for you; otherwise run `brew trust --tap mailcubby/tap` first. Mailcubby is not in homebrew-core (see [ADR 0008](decisions/0008-homebrew-formula.md)).
+
+## Windows (WinGet, Scoop, or ZIP)
+
+Mailcubby ships as a single static `mailcubby.exe` (`amd64` and `arm64`, pure-Go SQLite) with no external runtime dependencies (see [ADR 0013](decisions/0013-windows-scoop-and-winget.md)).
+
+### WinGet (built into Windows 10 and 11)
+
+```powershell
+winget install -e --id Mailcubby.Mailcubby
+```
+
+Upgrade with `winget upgrade -e --id Mailcubby.Mailcubby`.
+
+### Scoop (no administrator privileges required)
+
+```powershell
+scoop bucket add mailcubby https://github.com/mailcubby/scoop-bucket
+scoop install mailcubby
+```
+
+Upgrade with `scoop update mailcubby`.
+
+### Running on Windows
+
+Start local mode from PowerShell or Command Prompt (web UI on http://localhost:8025, SMTP on `localhost:1025`, data in `.\data` unless `MAILCUBBY_DATA_DIR` is set):
+
+```powershell
+mailcubby serve
+```
+
+Like the macOS and Linux binaries, `mailcubby serve` listens on all interfaces in local mode (with no authentication). To bind to loopback only and store data under `%LOCALAPPDATA%\mailcubby`:
+
+```powershell
+$env:MAILCUBBY_HTTP_ADDR = "127.0.0.1:8025"
+$env:MAILCUBBY_SMTP_ADDR = "127.0.0.1:1025"
+$env:MAILCUBBY_DATA_DIR  = "$env:LOCALAPPDATA\mailcubby"
+mailcubby serve
+```
+
+> **Note:** the Windows binary is not yet code-signed, so Windows SmartScreen may prompt for confirmation on first run. If you prefer not to use WinGet or Scoop, download `mailcubby_<version>_windows_amd64.zip` (or `arm64.zip`) from [GitHub Releases](https://github.com/mailcubby/mailcubby/releases) and extract `mailcubby.exe` onto your `PATH`.
+
+To start Mailcubby automatically in the background at Windows sign-in (without third-party service wrappers), register a per-user scheduled task in PowerShell:
+
+```powershell
+$exe = (Get-Command mailcubby.exe).Source
+$dataDir = "$env:LOCALAPPDATA\mailcubby"
+New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
+$action = New-ScheduledTaskAction -Execute $exe -Argument "serve" -WorkingDirectory $dataDir
+$trigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
+Register-ScheduledTask -TaskName "Mailcubby" -Action $action -Trigger $trigger -Description "Mailcubby local email testing server"
+Start-ScheduledTask -TaskName "Mailcubby"
+```
+
+Stop and remove the task with `Stop-ScheduledTask -TaskName "Mailcubby"; Unregister-ScheduledTask -TaskName "Mailcubby" -Confirm:$false`.
 
 ## Docker
 
