@@ -1,7 +1,7 @@
 import { createProjectViaAPI, expect, sendFixture, sendRawMail, test, uniqueSlug } from "./helpers";
 
 test.describe("Phase 4b realtime, keyboard shortcuts, command palette, and focus", () => {
-  test("incoming sendmail message appears live without reload and updates document title count", async ({
+  test("incoming sendmail message appears live without reload and updates document title and favicon badge", async ({
     page,
   }) => {
     const project = await createProjectViaAPI("Realtime Shop", uniqueSlug("e2e-realtime"));
@@ -10,15 +10,43 @@ test.describe("Phase 4b realtime, keyboard shortcuts, command palette, and focus
     await expect(page.getByText("Live connected")).toBeVisible();
     await expect(page).toHaveTitle(/Realtime Shop/);
 
+    const favicon = page.locator('link[rel="icon"]');
+    await expect(favicon).toHaveAttribute("href", "/favicon.svg");
+    await expect(favicon).not.toHaveAttribute("data-unread-badge");
+
     await sendFixture("01_plain_text.eml", { user: project.slug });
 
     // Appears automatically via SSE without reloading.
     await expect(page.getByRole("option", { name: /Plain text greeting/ })).toBeVisible();
     await expect(page).toHaveTitle(/^\(1\) Realtime Shop/);
+    await expect(favicon).toHaveAttribute("data-unread-badge", "1");
+    await expect(favicon).toHaveAttribute("type", "image/png");
+    const badgeOneHref = await favicon.getAttribute("href");
+    expect(badgeOneHref).toMatch(/^data:image\/png;base64,/);
 
     await sendFixture("02_multipart_alternative.eml", { user: project.slug });
     await expect(page.getByRole("option", { name: /Order #1042 confirmed/ })).toBeVisible();
     await expect(page).toHaveTitle(/^\(2\) Realtime Shop/);
+    await expect(favicon).toHaveAttribute("data-unread-badge", "2");
+    const badgeTwoHref = await favicon.getAttribute("href");
+    expect(badgeTwoHref).toMatch(/^data:image\/png;base64,/);
+    expect(badgeTwoHref).not.toBe(badgeOneHref);
+
+    // Opening a message marks it read and decrements the favicon badge.
+    await page.getByRole("option", { name: /Order #1042 confirmed/ }).click();
+    await expect(page).toHaveTitle(/^\(1\) Realtime Shop/);
+    await expect(favicon).toHaveAttribute("data-unread-badge", "1");
+
+    // Projects home shows the aggregate unread badge across projects.
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+    await expect(favicon).toHaveAttribute("data-unread-badge", /^(?:[1-9]\d*|99\+)$/);
+
+    // Leaving for Preferences restores the static base favicon.
+    await page.goto("/account/preferences");
+    await expect(favicon).toHaveAttribute("href", "/favicon.svg");
+    await expect(favicon).toHaveAttribute("type", "image/svg+xml");
+    await expect(favicon).not.toHaveAttribute("data-unread-badge");
   });
 
   test("burst of live SSE arrivals preserves virtualized row heights without overlap", async ({

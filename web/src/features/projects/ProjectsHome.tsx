@@ -21,6 +21,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ProjectCard } from "@/features/projects/ProjectCard";
 import { getApiErrorMessage } from "@/lib/api";
 import { copyToClipboard } from "@/lib/clipboard";
+import { useFaviconBadge } from "@/lib/favicon";
 import { useClock24hPreference, useSingleKeyShortcutsPreference } from "@/lib/preferences";
 import { authMeQueryOptions, metaQueryOptions, projectsQueryOptions } from "@/lib/queries";
 import { type KeyShortcutBinding, useKeyShortcuts } from "@/lib/shortcuts";
@@ -68,6 +69,15 @@ export function ProjectsHome() {
     const instanceName = meta?.instance_name || "Mailcubby";
     document.title = `Projects · ${instanceName}`;
   }, [meta?.instance_name]);
+
+  const totalUnread = useMemo(() => {
+    if (singleProjectSlug || !projects) {
+      return 0;
+    }
+    return projects.reduce((sum, p) => sum + p.unread_count, 0);
+  }, [singleProjectSlug, projects]);
+
+  useFaviconBadge(totalUnread);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60_000);

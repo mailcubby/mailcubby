@@ -19,6 +19,7 @@ import {
   type ProjectSummary,
   unwrap,
 } from "@/lib/api";
+import { useFaviconBadge } from "@/lib/favicon";
 import { scheduleOptimisticDelete } from "@/lib/pendingDeletes";
 import { useSingleKeyShortcutsPreference } from "@/lib/preferences";
 import {
@@ -243,6 +244,8 @@ export function InboxLayout() {
     const prefix = project.unread_count > 0 ? `(${project.unread_count}) ` : "";
     document.title = `${prefix}${project.name} · ${instanceName}`;
   }, [project, meta?.instance_name]);
+
+  useFaviconBadge(project?.unread_count);
 
   const updateSearchState = useCallback(
     (
