@@ -37,13 +37,30 @@ test.describe("Phase 4b realtime, keyboard shortcuts, command palette, and focus
     await expect(page).toHaveTitle(/^\(1\) Realtime Shop/);
     await expect(favicon).toHaveAttribute("data-unread-badge", "1");
 
-    // Projects home shows the aggregate unread badge across projects.
-    await page.goto("/");
+    // Client-side SPA navigation (g p) hands off to Projects home with the aggregate unread badge.
+    await page.keyboard.press("g");
+    await page.keyboard.press("p");
+    await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
     await expect(favicon).toHaveAttribute("data-unread-badge", /^(?:[1-9]\d*|99\+)$/);
 
-    // Leaving for Preferences restores the static base favicon.
-    await page.goto("/account/preferences");
+    // Client-side SPA navigation (g a) to Preferences unmounts the badge hook and restores /favicon.svg.
+    await page.keyboard.press("g");
+    await page.keyboard.press("a");
+    await expect(page).toHaveURL(/\/account\/preferences$/);
+    await expect(page.getByRole("heading", { name: "Preferences" })).toBeVisible();
+    await expect(favicon).toHaveAttribute("href", "/favicon.svg");
+    await expect(favicon).toHaveAttribute("type", "image/svg+xml");
+    await expect(favicon).not.toHaveAttribute("data-unread-badge");
+
+    // Returning via SPA navigation and reading the remaining unread message restores /favicon.svg live (1 -> 0).
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+    await page.getByRole("link", { name: new RegExp(project.slug) }).click();
+    await expect(page).toHaveURL(new RegExp(`/p/${project.slug}$`));
+    await expect(favicon).toHaveAttribute("data-unread-badge", "1");
+    await page.getByRole("option", { name: /Plain text greeting/ }).click();
+    await expect(page).toHaveTitle(/^Realtime Shop/);
     await expect(favicon).toHaveAttribute("href", "/favicon.svg");
     await expect(favicon).toHaveAttribute("type", "image/svg+xml");
     await expect(favicon).not.toHaveAttribute("data-unread-badge");

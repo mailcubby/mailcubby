@@ -90,7 +90,7 @@ export function buildFaviconSvg(unreadCount: number): string {
     const cx = x + width / 2;
     const cy = y + height / 2 + 0.4;
     parts.push(
-      `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${radius}" fill="${BADGE_BG}" stroke="${BADGE_HALO}" stroke-width="1.5" />`,
+      `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${radius}" fill="${BADGE_BG}" stroke="${BADGE_HALO}" stroke-width="2.5" paint-order="stroke" />`,
       `<text x="${cx}" y="${cy}" fill="${BADGE_FG}" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="${fontSize}" font-weight="700" text-anchor="middle" dominant-baseline="central">${label}</text>`,
     );
   }
@@ -126,10 +126,12 @@ function drawCanvasFavicon(ctx: CanvasRenderingContext2D, label: string): void {
   ctx.save();
   ctx.scale(scale, scale);
 
-  // Base rounded square.
+  // Base rounded square; clip subsequent drawing so the badge halo never
+  // protrudes past the outer corner arcs.
   traceRoundedRect(ctx, 0, 0, VIEWBOX_SIZE, VIEWBOX_SIZE, 7);
   ctx.fillStyle = ICON_BG;
   ctx.fill();
+  ctx.clip();
 
   // Centered Studio Inbox mark.
   ctx.save();
@@ -230,6 +232,10 @@ export function renderFaviconAsset(unreadCount: number, doc?: Document): Favicon
 /**
  * Update the page's `<link rel="icon">` element to show the given unread count,
  * or restore `/favicon.svg` when the count is zero.
+ *
+ * Replaces the `<link>` node rather than mutating `href` in place so WebKit /
+ * Safari reliably re-evaluates the dynamic tab icon, and deduplicates any
+ * extra `link[rel~="icon"]` nodes (e.g. `shortcut icon`).
  */
 export function setFaviconUnreadCount(unreadCount: number, doc?: Document): void {
   const targetDoc = doc ?? (typeof document !== "undefined" ? document : undefined);
@@ -238,29 +244,37 @@ export function setFaviconUnreadCount(unreadCount: number, doc?: Document): void
   }
 
   const label = formatFaviconBadgeLabel(unreadCount);
-  let link = targetDoc.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  const existingLinks = Array.from(
+    targetDoc.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]'),
+  );
+  const first = existingLinks[0];
 
-  if (link) {
-    const currentBadge = link.dataset.unreadBadge ?? "";
+  if (existingLinks.length === 1 && first) {
+    const currentBadge = first.dataset.unreadBadge ?? "";
     if (
       currentBadge === label &&
-      (label !== "" || link.getAttribute("href") === DEFAULT_FAVICON_HREF)
+      (label !== "" || first.getAttribute("href") === DEFAULT_FAVICON_HREF)
     ) {
       return;
     }
-  } else {
-    link = targetDoc.createElement("link");
-    link.rel = "icon";
-    targetDoc.head.appendChild(link);
   }
 
   const asset = renderFaviconAsset(unreadCount, targetDoc);
-  link.type = asset.type;
-  link.href = asset.href;
+  const nextLink = targetDoc.createElement("link");
+  nextLink.rel = "icon";
+  nextLink.type = asset.type;
+  nextLink.href = asset.href;
   if (asset.label) {
-    link.dataset.unreadBadge = asset.label;
+    nextLink.dataset.unreadBadge = asset.label;
+  }
+
+  if (first) {
+    first.replaceWith(nextLink);
+    for (let i = 1; i < existingLinks.length; i += 1) {
+      existingLinks[i]?.remove();
+    }
   } else {
-    delete link.dataset.unreadBadge;
+    targetDoc.head.appendChild(nextLink);
   }
 }
 

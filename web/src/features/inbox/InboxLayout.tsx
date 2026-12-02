@@ -245,7 +245,7 @@ export function InboxLayout() {
     document.title = `${prefix}${project.name} · ${instanceName}`;
   }, [project, meta?.instance_name]);
 
-  useFaviconBadge(project?.unread_count);
+  useFaviconBadge(projectError ? 0 : project?.unread_count);
 
   const updateSearchState = useCallback(
     (
