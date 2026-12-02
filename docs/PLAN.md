@@ -25,6 +25,7 @@ In Google Antigravity, `AGENTS.md` is loaded automatically; type `/next-phase` (
 | M5 v0.1.0 | 13 to 15 | Release (published 2026-11-26) |
 | M6 v0.2.0 | 16a to 16e | Inline PDF preview, offline HTML compatibility check, link checker (published 2026-11-28) |
 | M7 v0.3.0 (MCP) | 17a to 17c | Built-in read-only MCP Streamable HTTP endpoint (SPEC 14.5, ADR 0011) and AI client setup snippets (published 2026-11-29) |
+| M8 v0.4.0 (i18n) | 18 | Multi-language web UI (SPEC FR-126, ADR 0012) |
 
 ---
 
