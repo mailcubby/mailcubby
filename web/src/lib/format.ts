@@ -14,7 +14,11 @@ interface LocaleFormatters {
   exactUtc: Intl.DateTimeFormat;
   number: Intl.NumberFormat;
   byte: Intl.NumberFormat;
+  percent: Intl.NumberFormat;
+  uptime: Record<UptimeUnit, Intl.NumberFormat>;
 }
+
+type UptimeUnit = "day" | "hour" | "minute" | "second";
 
 const formattersCache = new Map<SupportedLocale, LocaleFormatters>();
 
@@ -27,6 +31,9 @@ function getFormatters(locale: SupportedLocale = getLocale()): LocaleFormatters 
   // other locales to their native Intl conventions.
   const dateLocale = locale === "en" ? "en-GB" : locale;
   const time12Locale = locale === "en" ? "en-US" : locale;
+  const numberLocale = locale === "en" ? "en-US" : locale;
+  const unitFormatter = (unit: UptimeUnit) =>
+    new Intl.NumberFormat(numberLocale, { style: "unit", unit, unitDisplay: "narrow" });
   cached = {
     time24: new Intl.DateTimeFormat(dateLocale, {
       hour: "2-digit",
@@ -63,10 +70,20 @@ function getFormatters(locale: SupportedLocale = getLocale()): LocaleFormatters 
       timeZone: "UTC",
       hour12: false,
     }),
-    number: new Intl.NumberFormat(locale === "en" ? "en-US" : locale),
-    byte: new Intl.NumberFormat(locale === "en" ? "en-US" : locale, {
+    number: new Intl.NumberFormat(numberLocale),
+    byte: new Intl.NumberFormat(numberLocale, {
       maximumFractionDigits: 1,
     }),
+    percent: new Intl.NumberFormat(numberLocale, {
+      style: "percent",
+      maximumFractionDigits: 1,
+    }),
+    uptime: {
+      day: unitFormatter("day"),
+      hour: unitFormatter("hour"),
+      minute: unitFormatter("minute"),
+      second: unitFormatter("second"),
+    },
   };
   formattersCache.set(locale, cached);
   return cached;
@@ -192,9 +209,20 @@ export function formatRetentionAge(seconds: number): string {
   return tp("format.second", seconds, { count: formatCount(seconds) });
 }
 
+/** Formats a number with at most one fraction digit in the active locale. */
+export function formatDecimal(value: number): string {
+  return getFormatters().byte.format(value);
+}
+
+/** Formats a 0-100 percentage value with at most one fraction digit in the active locale. */
+export function formatPercentage(value: number): string {
+  return getFormatters().percent.format(value / 100);
+}
+
 export function formatUptime(seconds: number): string {
+  const units = getFormatters().uptime;
   if (!Number.isFinite(seconds) || seconds < 0) {
-    return "0s";
+    return units.second.format(0);
   }
   const total = Math.floor(seconds);
   const days = Math.floor(total / 86_400);
@@ -203,16 +231,16 @@ export function formatUptime(seconds: number): string {
   const secs = total % 60;
   const parts: string[] = [];
   if (days > 0) {
-    parts.push(`${days}d`);
+    parts.push(units.day.format(days));
   }
   if (hours > 0 || days > 0) {
-    parts.push(`${hours}h`);
+    parts.push(units.hour.format(hours));
   }
   if (minutes > 0 || hours > 0 || days > 0) {
-    parts.push(`${minutes}m`);
+    parts.push(units.minute.format(minutes));
   }
   if (days === 0) {
-    parts.push(`${secs}s`);
+    parts.push(units.second.format(secs));
   }
   return parts.join(" ");
 }

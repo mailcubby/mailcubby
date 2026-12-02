@@ -1,4 +1,5 @@
 import { useCallback, useSyncExternalStore } from "react";
+import { toast } from "sonner";
 import en from "./locales/en.json";
 
 export const SUPPORTED_LOCALES = ["en", "pt-PT", "pt-BR", "es", "fr", "de"] as const;
@@ -138,9 +139,13 @@ export function resolveLocale(
   return pref === "auto" ? browserLocale : pref;
 }
 
+/**
+ * Sets `<html lang>` to the language the UI is actually rendered in: the selected
+ * locale once its catalog has loaded, English (the fallback catalog) until then.
+ */
 function applyDocumentLang(locale: SupportedLocale): void {
   if (typeof document !== "undefined") {
-    document.documentElement.lang = locale;
+    document.documentElement.lang = loadedCatalogs.has(locale) ? locale : "en";
   }
 }
 
@@ -217,7 +222,12 @@ export async function preloadLocale(locale: SupportedLocale): Promise<void> {
       }
     })
     .catch(() => {
+      // The UI keeps rendering English (and `<html lang>` stays "en"); the next
+      // selection or page load retries the import.
       inflightLoads.delete(locale);
+      if (currentSnapshot.locale === locale) {
+        toast.error(t("language.loadFailed", { language: LOCALE_LABELS[locale] }));
+      }
     });
   inflightLoads.set(locale, promise);
   return promise;

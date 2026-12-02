@@ -1,3 +1,5 @@
+import type { TranslationKey } from "@/lib/i18n";
+
 export interface SnippetInput {
   mode: "local" | "server";
   host: string;
@@ -21,8 +23,8 @@ export interface IntegrationSnippet {
 
 export interface ApiCurlExample {
   id: string;
-  title: string;
-  description: string;
+  titleKey: TranslationKey;
+  descriptionKey: TranslationKey;
   code: string;
 }
 
@@ -179,22 +181,20 @@ export function generateApiCurlExamples(input: {
   return [
     {
       id: "list",
-      title: "List messages",
-      description: "Fetch the newest messages in this project (supports query, tag, and limit).",
+      titleKey: "settings.api.example.list.title",
+      descriptionKey: "settings.api.example.list.description",
       code: `curl -sS \\\n${authLine}  "${origin}/api/v1/projects/${slug}/messages?limit=20"`,
     },
     {
       id: "wait",
-      title: "Wait for a matching message",
-      description:
-        "Block until a message matching your search query arrives (returns 200 or 204 on timeout).",
+      titleKey: "settings.api.example.wait.title",
+      descriptionKey: "settings.api.example.wait.description",
       code: `curl -sS \\\n${authLine}  "${origin}/api/v1/projects/${slug}/messages/wait?query=subject:welcome&timeout=30s"`,
     },
     {
       id: "delete-all",
-      title: "Delete all messages",
-      description:
-        "Clear the inbox (requires a write token in server mode; pass ?query=... to delete a subset).",
+      titleKey: "settings.api.example.deleteAll.title",
+      descriptionKey: "settings.api.example.deleteAll.description",
       code: `curl -sS -X DELETE \\\n${authLine}  "${origin}/api/v1/projects/${slug}/messages"`,
     },
   ];

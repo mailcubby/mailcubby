@@ -89,10 +89,8 @@ function ConnectionFields({ items, columns }: { items: ConnectionField[]; column
                 variant="ghost"
                 size="icon"
                 aria-label={t("settings.smtp.copyField", { label: item.label })}
-                title={t("settings.smtp.copyField", { label: item.label.toLowerCase() })}
-                onClick={() =>
-                  void copyToClipboard(item.copyValue ?? item.value ?? "", item.label.toLowerCase())
-                }
+                title={t("settings.smtp.copyField", { label: item.label })}
+                onClick={() => void copyToClipboard(item.copyValue ?? item.value ?? "", item.label)}
                 className="size-7 shrink-0"
               >
                 <Copy className="size-3.5" aria-hidden="true" />

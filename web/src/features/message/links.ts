@@ -6,7 +6,7 @@ import type {
   LinkSource,
   LinkWarning,
 } from "@/lib/api";
-import { formatCount } from "@/lib/format";
+import { formatCount, formatDecimal } from "@/lib/format";
 import { t, tp } from "@/lib/i18n";
 
 export interface LinkWarningMeta {
@@ -39,10 +39,6 @@ const HTTP_SHORT_REASONS: Readonly<Record<number, string>> = {
   503: "Unavailable",
   504: "Gateway Timeout",
 };
-
-const secondsFormatter = new Intl.NumberFormat(undefined, {
-  maximumFractionDigits: 1,
-});
 
 const EXPLICIT_HTTP_AUTHORITY = /^https?:\/\/[^/\\]/i;
 
@@ -361,7 +357,7 @@ export function formatDurationMs(durationMs: number): string {
     return "< 1 ms";
   }
   if (durationMs >= 1000) {
-    return `${secondsFormatter.format(durationMs / 1000)} s`;
+    return `${formatDecimal(durationMs / 1000)} s`;
   }
   return `${formatCount(Math.round(durationMs))} ms`;
 }

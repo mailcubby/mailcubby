@@ -323,8 +323,8 @@ export function ApiSettingsContent({ project }: { project: ProjectDetail }) {
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3">
               <div>
-                <h3 className="text-[13px] font-semibold text-foreground">{ex.title}</h3>
-                <p className="text-xs text-muted-foreground">{ex.description}</p>
+                <h3 className="text-[13px] font-semibold text-foreground">{t(ex.titleKey)}</h3>
+                <p className="text-xs text-muted-foreground">{t(ex.descriptionKey)}</p>
               </div>
               <Button
                 type="button"
@@ -333,7 +333,7 @@ export function ApiSettingsContent({ project }: { project: ProjectDetail }) {
                 onClick={() =>
                   void copyToClipboard(
                     ex.code,
-                    t("settings.api.curlCopyLabel", { title: ex.title }),
+                    t("settings.api.curlCopyLabel", { title: t(ex.titleKey) }),
                   )
                 }
               >

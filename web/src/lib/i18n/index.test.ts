@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { formatRelativeTime, formatRetentionAge } from "@/lib/format";
+import {
+  formatDecimal,
+  formatPercentage,
+  formatRelativeTime,
+  formatRetentionAge,
+  formatUptime,
+} from "@/lib/format";
 import {
   getLocale,
   getLocalePreference,
@@ -60,6 +66,7 @@ describe("matchBrowserLocale", () => {
   });
 });
 
+// FR-126
 describe("locale preference storage and runtime switching", () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -110,6 +117,20 @@ describe("locale preference storage and runtime switching", () => {
     expect(tp("format.day", 0)).toBe(fr["format.day_one"].replace("{{count}}", "0"));
     expect(tp("format.day", 1)).toBe(fr["format.day_one"].replace("{{count}}", "1"));
     expect(tp("format.day", 2)).toBe(fr["format.day_other"].replace("{{count}}", "2"));
+  });
+
+  it("formats decimals, percentages and uptime in the active locale, not the browser's", async () => {
+    const normalize = (s: string) => s.replace(/\s/g, " ");
+    expect(formatPercentage(87.5)).toBe("87.5%");
+    expect(formatDecimal(1.25)).toBe("1.3");
+    expect(formatUptime(90_060)).toBe("1d 1h 1m");
+
+    await setLocalePreference("fr");
+    expect(normalize(formatPercentage(87.5))).toBe("87,5 %");
+    expect(formatDecimal(1.25)).toBe("1,3");
+
+    await setLocalePreference("de");
+    expect(normalize(formatUptime(90_060))).toBe("1 T 1h 1 Min.");
   });
 });
 

@@ -10,6 +10,7 @@ import type {
   HTMLCheckSummary,
   HTMLCheckSupportStatus,
 } from "@/lib/api";
+import { formatPercentage } from "@/lib/format";
 import { t } from "@/lib/i18n";
 
 export type ClientFamilyFilter = "all" | HTMLCheckClientFamily;
@@ -48,16 +49,12 @@ export interface FilteredHtmlCheckView {
   issueCount: number;
 }
 
-const pctFormatter = new Intl.NumberFormat(undefined, {
-  maximumFractionDigits: 1,
-});
-
 function round1(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
 export function formatPercent(value: number): string {
-  return `${pctFormatter.format(value)}%`;
+  return formatPercentage(value);
 }
 
 export function getClientFamilyLabel(family: ClientFamilyFilter): string {
