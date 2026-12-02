@@ -1,5 +1,7 @@
 # Migrating from Mailpit
 
+What maps to what when you switch from Mailpit to Mailcubby: ports, X-Tags, projects, PHP sendmail_path, team access and the REST API.
+
 Back to the [README](../README.md).
 
 Mailcubby's local mode is designed as a drop-in replacement for Mailpit with multi-project support:

@@ -1,5 +1,7 @@
 # Backups, restore and upgrades
 
+How to back up and restore Mailcubby's data directory, keep the app key safe, recover from a lost key, and upgrade between versions.
+
 Back to the [README](../README.md).
 
 ## Backups and restore

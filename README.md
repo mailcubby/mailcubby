@@ -174,14 +174,18 @@ Configurations for Cursor, Codex and Antigravity, and for server mode with an AP
 
 | Guide | What's inside |
 |---|---|
+| [Getting started](docs/getting-started.md) | Run Mailcubby, send a first email and point your app at it in five minutes |
 | [Feature reference](docs/features.md) | Everything Mailcubby does, in detail |
 | [Install](docs/install.md) | Homebrew, Docker, binaries, running as a service, building from source |
 | [Local mode](docs/local-mode.md) | Framework snippets, reaching Mailcubby from containers, waiting for emails in tests |
 | [Server mode](docs/server-mode.md) | Team setup with Docker Compose and Caddy, reverse proxies (Caddy, Traefik, nginx) |
+| [Projects, users and roles](docs/projects-and-users.md) | Projects, owner/member/viewer roles, invites, the client view, audit log and instance admin |
+| [SMTP settings](docs/smtp-settings.md) | Ports, TLS, AUTH, routing rules, limits, error replies and framework snippets |
 | [Configuration and CLI](docs/configuration.md) | Environment variables and `mailcubby` subcommands |
 | [Backups and upgrades](docs/operations.md) | Online backups, restore, the app key, upgrades |
 | [MCP server](docs/mcp.md) | Setup for Claude Code, Cursor, Codex and Antigravity |
 | [Migrating from Mailpit](docs/migrating-from-mailpit.md) | What maps to what |
+| [FAQ](docs/faq.md) | Licence, security of previews, storage, languages and what Mailcubby does not do |
 
 Deeper material: [specification](docs/SPEC.md), [architecture](docs/ARCHITECTURE.md), [UI design](docs/UI.md), [implementation plan](docs/PLAN.md) and [decision records](docs/decisions/).
 

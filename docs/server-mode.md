@@ -1,6 +1,8 @@
 # Server mode (team / agency)
 
-Server mode is multi-tenant: projects, per-project SMTP credentials, users, roles and invites. Back to the [README](../README.md).
+Server mode is multi-tenant: projects, per-project SMTP credentials, users, roles and invites, behind HTTPS with SMTP over TLS.
+
+Back to the [README](../README.md).
 
 Server mode requires HTTPS (terminated by a reverse proxy), a 32-byte `MAILCUBBY_APP_KEY`, and a TLS certificate for SMTP STARTTLS. The steps below use Docker Compose with Caddy; to run the standalone Linux binary with systemd instead, see [Server mode (Linux systemd system unit)](install.md#server-mode-linux-systemd-system-unit).
 

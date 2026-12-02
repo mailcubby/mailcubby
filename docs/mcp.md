@@ -1,5 +1,7 @@
 # MCP server (AI agents)
 
+Connect Claude Code, Cursor, Codex or Antigravity to Mailcubby's built-in, read-only MCP server so AI agents can read your test emails.
+
 Back to the [README](../README.md).
 
 Mailcubby ships with a built-in, stateless, **strictly read-only** [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) Streamable HTTP endpoint at `POST /mcp` (protocol revisions `2025-11-25`, `2025-06-18`, and `2025-03-26`).

@@ -1,6 +1,8 @@
 # Install Mailcubby
 
-Every way to install and run Mailcubby: Homebrew, Docker, prebuilt binaries as a service, and building from source. Back to the [README](../README.md).
+Every way to install and run Mailcubby: Homebrew, Docker, prebuilt binaries as a service, and building from source.
+
+Back to the [README](../README.md).
 
 ## Homebrew (macOS and Linux, local mode)
 
