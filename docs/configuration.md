@@ -2,7 +2,7 @@
 
 Back to the [README](../README.md).
 
-All configuration is via `MAILCUBBY_*` environment variables (see `.env.example` for a commented template and `docs/SPEC.md` section 9 for the full reference). Secret variables also accept `<NAME>_FILE`.
+All configuration is via `MAILCUBBY_*` environment variables (see `.env.example` for a commented template and [SPEC section 9](SPEC.md) for the full reference). Secret variables also accept `<NAME>_FILE`.
 
 | Variable | Default | Description |
 |---|---|---|

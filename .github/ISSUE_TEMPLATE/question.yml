@@ -1,0 +1,20 @@
+name: Question
+description: Ask how to set up or use Mailcubby.
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the [README](https://github.com/mailcubby/mailcubby#readme) and the [guides in docs/](https://github.com/mailcubby/mailcubby/tree/main/docs) first; your answer may already be there.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What are you trying to do, and what have you tried so far?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Mailcubby version and how you run it
+      placeholder: e.g. 0.3.0, Docker, local mode

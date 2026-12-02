@@ -34,7 +34,7 @@ Point your app's SMTP settings at Mailcubby and every email it sends lands in a 
 
 Use it alone on your laptop with zero configuration, or run one shared instance for your whole team and your clients, each project with its own inbox and SMTP credentials.
 
-> **Early release (0.x).** Mailcubby is new, so expect rough edges. Until 1.0.0, configuration, the REST API and the data format may change between minor versions; the [CHANGELOG](CHANGELOG.md) explains each change and how to upgrade.
+> **Early release (0.x).** Mailcubby is new, so expect rough edges. Until 1.0.0, configuration, the REST API and the data format may change between minor versions; the [CHANGELOG](CHANGELOG.md) explains each change and how to upgrade. Back up your data before upgrading.
 
 ## Quick start
 
@@ -44,7 +44,7 @@ Use it alone on your laptop with zero configuration, or run one shared instance 
 docker run --rm -p 127.0.0.1:8025:8025 -p 127.0.0.1:1025:1025 -v mailcubby-data:/data ghcr.io/mailcubby/mailcubby:latest
 ```
 
-On macOS or Linux you can use Homebrew instead: `brew install mailcubby/tap/mailcubby && brew services start mailcubby`.
+On macOS or Linux you can use Homebrew instead: `brew install mailcubby/tap/mailcubby && brew services start mailcubby`. The service listens on all interfaces; the [install guide](docs/install.md#homebrew-macos-and-linux-local-mode) shows how to keep it on localhost.
 
 **2. Send a test email** (any SMTP client works; this one uses `curl`):
 
@@ -102,7 +102,7 @@ Mail catchers like Mailpit are excellent for one developer, but they stop at one
     <td width="50%" valign="top">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/html-check-dark.webp">
-        <img alt="HTML check tab showing an 85% compatibility score across 18 email clients and the features that need attention" src="docs/assets/screenshots/html-check-light.webp">
+        <img alt="HTML check tab showing an 84% compatibility score across 18 email clients and the features that need attention" src="docs/assets/screenshots/html-check-light.webp">
       </picture>
       <p align="center"><b>HTML check</b><br>See which email clients support your HTML and CSS, offline.</p>
     </td>
@@ -129,10 +129,10 @@ The [feature reference](docs/features.md) lists everything in detail, including 
 Wait for an email instead of polling. This call blocks until a matching message arrives (or the timeout passes) and returns it as JSON:
 
 ```sh
-curl -sS "http://localhost:8025/api/v1/projects/shop/messages/wait?query=subject:welcome&timeout=30s"
+curl -sS "http://localhost:8025/api/v1/projects/default/messages/wait?query=subject:welcome&timeout=30s"
 ```
 
-In server mode, add `-H "Authorization: Bearer $MAILCUBBY_TOKEN"` with a personal API token. The full API is described by the OpenAPI document served at `/api/v1/openapi.yaml`.
+Use the project your app sends to (`default` when it sends without a username, `shop-staging` in the example above); the project must already exist. If nothing arrives before the timeout you get `204 No Content`. By default only messages that arrive after the call count; pass `since=` with an RFC 3339 time or a message ID to also match ones that arrived earlier, so a fast email is not missed. In server mode, add `-H "Authorization: Bearer $MAILCUBBY_TOKEN"` with a personal API token. The full API is described by the OpenAPI document served at `/api/v1/openapi.yaml`.
 
 ## Local mode
 

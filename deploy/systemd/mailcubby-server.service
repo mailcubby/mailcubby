@@ -34,7 +34,7 @@
 #   supplementary group (`SupplementaryGroups=...`) or file ACLs, and add
 #   `ReadOnlyPaths=/path/to/certs` if the files live under a restricted path.
 #
-# See README "Run the Releases binary as a service". Logs: journalctl -u mailcubby-server
+# See docs/install.md "Run the Releases binary as a service". Logs: journalctl -u mailcubby-server
 
 [Unit]
 Description=Mailcubby email testing server (server mode)

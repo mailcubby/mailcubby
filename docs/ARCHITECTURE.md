@@ -253,7 +253,7 @@ The `250` reply is sent only after the transaction commits (FR-010).
 |-- .golangci.yml
 |-- .goreleaser.yaml
 |-- sqlc.yaml
-|-- .github/workflows/        ci.yml, release.yml (plus ISSUE_TEMPLATE/ and pull_request_template.md)
+|-- .github/                  ISSUE_TEMPLATE/, pull_request_template.md, workflows/ (ci.yml, release.yml)
 |-- cmd/mailcubby/             main.go, subcommands
 |-- internal/
 |   |-- app/                  wiring, lifecycle, errgroup

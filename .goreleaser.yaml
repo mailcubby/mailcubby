@@ -38,6 +38,14 @@ archives:
     files:
       - README.md
       - LICENSE
+      - docs/install.md
+      - docs/local-mode.md
+      - docs/server-mode.md
+      - docs/configuration.md
+      - docs/operations.md
+      - docs/mcp.md
+      - docs/features.md
+      - docs/migrating-from-mailpit.md
       - .env.example
       - deploy/launchd/dev.mailcubby.plist
       - deploy/systemd/mailcubby.service

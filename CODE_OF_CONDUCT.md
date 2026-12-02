@@ -6,4 +6,4 @@ Harassment, insults, and personal or political attacks are not tolerated. Mainta
 
 ## Reporting
 
-To report unacceptable behaviour, contact the maintainers at `<conduct contact email: to be decided by the owner>`. Reports are handled confidentially.
+To report unacceptable behaviour, use the repository's [private reporting form](https://github.com/mailcubby/mailcubby/security/advisories/new) and start the title with "Conduct:". Only the maintainers can see these reports, and they are handled confidentially.

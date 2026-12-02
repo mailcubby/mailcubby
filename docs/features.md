@@ -2,7 +2,7 @@
 
 The complete feature list, with the technical details. Back to the [README](../README.md).
 
-It ships as a single static Go binary (with the React web UI embedded) and a multi-arch Docker image (~9 MB compressed). It runs in two modes:
+Mailcubby ships as a single static Go binary (with the React web UI embedded) and a multi-arch Docker image (~9 MB compressed). It runs in two modes:
 
 - **Local mode** (`MAILCUBBY_MODE=local`, default): zero configuration, no login. A drop-in replacement for Mailpit on a developer machine.
 - **Server mode** (`MAILCUBBY_MODE=server`): multi-tenant. Projects, per-project SMTP credentials, users, roles (owner, member, viewer), invites and API tokens, so one instance can serve a whole team and its clients without anyone seeing another project's mail.
@@ -24,4 +24,4 @@ Typical use case: an agency runs one Mailcubby instance for the staging environm
 - **Retention & quotas**: age, count and size policies per project and globally, instance byte cap, per-project ingest rate limit, automatic orphan blob GC and incremental SQLite vacuum.
 - **Integration snippets**: Laravel, Symfony, Node.js (Nodemailer), WordPress (WP Mail SMTP), Django, Rails, `swaks`, and PHP `sendmail_path`.
 
-Planned for later releases: outbound release/relay, spam scoring, webhooks, OIDC/SSO, PostgreSQL, S3 blob storage, POP3, chaos mode, Prometheus metrics. See `docs/SPEC.md` section 14.
+Planned for later releases: outbound release/relay, spam scoring, webhooks, OIDC/SSO, PostgreSQL, S3 blob storage, POP3, chaos mode, Prometheus metrics. See [SPEC section 14](SPEC.md).

@@ -4,7 +4,7 @@
   LaunchAgent that runs the Mailcubby Releases binary in local mode at login.
   launchd needs absolute paths: replace __HOME__ with your home directory, for example
     sed "s|__HOME__|$HOME|g" deploy/launchd/dev.mailcubby.plist > ~/Library/LaunchAgents/dev.mailcubby.plist
-  See README "Run the Releases binary as a service". Homebrew users do not need this
+  See docs/install.md "Run the Releases binary as a service". Homebrew users do not need this
   file: `brew services start mailcubby` generates an equivalent agent.
 -->
 <plist version="1.0">

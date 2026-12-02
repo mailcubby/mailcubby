@@ -1,7 +1,7 @@
 # systemd user unit that runs the Mailcubby Releases binary in local mode.
 # Install: cp deploy/systemd/mailcubby.service ~/.config/systemd/user/
 #          systemctl --user daemon-reload && systemctl --user enable --now mailcubby
-# See README "Run the Releases binary as a service". Logs: journalctl --user -u mailcubby
+# See docs/install.md "Run the Releases binary as a service". Logs: journalctl --user -u mailcubby
 
 [Unit]
 Description=Mailcubby email testing server (local mode)

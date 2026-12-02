@@ -843,7 +843,7 @@ $MAILCUBBY_DATA_DIR/
 - Write: create `tmp/<ulid>.tmp`, stream zstd-compressed DATA into it, fsync, rename into place, fsync the directory, then the DB transaction.
 - Delete: DB transaction first, then remove the file. Missing files on delete are not errors.
 - Read: open, zstd-decompress stream. Raw download streams without buffering the whole message.
-- Backup: stop the container and archive the data directory, or run `mailcubby backup --out <path|->` (online SQLite `VACUUM INTO`, works inside the distroless image without `sqlite3` or a shell) plus a copy of `blobs/` and a separate backup of `MAILCUBBY_APP_KEY`. Documented in README.
+- Backup: stop the container and archive the data directory, or run `mailcubby backup --out <path|->` (online SQLite `VACUUM INTO`, works inside the distroless image without `sqlite3` or a shell) plus a copy of `blobs/` and a separate backup of `MAILCUBBY_APP_KEY`. Documented in `docs/operations.md`.
 - File modes: directories 0700, files 0600. `app.db` is created 0600 before SQLite opens it (SQLite gives `-wal`/`-shm` the same mode); an existing `app.db` (and leftover `-wal`/`-shm`) with wider permissions is tightened to 0600 at startup, best effort (a filesystem that rejects `chmod`, such as some bind mounts, does not stop startup). No process umask is changed. The container runs as non-root UID 65532.
 
 ---
