@@ -41,7 +41,11 @@ Use it alone on your laptop with zero configuration, or run one shared instance 
 **1. Start Mailcubby** (Docker; ports bound to localhost because local mode has no login):
 
 ```sh
-docker run --rm -p 127.0.0.1:8025:8025 -p 127.0.0.1:1025:1025 -v mailcubby-data:/data ghcr.io/mailcubby/mailcubby:latest
+docker run --rm \
+  -p 127.0.0.1:8025:8025 \
+  -p 127.0.0.1:1025:1025 \
+  -v mailcubby-data:/data \
+  ghcr.io/mailcubby/mailcubby:latest
 ```
 
 On macOS or Linux you can use Homebrew instead: `brew install mailcubby/tap/mailcubby && brew services start mailcubby`. The service listens on all interfaces; the [install guide](docs/install.md#homebrew-macos-and-linux-local-mode) shows how to keep it on localhost.
@@ -67,7 +71,7 @@ MAIL_PASSWORD=dev
 
 The app shows copy-paste snippets for Symfony, Node.js, Django, Rails, WordPress, `swaks` and PHP `sendmail_path` too; the common ones are also in [docs/local-mode.md](docs/local-mode.md). Other ways to install (binaries, services, Docker Compose, building from source) are in [docs/install.md](docs/install.md).
 
-> **Warning:** local mode has no authentication. Never expose it to the internet; use [server mode](#team-and-server-mode) for anything shared.
+> **Warning:** local mode has no authentication. Never expose it to the internet; use [server mode](#local-mode-and-team-mode) for anything shared.
 
 ## Why Mailcubby
 
@@ -129,18 +133,23 @@ The [feature reference](docs/features.md) lists everything in detail, including 
 Wait for an email instead of polling. This call blocks until a matching message arrives (or the timeout passes) and returns it as JSON:
 
 ```sh
-curl -sS "http://localhost:8025/api/v1/projects/default/messages/wait?query=subject:welcome&timeout=30s"
+curl -sS "http://localhost:8025/api/v1/projects/default/messages/wait?query=subject:hello&timeout=30s"
 ```
 
-Use the project your app sends to (`default` when it sends without a username, `shop-staging` in the example above); the project must already exist. If nothing arrives before the timeout you get `204 No Content`. By default only messages that arrive after the call count; pass `since=` with an RFC 3339 time or a message ID to also match ones that arrived earlier, so a fast email is not missed. In server mode, add `-H "Authorization: Bearer $MAILCUBBY_TOKEN"` with a personal API token. The full API is described by the OpenAPI document served at `/api/v1/openapi.yaml`.
+Start it, then send the quick-start email again. A few details:
 
-## Local mode
+- **Project:** use the one your app sends to (`default` when it sends without a username, `shop-staging` in the example above). The project must already exist.
+- **Timeout:** if nothing matches in time you get `204 No Content`.
+- **Earlier mail:** only messages that arrive after the call count. Pass `since=` with an RFC 3339 time or a message ID so a fast email is not missed.
+- **Server mode:** add `-H "Authorization: Bearer $MAILCUBBY_TOKEN"` with a personal API token.
 
-The default. No login and no setup: run it, send mail, open the browser. The SMTP username picks (and creates) the project, so several apps on one laptop stay separate. It's the mode you get with the quick start above. Details: [docs/local-mode.md](docs/local-mode.md).
+The full API is described by the OpenAPI document served at `/api/v1/openapi.yaml`.
 
-## Team and server mode
+## Local mode and team mode
 
-Set `MAILCUBBY_MODE=server` to share one instance with your team and clients. You get sign-in, projects with their own SMTP credentials, invites, roles and an audit log, with SMTP over TLS and HTTPS through a reverse proxy. A ready-made Docker Compose setup with Caddy and automatic certificates is in `deploy/`. Step-by-step guide: [docs/server-mode.md](docs/server-mode.md).
+**Local mode** is the default. No login and no setup: run it, send mail, open the browser. The SMTP username picks (and creates) the project, so several apps on one laptop stay separate. It's the mode you get with the quick start above. Details: [docs/local-mode.md](docs/local-mode.md).
+
+**Team (server) mode:** set `MAILCUBBY_MODE=server` to share one instance with your team and clients. You get sign-in, projects with their own SMTP credentials, invites, roles and an audit log, with SMTP over TLS and HTTPS through a reverse proxy. A ready-made Docker Compose setup with Caddy and automatic certificates is in `deploy/`. Step-by-step guide: [docs/server-mode.md](docs/server-mode.md).
 
 ## AI agents (MCP)
 
@@ -172,7 +181,7 @@ Configurations for Cursor, Codex and Antigravity, and for server mode with an AP
 | [MCP server](docs/mcp.md) | Setup for Claude Code, Cursor, Codex and Antigravity |
 | [Migrating from Mailpit](docs/migrating-from-mailpit.md) | What maps to what |
 
-Deeper material: [specification](docs/SPEC.md), [architecture](docs/ARCHITECTURE.md), [UI design](docs/UI.md) and [decision records](docs/decisions/).
+Deeper material: [specification](docs/SPEC.md), [architecture](docs/ARCHITECTURE.md), [UI design](docs/UI.md), [implementation plan](docs/PLAN.md) and [decision records](docs/decisions/).
 
 Planned for later releases: outbound release/relay, spam scoring, webhooks, OIDC/SSO, PostgreSQL, S3 blob storage, POP3, chaos mode and Prometheus metrics.
 

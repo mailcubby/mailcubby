@@ -13,11 +13,13 @@ Thanks for your interest. Mailcubby is in early release (0.x); expect large chan
 Requirements: Go 1.27.4, Node.js 26 LTS, pnpm 12.21, a C compiler for `make test-race`, Docker (optional). Test mail can be sent with the built-in `mailcubby sendmail` (`make seed`) or `swaks`.
 
 ```sh
-make tools   # pinned sqlc and golangci-lint into ./bin
-make deps    # Go modules, web packages, Playwright Chromium
-make dev     # Go on :8025/:1025, Vite on :5173
-make seed    # send testdata/mime/*.eml to the running instance
-make check   # must pass before you open a pull request (plus make e2e for UI changes)
+make tools     # pinned sqlc and golangci-lint into ./bin
+make deps      # Go modules, web packages, Playwright Chromium
+make dev       # Go on :8025/:1025, Vite on :5173
+make seed      # send testdata/mime/*.eml to the running instance
+make check     # generate check, lint, Go tests, Vitest, build-all, bundle budget; must pass before you open a pull request
+make test-race # Go tests with -race (CGO_ENABLED=1), for concurrency changes
+make e2e       # Playwright end-to-end tests against the built binary, for UI changes
 ```
 
 ## Pull requests

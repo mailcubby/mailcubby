@@ -103,7 +103,7 @@ Common environment variables (defaults in brackets):
   MAILCUBBY_LOG_LEVEL   debug, info, warn or error [info]
   MAILCUBBY_LOG_FORMAT  text or json [text]
 
-All variables are listed in the README (Configuration) and docs/SPEC.md section 9.
+All variables are listed in docs/configuration.md and docs/SPEC.md section 9.
 `)
 }
 

@@ -14,4 +14,4 @@ Mailcubby is in early release (0.x). Security fixes go into the latest release o
 
 ## Scope
 
-Local mode has no authentication by design and must not be exposed to a network you don't trust; reports that rely on reaching an exposed local-mode instance are out of scope. Everything else, including server-mode authorisation, tenant isolation between projects, the sandboxed HTML preview and the SMTP server, is in scope.
+Local mode has no authentication by design and must not be exposed to a network you don't trust; reports that only work because someone exposed a local-mode instance to such a network are out of scope. Attacks on a loopback instance from a web page or another origin (CSRF, DNS rebinding, bypassing the Host, Origin or MCP checks) are in scope, as is everything else, including server-mode authorisation, tenant isolation between projects, the sandboxed HTML preview and the SMTP server, is in scope.
