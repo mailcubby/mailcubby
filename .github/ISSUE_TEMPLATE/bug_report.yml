@@ -1,0 +1,52 @@
+name: Bug report
+description: Something doesn't work as expected.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time to report this. Please don't paste real email contents, passwords or API tokens.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start Mailcubby with ...
+        2. Send an email with ...
+        3. Open ...
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `mailcubby version`, or the Docker image tag.
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options:
+        - Local mode
+        - Server mode
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run it?
+      options:
+        - Docker / Docker Compose
+        - Homebrew
+        - Release binary
+        - Built from source
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Relevant log lines (they never contain message bodies or secrets) or a screenshot.

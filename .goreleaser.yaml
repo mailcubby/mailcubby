@@ -38,6 +38,14 @@ archives:
     files:
       - README.md
       - LICENSE
+      - docs/install.md
+      - docs/local-mode.md
+      - docs/server-mode.md
+      - docs/configuration.md
+      - docs/operations.md
+      - docs/mcp.md
+      - docs/features.md
+      - docs/migrating-from-mailpit.md
       - .env.example
       - deploy/launchd/dev.mailcubby.plist
       - deploy/systemd/mailcubby.service
@@ -65,7 +73,7 @@ dockers_v2:
       org.opencontainers.image.title: "{{ .ProjectName }}"
       org.opencontainers.image.description: "Self-hosted multi-tenant email testing server"
       org.opencontainers.image.source: "https://github.com/mailcubby/mailcubby"
-      org.opencontainers.image.url: "https://github.com/mailcubby/mailcubby"
+      org.opencontainers.image.url: "https://mailcubby.dev"
       org.opencontainers.image.version: "{{ .Version }}"
       org.opencontainers.image.revision: "{{ .FullCommit }}"
       org.opencontainers.image.created: "{{ .Date }}"
@@ -79,7 +87,7 @@ brews:
   - name: mailcubby
     ids:
       - mailcubby
-    homepage: "https://github.com/mailcubby/mailcubby"
+    homepage: "https://mailcubby.dev"
     description: "Self-hosted multi-tenant email testing server"
     repository:
       owner: mailcubby
