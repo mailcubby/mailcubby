@@ -50,4 +50,3 @@ body:
     attributes:
       label: Logs or screenshots
       description: Relevant log lines (they never contain message bodies or secrets) or a screenshot.
-      render: text
