@@ -122,7 +122,7 @@ describe("ApiSettingsSection MCP server card (FR-125)", () => {
     const panel = within(mcpRegion).getByRole("tabpanel");
     const pre = panel.querySelector("pre");
     expect(pre?.getAttribute("tabindex")).toBe("0");
-    expect(pre?.textContent).toContain('"url": "http://localhost:8025/mcp"');
+    expect(pre?.textContent).toContain('"serverUrl": "http://localhost:8025/mcp"');
     expect(pre?.textContent).not.toContain("Authorization");
 
     // Copy endpoint URL and Antigravity snippet.
@@ -222,9 +222,20 @@ describe("ApiSettingsSection MCP server card (FR-125)", () => {
     expect(within(mcpRegion).queryByRole("status")).toBeNull();
 
     const panel = within(mcpRegion).getByRole("tabpanel");
+    // Antigravity (default tab) does not expand env vars: placeholder plus caveat.
     expect(panel.textContent).toContain("Authorization");
-    expect(panel.textContent).toContain(`Bearer \${MAILCUBBY_TOKEN}`);
+    expect(panel.textContent).toContain("Bearer YOUR_READ_TOKEN");
+    expect(panel.textContent).toContain("does not expand environment variables");
     expect(panel.textContent).not.toMatch(/mailcubby_[0-9A-Za-z]+/);
+
+    fireEvent.click(within(mcpRegion).getByRole("tab", { name: "Claude Code" }));
+    const claudePanel = within(mcpRegion).getByRole("tabpanel");
+    expect(claudePanel.textContent).toContain(`Bearer \${MAILCUBBY_TOKEN}`);
+    expect(claudePanel.textContent).not.toContain("does not expand environment variables");
+
+    fireEvent.click(within(mcpRegion).getByRole("tab", { name: "Cursor" }));
+    const cursorPanel = within(mcpRegion).getByRole("tabpanel");
+    expect(cursorPanel.textContent).toContain(`Bearer \${env:MAILCUBBY_TOKEN}`);
 
     fireEvent.click(within(mcpRegion).getByRole("tab", { name: "Codex" }));
     const codexPanel = within(mcpRegion).getByRole("tabpanel");

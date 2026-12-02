@@ -248,6 +248,11 @@ export function ApiSettingsContent({ project }: { project: ProjectDetail }) {
                   >
                     <code>{activeMcpSnippet.code}</code>
                   </pre>
+                  {activeMcpSnippet.caveat ? (
+                    <p className="border-t border-border px-4 py-2 text-xs leading-5 text-muted-foreground">
+                      {activeMcpSnippet.caveat}
+                    </p>
+                  ) : null}
                 </div>
               </div>
 

@@ -403,7 +403,7 @@ In `MAILCUBBY_MODE=local`, `MAILCUBBY_MCP_ENABLED` defaults to `true` and accept
 {
   "mcpServers": {
     "mailcubby": {
-      "url": "http://localhost:8025/mcp"
+      "serverUrl": "http://localhost:8025/mcp"
     }
   }
 }
@@ -443,17 +443,19 @@ url = "http://localhost:8025/mcp"
 
 ### Server mode (opt-in, Bearer API token required)
 
-In `MAILCUBBY_MODE=server`, `MAILCUBBY_MCP_ENABLED` defaults to `false`. Enable it explicitly with `MAILCUBBY_MCP_ENABLED=true`, then create a **`read`-scope** personal API token in **Account > API tokens** (optionally restricted to a single project) and export it as `MAILCUBBY_TOKEN`. Browser session cookies are rejected on `/mcp`; full RBAC, `viewer_hide_technical`, tenant isolation, and `MAILCUBBY_API_RATE_LIMIT` apply.
+In `MAILCUBBY_MODE=server`, `MAILCUBBY_MCP_ENABLED` defaults to `false`. Enable it explicitly with `MAILCUBBY_MCP_ENABLED=true`, then create a **`read`-scope** personal API token in **Account > API tokens** (optionally restricted to a single project) and export it as `MAILCUBBY_TOKEN` (Claude Code, Cursor and Codex read it from the environment; Antigravity needs the token pasted into its config). Browser session cookies are rejected on `/mcp`; full RBAC, `viewer_hide_technical`, tenant isolation, and `MAILCUBBY_API_RATE_LIMIT` apply.
 
 **Antigravity** (`~/.gemini/config/mcp_config.json`)
+
+Antigravity does not expand environment variables in `headers`, so replace `YOUR_READ_TOKEN` with the token itself. This is a global file outside your repository; never commit the token.
 
 ```json
 {
   "mcpServers": {
     "mailcubby": {
-      "url": "https://mail.example.com/mcp",
+      "serverUrl": "https://mail.example.com/mcp",
       "headers": {
-        "Authorization": "Bearer ${MAILCUBBY_TOKEN}"
+        "Authorization": "Bearer YOUR_READ_TOKEN"
       }
     }
   }
@@ -476,7 +478,7 @@ In `MAILCUBBY_MODE=server`, `MAILCUBBY_MCP_ENABLED` defaults to `false`. Enable 
 }
 ```
 
-**Cursor** (`.cursor/mcp.json`)
+**Cursor** (`.cursor/mcp.json`; Cursor only expands the `${env:NAME}` form)
 
 ```json
 {
@@ -484,7 +486,7 @@ In `MAILCUBBY_MODE=server`, `MAILCUBBY_MCP_ENABLED` defaults to `false`. Enable 
     "mailcubby": {
       "url": "https://mail.example.com/mcp",
       "headers": {
-        "Authorization": "Bearer ${MAILCUBBY_TOKEN}"
+        "Authorization": "Bearer ${env:MAILCUBBY_TOKEN}"
       }
     }
   }
