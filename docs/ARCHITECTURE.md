@@ -246,14 +246,14 @@ The `250` reply is sent only after the transaction commits (FR-010).
 
 ```
 .
-|-- AGENTS.md, README.md, CONTRIBUTING.md, LICENSE
+|-- AGENTS.md, README.md, CONTRIBUTING.md, SECURITY.md, CODE_OF_CONDUCT.md, LICENSE
 |-- .agents/skills/next-phase/SKILL.md   Antigravity skill: run the next PLAN phase (defers to AGENTS.md)
 |-- Makefile
 |-- go.mod, go.sum
 |-- .golangci.yml
 |-- .goreleaser.yaml
 |-- sqlc.yaml
-|-- .github/workflows/        ci.yml, release.yml
+|-- .github/workflows/        ci.yml, release.yml (plus ISSUE_TEMPLATE/ and pull_request_template.md)
 |-- cmd/mailcubby/             main.go, subcommands
 |-- internal/
 |   |-- app/                  wiring, lifecycle, errgroup
@@ -303,7 +303,7 @@ The `250` reply is sent only after the transaction commits (FR-010).
 |   |-- Caddyfile
 |   |-- launchd/              dev.mailcubby.plist (macOS LaunchAgent for the Releases binary)
 |   `-- systemd/              mailcubby.service (local user unit), mailcubby-server.service (server system unit)
-`-- docs/                     SPEC, ARCHITECTURE, UI, PLAN, decisions/
+`-- docs/                     SPEC, ARCHITECTURE, UI, PLAN, decisions/, user guides (install, local-mode, server-mode, mcp, configuration, operations, features, migrating-from-mailpit), assets/ (logo, README screenshots)
 ```
 
 Dependency direction (enforced by review, optionally by `depguard`): `cmd -> app -> {smtpd, api, retention} -> {mcp, ingest, search, auth, render, compat, linkcheck, events} -> {store, blob, secrets} -> stdlib/sqlc` (with `api -> mcp -> {ingest, search, auth, compat, linkcheck, events}`). `store` never imports `api` or `mcp`; `api` and `mcp` never touch `*sql.DB` directly.
@@ -416,7 +416,7 @@ docker run --rm -p 127.0.0.1:8025:8025 -p 127.0.0.1:1025:1025 -v mailcubby-data:
 
 Local mode has no authentication and listens on all interfaces inside the container, so examples publish its ports on `127.0.0.1` only.
 
-Server: `deploy/compose.server.yml` (see README). Topology:
+Server: `deploy/compose.server.yml` (see `docs/server-mode.md`). Topology:
 
 ```
 Internet --443--> Caddy (auto HTTPS) --http--> mailcubby:8025
@@ -430,7 +430,7 @@ Internet --587--> mailcubby:1025 (STARTTLS, cert files from Caddy's volume, read
 ### 9.4 Operations
 
 - Logs: `log/slog` to stdout, `text` or `json`. Each HTTP request logs method, route pattern, status, duration, request ID, principal kind; each SMTP session logs remote IP, auth user, recipients count, result code, message IDs.
-- Backups: documented in README (`mailcubby backup --out <path|->` online SQLite `VACUUM INTO` + `blobs/` copy, or stop and copy the volume).
+- Backups: documented in `docs/operations.md` (`mailcubby backup --out <path|->` online SQLite `VACUUM INTO` + `blobs/` copy, or stop and copy the volume).
 - Upgrades: migrations run automatically; downgrades are not supported (restore from backup).
 
 ## 10. Threat model
