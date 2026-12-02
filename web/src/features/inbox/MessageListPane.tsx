@@ -1063,7 +1063,7 @@ export function MessageListPane({
             ? tp("inbox.list.confirmDeleteMatchingTitle", messages.length, {
                 count: countDisplay,
               })
-            : t("inbox.list.confirmDeleteAllTitle", {
+            : tp("inbox.list.confirmDeleteAllTitle", project.message_count, {
                 count: formatCount(project.message_count),
               })
         }

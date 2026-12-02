@@ -183,7 +183,7 @@ export function AdminProjectsPage() {
                           </span>
                           {project.unread_count > 0 ? (
                             <Badge variant="primary" className="ml-1.5">
-                              {t("palette.unreadBadge", {
+                              {tp("palette.unreadBadge", project.unread_count, {
                                 count: formatCount(project.unread_count),
                               })}
                             </Badge>

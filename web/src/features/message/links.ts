@@ -335,16 +335,16 @@ export function formatCheckAnnouncement(
     parts.push(tp("message.links.summaryRedirect", s.redirect, { count: formatCount(s.redirect) }));
   }
   if (s.broken > 0) {
-    parts.push(t("message.links.summaryBroken", { count: formatCount(s.broken) }));
+    parts.push(tp("message.links.summaryBroken", s.broken, { count: formatCount(s.broken) }));
   }
   if (s.blocked > 0) {
-    parts.push(t("message.links.summaryBlocked", { count: formatCount(s.blocked) }));
+    parts.push(tp("message.links.summaryBlocked", s.blocked, { count: formatCount(s.blocked) }));
   }
   if (s.error > 0) {
     parts.push(tp("message.links.summaryError", s.error, { count: formatCount(s.error) }));
   }
   if (s.skipped > 0) {
-    parts.push(t("message.links.summarySkipped", { count: formatCount(s.skipped) }));
+    parts.push(tp("message.links.summarySkipped", s.skipped, { count: formatCount(s.skipped) }));
   }
   return tp("message.links.announceSummary", s.total, {
     count: formatCount(s.total),

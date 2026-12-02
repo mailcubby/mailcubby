@@ -321,12 +321,16 @@ export function LinksTab({
                   ) : null}
                   {summary.broken > 0 ? (
                     <Badge variant="destructive" dot>
-                      {t("message.links.summaryBroken", { count: formatCount(summary.broken) })}
+                      {tp("message.links.summaryBroken", summary.broken, {
+                        count: formatCount(summary.broken),
+                      })}
                     </Badge>
                   ) : null}
                   {summary.blocked > 0 ? (
                     <Badge variant="warning" dot>
-                      {t("message.links.summaryBlocked", { count: formatCount(summary.blocked) })}
+                      {tp("message.links.summaryBlocked", summary.blocked, {
+                        count: formatCount(summary.blocked),
+                      })}
                     </Badge>
                   ) : null}
                   {summary.error > 0 ? (
@@ -338,7 +342,9 @@ export function LinksTab({
                   ) : null}
                   {summary.skipped > 0 ? (
                     <Badge variant="neutral" dot>
-                      {t("message.links.summarySkipped", { count: formatCount(summary.skipped) })}
+                      {tp("message.links.summarySkipped", summary.skipped, {
+                        count: formatCount(summary.skipped),
+                      })}
                     </Badge>
                   ) : null}
                 </div>

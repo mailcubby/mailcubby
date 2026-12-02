@@ -287,7 +287,11 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           keywords: `project inbox ${proj.slug}`,
           dotClass: PROJECT_COLOR_DOT_CLASS[proj.color] ?? PROJECT_COLOR_DOT_CLASS.slate,
           ...(proj.unread_count > 0
-            ? { badge: t("palette.unreadBadge", { count: formatCount(proj.unread_count) }) }
+            ? {
+                badge: tp("palette.unreadBadge", proj.unread_count, {
+                  count: formatCount(proj.unread_count),
+                }),
+              }
             : {}),
           icon: "project",
           onSelect: () => {

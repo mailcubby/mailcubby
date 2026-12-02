@@ -74,14 +74,16 @@ function FeatureRow({
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
           {summary.unsupported > 0 ? (
             <Badge variant="destructive" dot>
-              {t("message.htmlCheck.unsupportedCount", {
+              {tp("message.htmlCheck.unsupportedCount", summary.unsupported, {
                 count: formatCount(summary.unsupported),
               })}
             </Badge>
           ) : null}
           {summary.partial > 0 ? (
             <Badge variant="warning" dot>
-              {t("message.htmlCheck.partialCount", { count: formatCount(summary.partial) })}
+              {tp("message.htmlCheck.partialCount", summary.partial, {
+                count: formatCount(summary.partial),
+              })}
             </Badge>
           ) : null}
           {summary.unsupported === 0 && summary.partial === 0 ? (

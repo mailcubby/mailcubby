@@ -65,7 +65,13 @@ const MARK_READ_OPTIONS: ReadonlyArray<{
 export function PreferencesPage() {
   const { data: meta } = useQuery(metaQueryOptions());
   const { theme, setTheme } = useTheme();
-  const { preference: localePreference, browserLocale, setPreference: setLocale, t } = useI18n();
+  const {
+    preference: localePreference,
+    browserLocale,
+    setPreference: setLocale,
+    t,
+    tRich,
+  } = useI18n();
   const [density, setDensity] = useDensityPreference();
   const [markReadDelay, setMarkReadDelay] = useMarkReadDelayPreference();
   const [singleKeyShortcuts, setSingleKeyShortcuts] = useSingleKeyShortcutsPreference();
@@ -302,16 +308,19 @@ export function PreferencesPage() {
             {meta?.version ? (
               <>{t("preferences.about.version", { version: meta.version })} </>
             ) : null}
-            <MadeBy />. {t("preferences.about.sourceAvailable")}{" "}
-            <a
-              href={`${SOURCE_URL}/blob/main/LICENSE`}
-              target="_blank"
-              rel="noopener"
-              className="underline underline-offset-2 hover:text-foreground"
-            >
-              {t("preferences.about.license")}
-            </a>
-            .
+            <MadeBy />.{" "}
+            {tRich("preferences.about.sourceAvailable", {
+              license: (
+                <a
+                  href={`${SOURCE_URL}/blob/main/LICENSE`}
+                  target="_blank"
+                  rel="noopener"
+                  className="underline underline-offset-2 hover:text-foreground"
+                >
+                  {t("preferences.about.license")}
+                </a>
+              ),
+            })}
           </p>
         </section>
       </Card>

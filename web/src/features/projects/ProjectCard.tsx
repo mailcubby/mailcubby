@@ -61,11 +61,10 @@ export function ProjectCard({
 
         <div className="flex shrink-0 items-center gap-4 text-xs text-muted-foreground tabular-nums">
           {project.unread_count > 0 ? (
-            <Badge
-              variant="primary"
-              aria-label={t("projects.card.unread", { count: project.unread_count })}
-            >
-              {t("projects.card.unread", { count: formatCount(project.unread_count) })}
+            <Badge variant="primary" aria-label={tp("projects.card.unread", project.unread_count)}>
+              {tp("projects.card.unread", project.unread_count, {
+                count: formatCount(project.unread_count),
+              })}
             </Badge>
           ) : null}
           <span className="w-16 text-right">
@@ -105,10 +104,7 @@ export function ProjectCard({
           </div>
         </div>
         {project.unread_count > 0 ? (
-          <Badge
-            variant="primary"
-            aria-label={t("projects.card.unread", { count: project.unread_count })}
-          >
+          <Badge variant="primary" aria-label={tp("projects.card.unread", project.unread_count)}>
             {formatCount(project.unread_count)}
           </Badge>
         ) : null}
