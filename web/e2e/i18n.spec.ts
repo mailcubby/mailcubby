@@ -4,6 +4,7 @@ import fr from "../src/lib/i18n/locales/fr.json" with { type: "json" };
 import ptPT from "../src/lib/i18n/locales/pt-PT.json" with { type: "json" };
 import { expect, getE2EConfig, test } from "./helpers";
 
+// FR-126
 test.describe("Internationalisation (i18n)", () => {
   test("auto-detects browser language (pt-PT) by default on first load", async ({ browser }) => {
     const context = await browser.newContext({
