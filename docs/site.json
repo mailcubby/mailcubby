@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "sidebar": [
+    {
+      "label": "Getting started",
+      "items": ["getting-started.md", "install.md", "local-mode.md", "server-mode.md"]
+    },
+    {
+      "label": "Guides",
+      "items": [
+        "projects-and-users.md",
+        "smtp-settings.md",
+        "mcp.md",
+        "operations.md",
+        "migrating-from-mailpit.md"
+      ]
+    },
+    {
+      "label": "Reference",
+      "items": ["configuration.md", "features.md", "faq.md"]
+    }
+  ]
+}

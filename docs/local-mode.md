@@ -1,6 +1,6 @@
 # Local mode
 
-Local mode is the default: zero configuration and no login, for one developer on one machine. Back to the [README](../README.md).
+Local mode is the default: zero configuration and no login, for one developer on one machine. The SMTP username picks the project.
 
 Run with Docker (bound to localhost only — local mode has no authentication):
 
