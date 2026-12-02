@@ -4,6 +4,12 @@ All notable changes to Mailcubby are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Mailcubby adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **MCP server-mode setup snippets for Cursor and Antigravity**: the Cursor snippet now uses `${env:MAILCUBBY_TOKEN}` (Cursor does not expand plain `${MAILCUBBY_TOKEN}` and sent it literally, causing `401`). Antigravity does not expand environment variables in `headers`, so its snippet now uses a `YOUR_READ_TOKEN` placeholder with an in-card instruction to paste a `read`-scope token into the global config file, and uses the documented `serverUrl` key. Claude Code and Codex snippets are unchanged.
+
 ## [0.3.0] - 2026-11-29
 
 Adds a built-in, stateless, strictly read-only Model Context Protocol (MCP) Streamable HTTP endpoint (`POST /mcp`) with 8 inspection tools, mode-aware anti-DNS-rebinding / prompt-injection / Bearer-only RBAC security controls, and copy-paste MCP client setup snippets in Project settings > API for Antigravity, Claude Code, Cursor, and Codex. Ships with zero new Go/npm dependencies and zero SQLite schema migrations — existing `v0.2.0` data directories upgrade directly without migration steps.

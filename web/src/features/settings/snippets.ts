@@ -40,6 +40,8 @@ export interface McpClientSnippet {
   format: "json" | "toml";
   code: string;
   note: string;
+  /** Client-specific instruction shown next to the snippet (for example, a placeholder to replace). */
+  caveat?: string;
 }
 
 function escapeSingleQuotedShell(value: string): string {
@@ -198,6 +200,9 @@ export function generateApiCurlExamples(input: {
   ];
 }
 
+/** Placeholder the user replaces in the Antigravity server-mode snippet. */
+export const ANTIGRAVITY_TOKEN_PLACEHOLDER = "YOUR_READ_TOKEN";
+
 export function formatMcpEndpointUrl(baseUrl: string): string {
   const origin = baseUrl.trim().replace(/\/+$/, "") || "http://localhost:8025";
   return `${origin}/mcp`;
@@ -207,18 +212,29 @@ export function generateMcpClientSnippets(input: McpClientSnippetInput): McpClie
   const endpoint = formatMcpEndpointUrl(input.baseUrl);
   const isServer = input.mode === "server";
 
-  const authHeaders = isServer ? { headers: { Authorization: `Bearer \${MAILCUBBY_TOKEN}` } } : {};
+  // Each client has its own env var syntax in headers (or none), so the
+  // Authorization header is built per client.
+  const bearerHeaders = (value: string) =>
+    isServer ? { headers: { Authorization: `Bearer ${value}` } } : {};
 
   const note = isServer
     ? "Export MAILCUBBY_TOKEN using a read-scope personal API token (optionally restricted to this project)."
     : "Read-only MCP access with no authentication required in local mode.";
 
+  // Antigravity does not expand environment variables in headers, so server mode
+  // uses a placeholder the user replaces in their global (non-repository) config.
+  const antigravityCaveat = isServer
+    ? {
+        caveat: `Antigravity does not expand environment variables: replace ${ANTIGRAVITY_TOKEN_PLACEHOLDER} with a read-scope personal API token. This global file is outside your repository; never commit the token.`,
+      }
+    : {};
+
   const antigravity = JSON.stringify(
     {
       mcpServers: {
         mailcubby: {
-          url: endpoint,
-          ...authHeaders,
+          serverUrl: endpoint,
+          ...bearerHeaders(ANTIGRAVITY_TOKEN_PLACEHOLDER),
         },
       },
     },
@@ -232,7 +248,7 @@ export function generateMcpClientSnippets(input: McpClientSnippetInput): McpClie
         mailcubby: {
           type: "http",
           url: endpoint,
-          ...authHeaders,
+          ...bearerHeaders(`\${MAILCUBBY_TOKEN}`),
         },
       },
     },
@@ -245,7 +261,7 @@ export function generateMcpClientSnippets(input: McpClientSnippetInput): McpClie
       mcpServers: {
         mailcubby: {
           url: endpoint,
-          ...authHeaders,
+          ...bearerHeaders(`\${env:MAILCUBBY_TOKEN}`),
         },
       },
     },
@@ -266,6 +282,7 @@ export function generateMcpClientSnippets(input: McpClientSnippetInput): McpClie
       format: "json",
       code: antigravity,
       note,
+      ...antigravityCaveat,
     },
     {
       id: "claude-code",

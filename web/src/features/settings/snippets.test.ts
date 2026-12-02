@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ANTIGRAVITY_TOKEN_PLACEHOLDER,
   formatMcpEndpointUrl,
   generateApiCurlExamples,
   generateIntegrationSnippets,
@@ -330,7 +331,7 @@ describe("generateMcpClientSnippets golden outputs (FR-125)", () => {
         "{",
         '  "mcpServers": {',
         '    "mailcubby": {',
-        '      "url": "http://localhost:8025/mcp"',
+        '      "serverUrl": "http://localhost:8025/mcp"',
         "    }",
         "  }",
         "}",
@@ -377,7 +378,7 @@ describe("generateMcpClientSnippets golden outputs (FR-125)", () => {
     }
   });
 
-  it("matches golden strings for all 4 clients in server mode with env-var token references only", () => {
+  it("matches golden strings for all 4 clients in server mode using each client's token syntax and no secrets", () => {
     const snippets = generateMcpClientSnippets({
       mode: "server",
       baseUrl: "https://mail.example.com/",
@@ -387,16 +388,20 @@ describe("generateMcpClientSnippets golden outputs (FR-125)", () => {
 
     const byId = Object.fromEntries(snippets.map((s) => [s.id, s]));
 
-    const expectedAuthLine = `        "Authorization": "Bearer \${MAILCUBBY_TOKEN}"`;
+    // Claude Code expands ${VAR}; Cursor only expands ${env:VAR}; Antigravity
+    // expands neither, so it gets a placeholder the user replaces.
+    const claudeAuthLine = `        "Authorization": "Bearer \${MAILCUBBY_TOKEN}"`;
+    const cursorAuthLine = `        "Authorization": "Bearer \${env:MAILCUBBY_TOKEN}"`;
+    const antigravityAuthLine = `        "Authorization": "Bearer ${ANTIGRAVITY_TOKEN_PLACEHOLDER}"`;
 
     expect(byId.antigravity?.code).toBe(
       [
         "{",
         '  "mcpServers": {',
         '    "mailcubby": {',
-        '      "url": "https://mail.example.com/mcp",',
+        '      "serverUrl": "https://mail.example.com/mcp",',
         '      "headers": {',
-        expectedAuthLine,
+        antigravityAuthLine,
         "      }",
         "    }",
         "  }",
@@ -412,7 +417,7 @@ describe("generateMcpClientSnippets golden outputs (FR-125)", () => {
         '      "type": "http",',
         '      "url": "https://mail.example.com/mcp",',
         '      "headers": {',
-        expectedAuthLine,
+        claudeAuthLine,
         "      }",
         "    }",
         "  }",
@@ -427,7 +432,7 @@ describe("generateMcpClientSnippets golden outputs (FR-125)", () => {
         '    "mailcubby": {',
         '      "url": "https://mail.example.com/mcp",',
         '      "headers": {',
-        expectedAuthLine,
+        cursorAuthLine,
         "      }",
         "    }",
         "  }",
@@ -443,8 +448,16 @@ describe("generateMcpClientSnippets golden outputs (FR-125)", () => {
       ].join("\n"),
     );
 
+    expect(byId.antigravity?.caveat).toContain(ANTIGRAVITY_TOKEN_PLACEHOLDER);
+    expect(byId.antigravity?.caveat).toContain("never commit");
+    for (const id of ["claude-code", "cursor", "codex"]) {
+      expect(byId[id]?.caveat).toBeUndefined();
+    }
+
     for (const snippet of snippets) {
-      expect(snippet.code).toContain("MAILCUBBY_TOKEN");
+      if (snippet.id !== "antigravity") {
+        expect(snippet.code).toContain("MAILCUBBY_TOKEN");
+      }
       expect(snippet.code).not.toMatch(/mailcubby_[0-9A-Za-z]+/);
       expect(snippet.note).toContain("read-scope");
       if (snippet.format === "json") {

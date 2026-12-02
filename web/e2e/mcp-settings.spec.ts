@@ -356,7 +356,7 @@ test.describe("Phase 17c: MCP setup snippets UI, live JSON-RPC, and WCAG 2.1 AA 
     );
     await expect(mcpCard.getByText("~/.gemini/config/mcp_config.json")).toBeVisible();
     const panel = mcpCard.getByRole("tabpanel");
-    await expect(panel.locator("pre[tabindex='0']")).toContainText(`"url": "${httpURL}/mcp"`);
+    await expect(panel.locator("pre[tabindex='0']")).toContainText(`"serverUrl": "${httpURL}/mcp"`);
     await expect(panel.locator("pre[tabindex='0']")).not.toContainText("Authorization");
 
     await tablist.getByRole("tab", { name: "Claude Code" }).click();
@@ -520,8 +520,11 @@ test.describe("Phase 17c: MCP setup snippets UI, live JSON-RPC, and WCAG 2.1 AA 
       const tablist = mcpCard.getByRole("tablist", { name: "MCP clients" });
       const panel = mcpCard.getByRole("tabpanel");
 
-      // JSON clients reference ${MAILCUBBY_TOKEN}, never hardcoded secrets.
-      await expect(panel.locator("pre[tabindex='0']")).toContainText(`Bearer \${MAILCUBBY_TOKEN}`);
+      // Each JSON client uses its own token syntax (Antigravity: placeholder,
+      // Claude Code: ${VAR}, Cursor: ${env:VAR}), never hardcoded secrets.
+      await expect(panel.locator("pre[tabindex='0']")).toContainText('"serverUrl"');
+      await expect(panel.locator("pre[tabindex='0']")).toContainText("Bearer YOUR_READ_TOKEN");
+      await expect(panel).toContainText("does not expand environment variables");
       await expect(panel.locator("pre[tabindex='0']")).not.toContainText("mailcubby_");
 
       await tablist.getByRole("tab", { name: "Claude Code" }).click();
@@ -529,7 +532,9 @@ test.describe("Phase 17c: MCP setup snippets UI, live JSON-RPC, and WCAG 2.1 AA 
       await expect(panel.locator("pre[tabindex='0']")).toContainText(`Bearer \${MAILCUBBY_TOKEN}`);
 
       await tablist.getByRole("tab", { name: "Cursor" }).click();
-      await expect(panel.locator("pre[tabindex='0']")).toContainText(`Bearer \${MAILCUBBY_TOKEN}`);
+      await expect(panel.locator("pre[tabindex='0']")).toContainText(
+        `Bearer \${env:MAILCUBBY_TOKEN}`,
+      );
 
       await tablist.getByRole("tab", { name: "Codex" }).click();
       await expect(panel.locator("pre[tabindex='0']")).toContainText(
