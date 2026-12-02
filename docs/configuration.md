@@ -2,8 +2,6 @@
 
 Every `MAILCUBBY_*` environment variable with its default, and every `mailcubby` subcommand: modes, HTTP, SMTP, retention, features and the CLI.
 
-Back to the [README](../README.md).
-
 All configuration is via `MAILCUBBY_*` environment variables; there is no config file. [`.env.example`](https://github.com/mailcubby/mailcubby/blob/main/.env.example) is a commented template. An invalid value stops startup with an error naming the variable.
 
 Value syntax:

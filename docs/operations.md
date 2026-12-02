@@ -2,8 +2,6 @@
 
 How to back up and restore Mailcubby's data directory, keep the app key safe, recover from a lost key, and upgrade between versions.
 
-Back to the [README](../README.md).
-
 ## Backups and restore
 
 All persistent state lives inside `MAILCUBBY_DATA_DIR` (`/data` in Docker):

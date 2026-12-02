@@ -2,8 +2,6 @@
 
 The complete Mailcubby feature list with technical details: SMTP, projects, roles, inbox UI, safe previews, search, API, MCP and retention.
 
-Back to the [README](../README.md).
-
 Mailcubby ships as a single static Go binary (with the React web UI embedded) and a multi-arch Docker image (~9 MB compressed). It runs in two modes:
 
 - **Local mode** (`MAILCUBBY_MODE=local`, default): zero configuration, no login. A drop-in replacement for Mailpit on a developer machine.

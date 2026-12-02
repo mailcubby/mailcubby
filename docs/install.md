@@ -2,8 +2,6 @@
 
 Every way to install and run Mailcubby: Homebrew, Docker, prebuilt binaries as a service, and building from source.
 
-Back to the [README](../README.md).
-
 ## Homebrew (macOS and Linux, local mode)
 
 ```sh
@@ -28,7 +26,7 @@ brew services restart mailcubby
 
 On older Homebrew the service ignores that file: run `MAILCUBBY_HTTP_ADDR=127.0.0.1:8025 MAILCUBBY_SMTP_ADDR=127.0.0.1:1025 mailcubby serve` yourself, or use the LaunchAgent or systemd unit below with those variables added.
 
-Stop with `brew services stop mailcubby`; upgrade with `brew upgrade mailcubby && brew services restart mailcubby`. Homebrew only loads formulae from trusted taps: the fully qualified `brew install mailcubby/tap/mailcubby` trusts the formula for you; otherwise run `brew trust --tap mailcubby/tap` first. Mailcubby is not in homebrew-core (see [ADR 0008](decisions/0008-homebrew-formula.md)).
+Stop with `brew services stop mailcubby`; upgrade with `brew upgrade mailcubby && brew services restart mailcubby`. Homebrew only loads formulae from trusted taps: the fully qualified `brew install mailcubby/tap/mailcubby` trusts the formula for you; otherwise run `brew trust --tap mailcubby/tap` first. Mailcubby is not in homebrew-core (see [ADR 0008](https://github.com/mailcubby/mailcubby/blob/main/docs/decisions/0008-homebrew-formula.md)).
 
 ## Docker
 

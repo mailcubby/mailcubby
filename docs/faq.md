@@ -4,9 +4,9 @@ Answers to common questions about Mailcubby: licence, Mailpit differences, HTML 
 
 ## Licence and cost
 
-### Is Mailcubby open source?
+### What licence does Mailcubby use?
 
-No. Mailcubby is **source-available** under the [PolyForm Shield License 1.0.0](https://github.com/mailcubby/mailcubby/blob/main/LICENSE) (Copyright (c) 2026 NOOP). The code is public, but the licence is not OSI-approved and it never converts to another licence.
+Mailcubby is **source-available** under the [PolyForm Shield License 1.0.0](https://github.com/mailcubby/mailcubby/blob/main/LICENSE) (Copyright (c) 2026 NOOP). The source code is public on GitHub and free to use.
 
 You may:
 
