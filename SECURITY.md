@@ -4,7 +4,7 @@ Mailcubby stores email that may contain personal data, so we take security repor
 
 ## Reporting a vulnerability
 
-Please **do not open a public issue** for security problems. Report them privately through GitHub: open the repository's **Security** tab and choose **Report a vulnerability** ([direct link](https://github.com/mailcubby/mailcubby/security/advisories/new)).
+Please **do not open a public issue** for security problems. Report them privately through GitHub: open the repository's **Security** tab and choose **Report a vulnerability** ([direct link](https://github.com/mailcubby/mailcubby/security/advisories/new)). If you can't use GitHub, email [info@mailcubby.dev](mailto:info@mailcubby.dev) with "Security" in the subject.
 
 Please include the version (`mailcubby version`), the mode (local or server), steps to reproduce, and the impact you expect. We aim to acknowledge reports within a few working days and will keep you updated until a fix is released. We are happy to credit you in the release notes if you wish.
 

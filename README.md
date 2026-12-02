@@ -17,6 +17,7 @@
 </p>
 
 <p align="center">
+  <a href="https://mailcubby.dev">Website</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#features">Features</a> ·
   <a href="docs/install.md">Install</a> ·
@@ -197,4 +198,4 @@ Mailcubby is designed and developed by [Fábio Ferreira](https://x.com/fabiomlfe
 
 PolyForm Shield 1.0.0. Copyright (c) 2026 NOOP. See [LICENSE](LICENSE).
 
-Mailcubby is source-available, not OSI open source. You may use it for free, including commercially (for example to test your clients' or your company's email), run it for your team or clients, read and modify the code, and fork it. You may not use the code to offer a product or service that competes with Mailcubby, such as reselling it or a modified version as an email testing product or hosted service. For other uses, contact NOOP.
+Mailcubby is source-available, not OSI open source. You may use it for free, including commercially (for example to test your clients' or your company's email), run it for your team or clients, read and modify the code, and fork it. You may not use the code to offer a product or service that competes with Mailcubby, such as reselling it or a modified version as an email testing product or hosted service. For other uses, contact NOOP at [info@mailcubby.dev](mailto:info@mailcubby.dev).
