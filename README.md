@@ -88,10 +88,12 @@ Mail catchers like Mailpit are excellent for one developer, but they stop at one
 |---|---|---|---|---|
 | Self-hosted, public source code | Yes (MIT) | Yes | No | Yes (PolyForm Shield) |
 | Multiple isolated projects / inboxes | No (tags only) | Mailboxes | Yes | Yes |
-| SMTP credentials per project | No | No | Yes | Yes |
-| Multiple users with logins | No | No (single Basic auth) | Yes (Team plan+) | Yes |
+| SMTP credentials per project | No | Yes (SMTP users routed to mailboxes) | Yes | Yes |
+| Multiple users with logins | Yes, but no separate inboxes per login, no roles | Yes (one users list for SMTP, IMAP and web) | Yes (Team plan+) | Yes |
 | Per-project roles (owner / member / viewer) | No | No | Yes | Yes |
 | Client-safe read-only view | No | No | Partly | Yes |
+
+Competitor cells verified on 2026-12-02 against [Mailpit passwords](https://mailpit.axllent.org/docs/configuration/passwords/), Mailpit issues [#86](https://github.com/axllent/mailpit/issues/86), [#115](https://github.com/axllent/mailpit/issues/115) and [#128](https://github.com/axllent/mailpit/issues/128), and the [smtp4dev README and configuration](https://github.com/rnwood/smtp4dev).
 
 ## A closer look
 
