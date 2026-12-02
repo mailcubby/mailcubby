@@ -78,8 +78,16 @@ jobs:
         if: ${{ !contains(github.ref_name, '-') }}
         env:
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
+          SCOOP_BUCKET_GITHUB_TOKEN: ${{ secrets.SCOOP_BUCKET_GITHUB_TOKEN }}
+          WINGET_GITHUB_TOKEN: ${{ secrets.WINGET_GITHUB_TOKEN }}
         run: |
           test -n "$HOMEBREW_TAP_GITHUB_TOKEN" || { echo "Set the HOMEBREW_TAP_GITHUB_TOKEN secret before tagging a stable release" >&2; exit 1; }
+          if [ -z "$SCOOP_BUCKET_GITHUB_TOKEN" ]; then
+            echo "::notice::SCOOP_BUCKET_GITHUB_TOKEN is not set; skipping Scoop bucket upload (ADR 0013)."
+          fi
+          if [ -z "$WINGET_GITHUB_TOKEN" ]; then
+            echo "::notice::WINGET_GITHUB_TOKEN is not set; skipping WinGet PR submission (ADR 0013)."
+          fi
 
       - name: Select release notes
         # v1.2.3 and v1.2.3-rc.1 both use docs/release-notes-v1.2.3.md; fail early if it is missing.
@@ -98,3 +106,5 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
+          SCOOP_BUCKET_GITHUB_TOKEN: ${{ secrets.SCOOP_BUCKET_GITHUB_TOKEN }}
+          WINGET_GITHUB_TOKEN: ${{ secrets.WINGET_GITHUB_TOKEN }}
