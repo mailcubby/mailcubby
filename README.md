@@ -49,7 +49,7 @@ docker run --rm \
   ghcr.io/mailcubby/mailcubby:latest
 ```
 
-On macOS or Linux you can use Homebrew instead: `brew install mailcubby/tap/mailcubby && brew services start mailcubby`. The service listens on all interfaces; the [install guide](docs/install.md#homebrew-macos-and-linux-local-mode) shows how to keep it on localhost.
+On macOS or Linux you can use Homebrew instead: `brew install mailcubby/tap/mailcubby && brew services start mailcubby`. On Windows, use WinGet (`winget install -e --id Mailcubby.Mailcubby`), Scoop (`scoop bucket add mailcubby https://github.com/mailcubby/scoop-bucket && scoop install mailcubby`) or the `.zip` archive from Releases. See the [install guide](docs/install.md) for loopback-only and background service options.
 
 **2. Send a test email** (any SMTP client works; this one uses `curl`):
 
@@ -126,7 +126,7 @@ Mail catchers like Mailpit are excellent for one developer, but they stop at one
 - **For your tests.** A REST API with personal API tokens and an endpoint that waits for a matching email, so tests don't need to poll.
 - **AI agents.** A read-only MCP endpoint with 8 tools to list, search, wait for and inspect messages.
 - **Housekeeping.** Retention by age, count and size, per-project quotas and rate limits.
-- **Runs anywhere.** Docker (`amd64` and `arm64`), Homebrew, or a single binary for Linux, macOS and Windows.
+- **Runs anywhere.** Docker (`amd64` and `arm64`), Homebrew, WinGet, Scoop, or a single binary for Linux, macOS and Windows.
 
 The [feature reference](docs/features.md) lists everything in detail, including recipient routing, SMTP and TLS options and search operators.
 

@@ -4,6 +4,12 @@ All notable changes to Mailcubby are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Mailcubby adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Windows packaging (Scoop and WinGet)** (ADR 0013): configured GoReleaser `scoops` (`mailcubby/scoop-bucket`) and `winget` (`Mailcubby.Mailcubby` via cross-repo PR to `microsoft/winget-pkgs`) publishers for the Windows `amd64` and `arm64` archives, wired optional `SCOOP_BUCKET_GITHUB_TOKEN` and `WINGET_GITHUB_TOKEN` secrets in `release.yml`, and documented Windows installation (WinGet, Scoop, PowerShell loopback config, and Task Scheduler background startup) in `docs/install.md`.
+
 ## [0.4.0] - 2026-12-02
 
 Adds a multi-language web UI in English, Portuguese (Portugal and Brazil), Spanish, French and German, adds a dynamic unread count badge to the browser favicon, fixes the server-mode MCP setup snippets for Cursor and Antigravity, and refreshes the README and community files. Ships with zero new Go/npm dependencies and zero SQLite schema migrations — existing `v0.3.0` data directories upgrade directly without migration steps.
