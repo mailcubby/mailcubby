@@ -6,11 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.4.0] - 2026-12-02
 
-Adds a multi-language web UI in English, Portuguese (Portugal and Brazil), Spanish, French and German, fixes the server-mode MCP setup snippets for Cursor and Antigravity, and refreshes the README and community files. Ships with zero new Go/npm dependencies and zero SQLite schema migrations — existing `v0.3.0` data directories upgrade directly without migration steps.
+Adds a multi-language web UI in English, Portuguese (Portugal and Brazil), Spanish, French and German, adds a dynamic unread count badge to the browser favicon, fixes the server-mode MCP setup snippets for Cursor and Antigravity, and refreshes the README and community files. Ships with zero new Go/npm dependencies and zero SQLite schema migrations — existing `v0.3.0` data directories upgrade directly without migration steps.
 
 ### Added
 
 - **Multi-language web UI** (FR-126, ADR 0012, #40): the interface is available in English (`en`), Portuguese (`pt-PT`, `pt-BR`), Spanish (`es`), French (`fr`) and German (`de`), with zero new dependencies. `Auto` (the default) follows the browser language (`navigator.languages`, falling back to English); a per-browser override (`mailcubby:locale` in `localStorage`) is available in **Account > Preferences**, the header menu, the command palette (`Cmd/Ctrl+K`) and the sign-in, setup, invite and reset pages, applies live and syncs across tabs. Dates, numbers, percentages, durations, byte units and plurals follow the active language via `Intl`; non-English catalogs are lazy-loaded, and if one fails to load the UI stays in English (with `<html lang="en">`) and shows a notice. Every catalog was reviewed for consistent terminology, register and typography per language. Captured email content and server API error messages are not translated.
+- **Dynamic unread count favicon badge** (#41): updated `/favicon.svg` to match the Studio brand mark and added live unread count overlays on the browser tab icon (current project unread count in the inbox, total unread across visible projects on Projects home, capped at `99+`, restoring `/favicon.svg` at `0` or on other screens). Rendered as a 64×64 HiDPI PNG data URL via `<canvas>` (with inline SVG data URL fallback) for cross-browser reliability within the existing CSP.
 
 ### Changed
 

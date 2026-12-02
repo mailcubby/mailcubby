@@ -1,6 +1,6 @@
 # Mailcubby v0.4.0
 
-**Mailcubby v0.4.0** makes the web UI available in **English, Portuguese (Portugal and Brazil), Spanish, French and German**. It follows your browser language by default, and you can pick another language from Preferences, the header menu, the command palette or the sign-in page. This release also fixes the server-mode MCP setup snippets for Cursor and Antigravity.
+**Mailcubby v0.4.0** makes the web UI available in **English, Portuguese (Portugal and Brazil), Spanish, French and German**, and adds a **dynamic unread count badge to the browser favicon**. The UI follows your browser language by default, and you can pick another language from Preferences, the header menu, the command palette or the sign-in page. This release also fixes the server-mode MCP setup snippets for Cursor and Antigravity.
 
 This release ships with **zero new Go or npm dependencies** and **zero SQLite schema migrations**: existing `v0.3.0` data directories upgrade directly without migration steps. Back up your data directory before upgrading (see [Upgrading](#upgrading)).
 
@@ -18,6 +18,11 @@ Mailcubby is source-available under the [PolyForm Shield License 1.0.0](https://
 - **Small and safe**: no i18n library; non-English catalogs are lazy-loaded, and translations are rendered only as React text, never as HTML. If a language file fails to load, the UI stays in English and shows a notice.
 - **Not translated**: captured email content, server API error messages, HTTP status phrases in the link checker and protocol terms (MAIL FROM, Message-ID) stay as they are.
 
+### Dynamic unread count favicon badge
+
+- **Live tab indicator** ([#41](https://github.com/mailcubby/mailcubby/pull/41)): updates `/favicon.svg` to match the Studio brand mark and overlays a high-contrast unread count pill (capped at `99+`) in real time as messages arrive or are marked read — showing the current project's unread count in the inbox and the total unread count across projects on Projects home, and restoring `/favicon.svg` at zero or on other screens.
+- **Cross-browser and CSP-safe**: renders a 64×64 HiDPI PNG data URL via `<canvas>` (with inline SVG data URL fallback), compatible with Chromium, Firefox, Safari and the existing CSP.
+
 ### Fixes
 
 - **MCP setup snippets for Cursor and Antigravity** ([#38](https://github.com/mailcubby/mailcubby/pull/38)): the Cursor server-mode snippet now uses `${env:MAILCUBBY_TOKEN}`, and the Antigravity snippet uses a `YOUR_READ_TOKEN` placeholder (Antigravity does not expand environment variables) with the documented `serverUrl` key. Both previously sent the token reference literally and got `401`.
@@ -27,6 +32,7 @@ Mailcubby is source-available under the [PolyForm Shield License 1.0.0](https://
 - [#38](https://github.com/mailcubby/mailcubby/pull/38) — per-client token syntax in the MCP setup snippets
 - [#39](https://github.com/mailcubby/mailcubby/pull/39) — README product page, community health files, issue and pull request templates, `mailcubby.dev`
 - [#40](https://github.com/mailcubby/mailcubby/pull/40) — multi-language web UI (en, pt-PT, pt-BR, es, fr, de)
+- [#41](https://github.com/mailcubby/mailcubby/pull/41) — dynamic unread count badge on the browser favicon
 
 ## Upgrading
 
